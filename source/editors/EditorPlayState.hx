@@ -116,9 +116,9 @@ class EditorPlayState extends CitroState {
 
     function startMusic():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        SoundPlayer.playSound(songFolder + 'Inst.cwav');
+        CitroG.sound.play(songFolder + 'Inst.cwav');
         if (SONG.needsVoices) {
-            SoundPlayer.playSound(songFolder + 'Voices.cwav');
+            CitroG.sound.play(songFolder + 'Voices.cwav');
         }
 
         var lastNoteTime:Float = 0;
@@ -263,9 +263,9 @@ class EditorPlayState extends CitroState {
 
     function endSong():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        SoundPlayer.stopSound(songFolder + 'Inst.cwav');
+        CitroG.sound.stopMusic(songFolder + 'Inst.cwav');
         if (SONG.needsVoices) {
-            SoundPlayer.stopSound(songFolder + 'Voices.cwav');
+            CitroG.sound.stopMusic(songFolder + 'Voices.cwav');
         }
         CitroG.switchState(new ChartingState());
     }

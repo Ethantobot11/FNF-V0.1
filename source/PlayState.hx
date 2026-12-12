@@ -1,17 +1,21 @@
 package;
+
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroCamera;
 import citro.object.CitroSprite;
 import citro.backend.CitroTimer;
+import citro.backend.CitroTween;
+import citro.backend.CitroSound;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import Controls;
-//import Song.SwagSong;
+import Song;
 
 class PlayState extends CitroState {
     public static var instance:PlayState;
     public static var SONG:Song = null;
+    
     public var boyfriend:Character;
     public var dad:Character;
     public var gf:Character;
@@ -42,17 +46,23 @@ class PlayState extends CitroState {
     public var startedCountdown:Bool = false;
     public var generatedMusic:Bool = false;
     public var bpm:Float = 150;
-    public var crochet:Float = 60000 / bpm;
+    public var crochet:Float;
     public var songLength:Float = 0;
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
     public var controls:Controls;
+    public var inCutscene:Bool = false;
+
+    public var instSound:CitroSound;
+    public var voicesSound:CitroSound;
 
     override public function create():Void {
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
+        bpm = SONG.bpm;
+        crochet = 60000 / bpm;
         
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
         stageData = StageData.getStageFile(stageName);
@@ -126,10 +136,9 @@ class PlayState extends CitroState {
 
     function startMusic():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        
-        SoundPlayer.playSound(songFolder + 'Inst.ogg');
+        instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
         if (SONG.needsVoices) {
-            SoundPlayer.playSound(songFolder + 'Voices.ogg');
+            voicesSound = CitroG.sound.play(songFolder + 'Voices.cwav');
         }
 
         var lastNoteTime:Float = 0;
@@ -181,10 +190,10 @@ class PlayState extends CitroState {
 
             switch (swagCounter) {
                 case 0:
-                    SoundPlayer.playSound('romfs:/assets/sounds/intro3.cwav');
+                    CitroG.sound.play('romfs:/assets/sounds/intro3.cwav');
                     
                 case 1:
-                    SoundPlayer.playSound('romfs:/assets/sounds/intro2.cwav');
+                    CitroG.sound.play('romfs:/assets/sounds/intro2.cwav');
                     var readySprite = new CitroSprite(0, 0);
                     readySprite.loadGraphic('romfs:/assets/images/ready.t3x');
                     readySprite.scale.set(0.5, 0.5);
@@ -201,7 +210,7 @@ class PlayState extends CitroState {
                     });
                     
                 case 2:
-                    SoundPlayer.playSound('romfs:/assets/sounds/intro1.cwav');
+                    CitroG.sound.play('romfs:/assets/sounds/intro1.cwav');
                     var setSprite = new CitroSprite(0, 0);
                     setSprite.loadGraphic('romfs:/assets/images/set.t3x');
                     setSprite.scale.set(0.5, 0.5);
@@ -218,7 +227,7 @@ class PlayState extends CitroState {
                     });
                     
                 case 3:
-                    SoundPlayer.playSound('romfs:/assets/sounds/introGo.cwav');
+                    CitroG.sound.play('romfs:/assets/sounds/introGo.cwav');
                     var goSprite = new CitroSprite(0, 0);
                     goSprite.loadGraphic('romfs:/assets/images/go.t3x');
                     goSprite.scale.set(0.5, 0.5);
@@ -233,10 +242,9 @@ class PlayState extends CitroState {
                             goSprite.destroy();
                         }
                     });
-                    
                 case 4:
             }
-            
+
             swagCounter += 1;
         }, 5);
     }
@@ -254,12 +262,10 @@ class PlayState extends CitroState {
             if (songPosition < accumulatedTime + secTime) {
                 if (currentSection != i) {
                     currentSection = i;
-                    
                     if (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) {
                         bpm = SONG.notes[i].bpm;
                         crochet = 60000 / bpm;
                     }
-                    
                     if (SONG.notes[i].gfSection) {
                         camTargetX = gf.x + (gf.width * gf.scale.x / 2) + stageData.camera_girlfriend[0];
                         camTargetY = gf.y + (gf.height * gf.scale.y / 2) + stageData.camera_girlfriend[1];
@@ -317,7 +323,8 @@ class PlayState extends CitroState {
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
-                note.update(songPosition);
+                note.update();
+                
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     spawnNoteSplash(note);
@@ -330,7 +337,6 @@ class PlayState extends CitroState {
                 
                 if (songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
-                    
                     cam.members.remove(note);
                     notes.remove(note);
                     note.destroy();
@@ -388,11 +394,8 @@ class PlayState extends CitroState {
     }
 
     function endSong():Void {
-        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        SoundPlayer.stopSound(songFolder + 'Inst.ogg');
-        if (SONG.needsVoices) {
-            SoundPlayer.stopSound(songFolder + 'Voices.ogg');
-        }
+        if (instSound != null) instSound.stop();
+        if (voicesSound != null) voicesSound.stop();
         CitroG.switchState(new FreeplayState());
     }
 

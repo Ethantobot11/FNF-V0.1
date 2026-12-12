@@ -13,6 +13,10 @@ class Note extends CitroAnimate {
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool = false) {
         var skin:String = 'NOTE_assets';
+        if (PlayState.SONG != null && PlayState.SONG.arrowSkin != null && PlayState.SONG.arrowSkin.length > 0) {
+            skin = PlayState.SONG.arrowSkin;
+        }
+        
         super('romfs:/assets/images/' + skin + '.cea');
         this.strumTime = strumTime;
         this.noteData = noteData;
@@ -29,12 +33,12 @@ class Note extends CitroAnimate {
 
     override public function update():Bool {
         super.update();
-        var speed:Float = 1.0;
-        if (PlayState.instance != null) speed = PlayState.instance.songSpeed;
-        
-        var scrollSpeed:Float = 0.25 * speed;
-        this.distance = -scrollSpeed * (PlayState.instance.songPosition - strumTime);
-        this.y = 16.0 + this.distance;
+        if (PlayState.instance != null) {
+            var speed:Float = PlayState.instance.songSpeed;
+            var scrollSpeed:Float = 0.25 * speed;
+            this.distance = -scrollSpeed * (PlayState.instance.songPosition - strumTime);
+            this.y = 16.0 + this.distance;
+        }
         return true;
     }
 

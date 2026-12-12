@@ -13,6 +13,8 @@ import haxe.Json;
 import JsonUtil;
 import Character;
 
+using StringTools;
+
 class CharacterEditorState extends CitroState {
     public var char:Character;
     public var ghostChar:Character;
@@ -126,12 +128,12 @@ class CharacterEditorState extends CitroState {
         
         var currentAnimName = animText.text.split(": ")[1].split(" (")[0];
         var offset = getOffset(currentAnimName);
-        var moveSpeed = HID.keyDown(HIDKey.SELECT) ? 10 : 1;
+        var moveSpeed = HID.keyHeld(HIDKey.SELECT) ? 10 : 1;
         
-        if (HID.keyDown(HIDKey.LEFT)) offset[0] -= moveSpeed;
-        if (HID.keyDown(HIDKey.RIGHT)) offset[0] += moveSpeed;
-        if (HID.keyDown(HIDKey.UP)) offset[1] -= moveSpeed;
-        if (HID.keyDown(HIDKey.DOWN)) offset[1] += moveSpeed;
+        if (HID.keyHeld(HIDKey.LEFT)) offset[0] -= moveSpeed;
+        if (HID.keyHeld(HIDKey.RIGHT)) offset[0] += moveSpeed;
+        if (HID.keyHeld(HIDKey.UP)) offset[1] -= moveSpeed;
+        if (HID.keyHeld(HIDKey.DOWN)) offset[1] += moveSpeed;
         
         animOffsets.set(currentAnimName, offset);
         offsetText.text = "Offset: [" + offset[0] + ", " + offset[1] + "]";
@@ -139,7 +141,7 @@ class CharacterEditorState extends CitroState {
         if (HID.keyPressed(HIDKey.Y)) saveCharacter();
         if (HID.keyPressed(HIDKey.X)) loadCharacter();
         
-        char.update(delta);
+        char.update();
         ghostChar.x = char.x;
         ghostChar.y = char.y;
     }
