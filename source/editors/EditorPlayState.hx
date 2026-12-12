@@ -166,7 +166,7 @@ class EditorPlayState extends CitroState {
         var curBeat:Int = 0;
         var curStep:Int = 0;
         for (i in 0...SONG.notes.length) {
-            var beats = SONG.notes[i].sectionBeats != null ? SONG.notes[i].sectionBeats : 4.0;
+            var beats = SONG.notes[i].sectionBeats > 0 ? SONG.notes[i].sectionBeats : 4.0;
             var secBpm = (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) ? SONG.notes[i].bpm : SONG.bpm;
             var secTime = (60 / secBpm) * 1000 * beats;
             
