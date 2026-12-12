@@ -1,11 +1,23 @@
 package;
+
+import haxe3ds.services.RomFS;
+import citro.CitroGame;
 import citro.CitroG;
-import citro.backend.CitroColor;
 
 class Main {
-    public static function main() {
-        CitroG.init("FNF 3DS Minimal", 400, 240, CitroColor.BLACK);
-        CitroG.state.switchState(new TitleState());
-        CitroG.run();
+    public static function main():Void {
+        RomFS.init();
+        CrashHandler.init();
+        
+        if (CitroG.save.data == null) {
+            CitroG.save.data = {};
+        }
+        
+        try {
+            CitroGame.start(new TitleState());
+        } catch (e:Dynamic) {
+            CrashHandler.logException(e, "Uncaught Fatal Exception in Main Game Loop!");
+            Sys.exit(1); 
+        }
     }
 }

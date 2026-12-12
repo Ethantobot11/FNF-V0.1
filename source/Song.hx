@@ -1,5 +1,4 @@
 package;
-
 import JsonUtil;
 
 typedef SwagSection = {
@@ -17,9 +16,8 @@ class Song {
     public var arrowSkin:String;
     public var needsVoices:Bool;
     public var events:Array<Dynamic>;
-    public var songNameLower:String;
 
-    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>, lowerName:String) {
+    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>) {
         this.bpm = bpm;
         this.notes = notes;
         this.player1 = p1;
@@ -29,7 +27,6 @@ class Song {
         this.arrowSkin = skin;
         this.needsVoices = needsVocals;
         this.events = evts != null ? evts : [];
-        this.songNameLower = lowerName;
     }
 
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
@@ -54,10 +51,14 @@ class Song {
 
                 var rawNotes = JsonUtil.getFieldTrimmed(songData, "notes");
                 if (rawNotes != null) {
-                    for (sec in rawNotes) {
+                    var notesArray:Array<Dynamic> = cast rawNotes;
+                    for (sec in notesArray) {
                         var mustHit = JsonUtil.getFieldTrimmed(sec, "mustHitSection");
                         var secNotes = JsonUtil.getFieldTrimmed(sec, "sectionNotes");
-                        notes.push(new SwagSection(secNotes != null ? cast secNotes : [], mustHit == true));
+                        notes.push({ 
+                            sectionNotes: secNotes != null ? cast secNotes : [], 
+                            mustHitSection: mustHit == true 
+                        });
                     }
                 }
                 
@@ -76,10 +77,12 @@ class Song {
             if (eSongData != null) {
                 var rawEvents = JsonUtil.getFieldTrimmed(eSongData, "notes");
                 if (rawEvents != null) {
-                    for (sec in rawEvents) {
+                    var eventsArray:Array<Dynamic> = cast rawEvents;
+                    for (sec in eventsArray) {
                         var secNotes = JsonUtil.getFieldTrimmed(sec, "sectionNotes");
                         if (secNotes != null) {
-                            for (n in secNotes) {
+                            var secNotesArray:Array<Dynamic> = cast secNotes;
+                            for (n in secNotesArray) {
                                 if (n[1] == -1) {
                                     evts.push(n);
                                 }
@@ -90,6 +93,6 @@ class Song {
             }
         }
 
-        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, lowerName);
+        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts);
     }
 }

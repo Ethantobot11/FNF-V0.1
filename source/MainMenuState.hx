@@ -16,8 +16,8 @@ class MainMenuState extends CitroState {
         super.create();
     }
     override public function update(delta:Int):Void {
-        if (HID.keyPressed(HIDKey.A)) CitroG.state.switchState(new FreeplayState());
-        else if (HID.keyPressed(HIDKey.B)) CitroG.state.switchState(new TitleState());
+        if (HID.keyPressed(HIDKey.A)) CitroG.switchState(new FreeplayState());
+        else if (HID.keyPressed(HIDKey.B)) CitroG.switchState(new TitleState());
         super.update(delta);
     }
 }

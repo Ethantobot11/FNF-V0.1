@@ -7,10 +7,10 @@ import citro.backend.CitroTimer;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import Controls;
-import Song.SwagSong;
+//import Song.SwagSong;
 
 class PlayState extends CitroState {
-    public static var SONG:SwagSong = null;
+    public static var SONG:Song = null;
     public var boyfriend:Character;
     public var dad:Character;
     public var gf:Character;
@@ -277,7 +277,7 @@ class PlayState extends CitroState {
             return;
         }
 
-        if (controls.BACK) CitroG.state.switchState(new FreeplayState());
+        if (controls.BACK) CitroG.switchState(new FreeplayState());
         super.update(delta);
     }
 
@@ -318,7 +318,7 @@ class PlayState extends CitroState {
         if (SONG.needsVoices) {
             SoundPlayer.stopSound(songFolder + 'Voices.ogg');
         }
-        CitroG.state.switchState(new FreeplayState());
+        CitroG.switchState(new FreeplayState());
     }
 
     public function spawnNoteSplash(note:Note):Void {

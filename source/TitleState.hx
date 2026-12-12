@@ -1,4 +1,5 @@
 package;
+import citro.object.CitroAnimate;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
@@ -16,7 +17,7 @@ class TitleState extends CitroState {
         super.create();
     }
     override public function update(delta:Int):Void {
-        if (HID.keyPressed(HIDKey.A)) CitroG.state.switchState(new MainMenuState());
+        if (HID.keyPressed(HIDKey.A)) CitroG.switchState(new MainMenuState());
         super.update(delta);
     }
 }

@@ -1,4 +1,5 @@
 package;
+
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
@@ -6,6 +7,8 @@ import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import sys.FileSystem;
 import JsonUtil;
+
+using StringTools;
 
 class FreeplayState extends CitroState {
     var songs:Array<SongMetadata> = [];
@@ -81,10 +84,10 @@ class FreeplayState extends CitroState {
             if (songs.length > 0) {
                 var selected = songs[curSelected];
                 PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
-                CitroG.state.switchState(new PlayState());
+                CitroG.switchState(new PlayState());
             }
         } else if (HID.keyPressed(HIDKey.B)) {
-            CitroG.state.switchState(new MainMenuState());
+            CitroG.switchState(new MainMenuState());
         } else if (HID.keyPressed(HIDKey.L) || HID.keyPressed(HIDKey.UP)) {
             curSelected--;
             if (curSelected < 0) curSelected = songs.length - 1;
