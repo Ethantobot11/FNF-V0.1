@@ -266,9 +266,6 @@ class EditorPlayState extends CitroState {
     function endSong():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
         CitroG.sound.stopMusic();
-        if (SONG.needsVoices) {
-            CitroG.sound.stopMusic(songFolder + 'Voices.cwav');
-        }
         CitroG.switchState(new ChartingState());
     }
 
