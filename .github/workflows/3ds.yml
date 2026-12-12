@@ -8,7 +8,7 @@ permissions:
 
 env:
   PROJECT_NAME: "FNF V0.1"
-  REPO_PATH: Ethantobot11/FNF
+  REPO_PATH: Ethantobot11/FNF-V0.1
 
 jobs:
   get-commit-hash:
