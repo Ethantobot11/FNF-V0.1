@@ -36,6 +36,7 @@ class PlayState extends CitroState {
     public var crochet:Float = 60000 / bpm;
     
     public var stageBg:CitroSprite;
+    public var stageFront:CitroSprite;
     public var controls:Controls;
 
     override public function create():Void {
@@ -51,6 +52,9 @@ class PlayState extends CitroState {
             stageBg = new CitroSprite(0, 0);
             stageBg.loadGraphic('romfs:/assets/images/stages/stageback.t3x');
             cam.add(stageBg);
+            stageFront = new CitroSprite(0, 0);
+            stageFront.loadGraphic('romfs:/assets/images/stages/stagefront.t3x');
+            cam.add(stageFront);
         }
         
         gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
