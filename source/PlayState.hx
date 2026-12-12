@@ -18,6 +18,7 @@ class PlayState extends CitroState {
     public var unspawnNotes:Array<Note> = [];
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
+    public var eventNotes:Array<Dynamic> = [];
 
     public var stageData:StageFile;
     public var cam:CitroCamera;
@@ -34,15 +35,19 @@ class PlayState extends CitroState {
     public var generatedMusic:Bool = false;
     public var bpm:Float = 150;
     public var crochet:Float = 60000 / bpm;
+    public var songLength:Float = 0;
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
     public var controls:Controls;
 
     override public function create():Void {
+        controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
+        
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
         stageData = StageData.getStageFile(stageName);
+        
         cam = new CitroCamera(false);
         cam.lerp = 0.1;
         cam.zoom = stageData.defaultZoom;
@@ -52,6 +57,7 @@ class PlayState extends CitroState {
             stageBg = new CitroSprite(0, 0);
             stageBg.loadGraphic('romfs:/assets/images/stages/stageback.t3x');
             cam.add(stageBg);
+            
             stageFront = new CitroSprite(0, 0);
             stageFront.loadGraphic('romfs:/assets/images/stages/stagefront.t3x');
             cam.add(stageFront);
@@ -69,10 +75,40 @@ class PlayState extends CitroState {
         camCurrentY = CitroG.HEIGHT / 2;
         moveCamera(false);
         
+        parseEvents();
         generateSong();
         generateStaticArrows();
         startCountdown();
+        startMusic();
+        
         super.create();
+    }
+
+    function parseEvents():Void {
+        eventNotes = SONG.events.copy();
+        eventNotes.sort(function(a, b) {
+            var timeA:Float = a[0];
+            var timeB:Float = b[0];
+            return timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
+        });
+    }
+
+    function startMusic():Void {
+        var songFolder = 'romfs:/assets/music/' + SONG.song + '/';
+        SoundPlayer.playSound(songFolder + 'Inst.ogg');
+        if (SONG.needsVoices) {
+            SoundPlayer.playSound(songFolder + 'Voices.ogg');
+        }
+
+        var lastNoteTime:Float = 0;
+        for (section in SONG.notes) {
+            for (songNotes in section.sectionNotes) {
+                if (songNotes[0] > lastNoteTime) {
+                    lastNoteTime = songNotes[0];
+                }
+            }
+        }
+        songLength = lastNoteTime > 0 ? lastNoteTime + 5000 : 60000;
     }
 
     function generateSong():Void {
@@ -107,6 +143,7 @@ class PlayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+        
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
@@ -119,6 +156,11 @@ class PlayState extends CitroState {
         if (newSection != currentSection && newSection < SONG.notes.length) {
             currentSection = newSection;
             moveCamera(!SONG.notes[currentSection].mustHitSection);
+        }
+
+        while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
+            var ev = eventNotes.shift();
+            triggerEvent(Std.string(ev[2]), ev.length > 3 ? Std.string(ev[3]) : "", ev.length > 4 ? Std.string(ev[4]) : "");
         }
 
         if (unspawnNotes.length > 0) {
@@ -134,8 +176,7 @@ class PlayState extends CitroState {
             while (i >= 0) {
                 var note = notes[i];
                 note.update(songPosition);
-                
-                if (HID.keyPressed(getKeyForNote(note.noteData)) && note.canBeHit(songPosition)) {
+                if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     spawnNoteSplash(note);
                     
@@ -161,8 +202,53 @@ class PlayState extends CitroState {
             j--;
         }
 
-        if (HID.keyPressed(HIDKey.B)) CitroG.state.switchState(new FreeplayState());
+        if (startedCountdown && songPosition >= songLength) {
+            endSong();
+            return;
+        }
+
+        if (controls.BACK) CitroG.state.switchState(new FreeplayState());
         super.update(delta);
+    }
+
+    function checkNotePress(noteData:Int):Bool {
+        return switch(noteData) {
+            case 0: controls.NOTE_LEFT_P;
+            case 1: controls.NOTE_DOWN_P;
+            case 2: controls.NOTE_UP_P;
+            case 3: controls.NOTE_RIGHT_P;
+            default: false;
+        }
+    }
+
+    function triggerEvent(eventName:String, value1:String, value2:String):Void {
+        switch (eventName) {
+            case "Hey!":
+                var target = value1.toLowerCase();
+                var duration = Std.parseFloat(value2);
+                if (Math.isNaN(duration)) duration = 0.6;
+                
+                if (target == "gf" || target == "1") {
+                    if (gf.animMap.exists("cheer")) {
+                        gf.playAnim("cheer", true);
+                        gf.heyTimer = duration;
+                    }
+                } else {
+                    if (boyfriend.animMap.exists("hey")) {
+                        boyfriend.playAnim("hey", true);
+                        boyfriend.heyTimer = duration;
+                    }
+                }
+        }
+    }
+
+    function endSong():Void {
+        var songFolder = 'romfs:/assets/music/' + SONG.song + '/';
+        SoundPlayer.stopSound(songFolder + 'Inst.ogg');
+        if (SONG.needsVoices) {
+            SoundPlayer.stopSound(songFolder + 'Voices.ogg');
+        }
+        CitroG.state.switchState(new FreeplayState());
     }
 
     public function spawnNoteSplash(note:Note):Void {
@@ -181,16 +267,6 @@ class PlayState extends CitroState {
         } else {
             camTargetX = boyfriend.x + (boyfriend.width * boyfriend.scale.x / 2) + stageData.camera_boyfriend[0];
             camTargetY = boyfriend.y + (boyfriend.height * boyfriend.scale.y / 2) + stageData.camera_boyfriend[1];
-        }
-    }
-
-    function getKeyForNote(noteData:Int):HIDKey {
-        return switch(noteData) {
-            case 0: controls.NOTE_LEFT;
-            case 1: controls.NOTE_DOWN;
-            case 2: controls.NOTE_UP;
-            case 3: controls.NOTE_RIGHT;
-            default: HIDKey.A;
         }
     }
 }

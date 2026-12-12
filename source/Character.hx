@@ -1,10 +1,12 @@
 package;
+
 import citro.object.CitroAnimate;
 import JsonUtil;
 
 class Character extends CitroAnimate {
     public var animMap:Map<String, String> = new Map();
     public var characterName:String;
+    public var heyTimer:Float = 0;
 
     public function new(x:Float, y:Float, charName:String) {
         super('romfs:/assets/images/characters/' + charName + '.cea');
@@ -39,6 +41,19 @@ class Character extends CitroAnimate {
             this.play(atlasName, force);
         } else {
             this.play(animName, force);
+        }
+    }
+
+    override public function update(delta:Int):Void {
+        super.update(delta);
+        if (heyTimer > 0) {
+            heyTimer -= delta / 1000.0;
+            if (heyTimer <= 0) {
+                heyTimer = 0;
+                if (this.curAnim == "hey" || this.curAnim == "cheer") {
+                    this.play('idle');
+                }
+            }
         }
     }
 }
