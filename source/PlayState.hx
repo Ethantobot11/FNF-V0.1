@@ -94,7 +94,8 @@ class PlayState extends CitroState {
     }
 
     function startMusic():Void {
-        var songFolder = 'romfs:/assets/music/' + SONG.song + '/';
+        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
+        
         SoundPlayer.playSound(songFolder + 'Inst.ogg');
         if (SONG.needsVoices) {
             SoundPlayer.playSound(songFolder + 'Voices.ogg');
@@ -135,9 +136,78 @@ class PlayState extends CitroState {
     }
 
     function startCountdown():Void {
+        if (startedCountdown) return;
+        
+        inCutscene = false;
         startedCountdown = true;
         songPosition = -crochet * 5;
-        CitroTimer.start(crochet / 1000, function() {}, 5);
+        
+        var swagCounter:Int = 0;
+        CitroTimer.start(crochet / 1000 / playbackRate, function() {
+            if (gf != null && swagCounter % 2 == 0) gf.playAnim('idle');
+            if (boyfriend != null && swagCounter % 2 == 0) boyfriend.playAnim('idle');
+            if (dad != null && swagCounter % 2 == 0) dad.playAnim('idle');
+
+            switch (swagCounter) {
+                case 0:
+                    SoundPlayer.playSound('romfs:/assets/sounds/intro3.cwav');
+                    
+                case 1:
+                    SoundPlayer.playSound('romfs:/assets/sounds/intro2.cwav');
+                    var readySprite = new CitroSprite(0, 0);
+                    readySprite.loadGraphic('romfs:/assets/images/ready.t3x');
+                    readySprite.scale.set(0.5, 0.5);
+                    readySprite.screenCenter();
+                    cam.add(readySprite);
+                    
+                    var props = new Map<String, Float>();
+                    props.set("alpha", 0);
+                    CitroTween.tweenObject(readySprite, props, crochet / 1000, {
+                        onComplete: function() {
+                            cam.members.remove(readySprite);
+                            readySprite.destroy();
+                        }
+                    });
+                    
+                case 2:
+                    SoundPlayer.playSound('romfs:/assets/sounds/intro1.cwav');
+                    var setSprite = new CitroSprite(0, 0);
+                    setSprite.loadGraphic('romfs:/assets/images/set.t3x');
+                    setSprite.scale.set(0.5, 0.5);
+                    setSprite.screenCenter();
+                    cam.add(setSprite);
+                    
+                    var props2 = new Map<String, Float>();
+                    props2.set("alpha", 0);
+                    CitroTween.tweenObject(setSprite, props2, crochet / 1000, {
+                        onComplete: function() {
+                            cam.members.remove(setSprite);
+                            setSprite.destroy();
+                        }
+                    });
+                    
+                case 3:
+                    SoundPlayer.playSound('romfs:/assets/sounds/introGo.cwav');
+                    var goSprite = new CitroSprite(0, 0);
+                    goSprite.loadGraphic('romfs:/assets/images/go.t3x');
+                    goSprite.scale.set(0.5, 0.5);
+                    goSprite.screenCenter();
+                    cam.add(goSprite);
+                    
+                    var props3 = new Map<String, Float>();
+                    props3.set("alpha", 0);
+                    CitroTween.tweenObject(goSprite, props3, crochet / 1000, {
+                        onComplete: function() {
+                            cam.members.remove(goSprite);
+                            goSprite.destroy();
+                        }
+                    });
+                    
+                case 4:
+            }
+            
+            swagCounter += 1;
+        }, 5);
     }
 
     override public function update(delta:Int):Void {
@@ -243,7 +313,7 @@ class PlayState extends CitroState {
     }
 
     function endSong():Void {
-        var songFolder = 'romfs:/assets/music/' + SONG.song + '/';
+        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
         SoundPlayer.stopSound(songFolder + 'Inst.ogg');
         if (SONG.needsVoices) {
             SoundPlayer.stopSound(songFolder + 'Voices.ogg');

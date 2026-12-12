@@ -17,8 +17,9 @@ class Song {
     public var arrowSkin:String;
     public var needsVoices:Bool;
     public var events:Array<Dynamic>;
+    public var songNameLower:String;
 
-    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>) {
+    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>, lowerName:String) {
         this.bpm = bpm;
         this.notes = notes;
         this.player1 = p1;
@@ -28,10 +29,12 @@ class Song {
         this.arrowSkin = skin;
         this.needsVoices = needsVocals;
         this.events = evts != null ? evts : [];
+        this.songNameLower = lowerName;
     }
 
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
-        var path = 'romfs:/assets/data/' + jsonInput + '.json';
+        var lowerName = jsonInput.toLowerCase();
+        var path = 'romfs:/assets/data/' + lowerName + '.json';
         var data = JsonUtil.loadJson(path);
         
         var bpm:Float = 150;
@@ -66,7 +69,7 @@ class Song {
             }
         }
 
-        var eventsPath = 'romfs:/assets/data/' + jsonInput + '_events.json';
+        var eventsPath = 'romfs:/assets/data/' + lowerName + '_events.json';
         var eventsData = JsonUtil.loadJson(eventsPath);
         if (eventsData != null) {
             var eSongData = JsonUtil.getFieldTrimmed(eventsData, "song");
@@ -87,6 +90,6 @@ class Song {
             }
         }
 
-        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts);
+        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, lowerName);
     }
 }
