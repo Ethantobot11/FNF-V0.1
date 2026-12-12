@@ -1,0 +1,291 @@
+package editors;
+
+import citro.CitroG;
+import citro.state.CitroState;
+import citro.object.CitroCamera;
+import citro.object.CitroSprite;
+import citro.object.CitroText;
+import haxe3ds.services.HID;
+import haxe3ds.services.HID.HIDKey;
+import Controls;
+import Song;
+import Character;
+import Note;
+import StrumNote;
+import NoteSplash;
+import StageData;
+
+class EditorPlayState extends CitroState {
+    public static var instance:EditorPlayState;
+    public static var SONG:Song = null;
+    public static var startPos:Float = 0; // Where to start testing from
+
+    public var boyfriend:Character;
+    public var dad:Character;
+    public var gf:Character;
+    public var notes:Array<Note> = [];
+    public var unspawnNotes:Array<Note> = [];
+    public var strumLineNotes:Array<StrumNote> = [];
+    public var noteSplashes:Array<NoteSplash> = [];
+
+    public var stageData:StageData.StageFile;
+    public var cam:CitroCamera;
+    public var camTargetX:Float = 0;
+    public var camTargetY:Float = 0;
+    public var camCurrentX:Float = 0;
+    public var camCurrentY:Float = 0;
+    public var currentSection:Int = 0;
+    public var songSpeed:Float = 1.0;
+    public var playbackRate:Float = 1.0;
+
+    public var songPosition:Float = 0;
+    public var startedCountdown:Bool = false;
+    public var generatedMusic:Bool = false;
+    public var bpm:Float = 150;
+    public var crochet:Float = 60000 / bpm;
+    public var songLength:Float = 0;
+    
+    public var controls:Controls;
+    
+    // Debug UI
+    public var hitsText:CitroText;
+    public var missesText:CitroText;
+    public var sectionText:CitroText;
+    public var songHits:Int = 0;
+    public var songMisses:Int = 0;
+
+    override public function create():Void {
+        instance = this;
+        controls = new Controls();
+        if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
+        
+        var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
+        stageData = StageData.getStageFile(stageName);
+        
+        cam = new CitroCamera(false);
+        cam.lerp = 0.1;
+        cam.zoom = stageData.defaultZoom;
+        CitroG.state.members.push(cam);
+
+        if (stageName == 'stage') {
+            var stageBg = new CitroSprite(0, 0);
+            stageBg.loadGraphic('romfs:/assets/images/stages/stageback.t3x');
+            cam.add(stageBg);
+            var stageFront = new CitroSprite(0, 0);
+            stageFront.loadGraphic('romfs:/assets/images/stages/stagefront.t3x');
+            cam.add(stageFront);
+        }
+        
+        gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
+        dad = new Character(stageData.opponent[0], stageData.opponent[1], SONG.player2);
+        boyfriend = new Character(stageData.boyfriend[0], stageData.boyfriend[1], SONG.player1);
+        
+        cam.add(gf);
+        cam.add(dad);
+        cam.add(boyfriend);
+        
+        camCurrentX = CitroG.WIDTH / 2;
+        camCurrentY = CitroG.HEIGHT / 2;
+        moveCamera(false);
+        
+        generateSong();
+        generateStaticArrows();
+        
+        startedCountdown = true;
+        songPosition = startPos; 
+        
+        startMusic();
+        hitsText = new CitroText(10, 10, "Hits: 0");
+        hitsText.scale.set(0.4, 0.4);
+        CitroG.state.members.push(hitsText);
+        
+        missesText = new CitroText(10, 30, "Misses: 0");
+        missesText.scale.set(0.4, 0.4);
+        CitroG.state.members.push(missesText);
+        
+        sectionText = new CitroText(10, 50, "Sec: 0 | Beat: 0 | Step: 0");
+        sectionText.scale.set(0.4, 0.4);
+        CitroG.state.members.push(sectionText);
+        
+        var helpText = new CitroText(10, CitroG.HEIGHT - 30, "Press [B] to return to Chart Editor");
+        helpText.scale.set(0.35, 0.35);
+        CitroG.state.members.push(helpText);
+        
+        super.create();
+    }
+
+    function startMusic():Void {
+        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
+        SoundPlayer.playSound(songFolder + 'Inst.cwav');
+        if (SONG.needsVoices) {
+            SoundPlayer.playSound(songFolder + 'Voices.cwav');
+        }
+
+        var lastNoteTime:Float = 0;
+        for (section in SONG.notes) {
+            for (songNotes in section.sectionNotes) {
+                if (songNotes[0] > lastNoteTime) {
+                    lastNoteTime = songNotes[0];
+                }
+            }
+        }
+        songLength = lastNoteTime > 0 ? lastNoteTime + 5000 : 60000;
+    }
+
+    function generateSong():Void {
+        notes = [];
+        unspawnNotes = [];
+        for (section in SONG.notes) {
+            for (songNotes in section.sectionNotes) {
+                var strumTime:Float = songNotes[0];
+                if (strumTime >= startPos - 2000) {
+                    var noteData:Int = Std.int(songNotes[1] % 4);
+                    var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
+                    unspawnNotes.push(new Note(strumTime, noteData, mustPress));
+                }
+            }
+        }
+        generatedMusic = true;
+    }
+
+    function generateStaticArrows():Void {
+        for (i in 0...4) {
+            var strum = new StrumNote(15, 16, i, 1);
+            strum.scale.set(0.35, 0.35);
+            strumLineNotes.push(strum);
+            cam.add(strum);
+        }
+    }
+
+    override public function update(delta:Int):Void {
+        var elapsed:Float = delta / 1000.0;
+        if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+        var accumulatedTime:Float = 0;
+        var curBeat:Int = 0;
+        var curStep:Int = 0;
+        for (i in 0...SONG.notes.length) {
+            var beats = SONG.notes[i].sectionBeats != null ? SONG.notes[i].sectionBeats : 4.0;
+            var secBpm = (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) ? SONG.notes[i].bpm : SONG.bpm;
+            var secTime = (60 / secBpm) * 1000 * beats;
+            
+            if (songPosition < accumulatedTime + secTime) {
+                if (currentSection != i) {
+                    currentSection = i;
+                    if (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) {
+                        bpm = SONG.notes[i].bpm;
+                        crochet = 60000 / bpm;
+                    }
+                    moveCamera(!SONG.notes[i].mustHitSection);
+                }
+                
+                var timeInSection = songPosition - accumulatedTime;
+                curBeat = Math.floor(timeInSection / ((60 / secBpm) * 1000));
+                curStep = Math.floor(timeInSection / ((60 / secBpm) * 1000 / 4));
+                break;
+            }
+            accumulatedTime += secTime;
+        }
+
+        var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
+        camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
+        camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
+        cam.x = camCurrentX;
+        cam.y = camCurrentY;
+
+        if (unspawnNotes.length > 0) {
+            while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
+                var note = unspawnNotes.shift();
+                notes.push(note);
+                cam.add(note);
+            }
+        }
+
+        if (generatedMusic) {
+            var i = notes.length - 1;
+            while (i >= 0) {
+                var note = notes[i];
+                note.update(songPosition);
+                
+                if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
+                    note.wasGoodHit = true;
+                    spawnNoteSplash(note);
+                    songHits++;
+                    
+                    cam.members.remove(note);
+                    notes.remove(note);
+                    note.destroy();
+                }
+                
+                if (songPosition > note.strumTime + 350) {
+                    if (note.mustPress) songMisses++;
+                    
+                    cam.members.remove(note);
+                    notes.remove(note);
+                    note.destroy();
+                }
+                i--;
+            }
+        }
+        
+        var j = noteSplashes.length - 1;
+        while (j >= 0) {
+            if (noteSplashes[j].isDestroyed) {
+                noteSplashes.remove(noteSplashes[j]);
+            }
+            j--;
+        }
+
+        hitsText.text = "Hits: " + songHits;
+        missesText.text = "Misses: " + songMisses;
+        sectionText.text = "Sec: " + currentSection + " | Beat: " + curBeat + " | Step: " + curStep;
+        if (startedCountdown && songPosition >= songLength) {
+            endSong();
+            return;
+        }
+
+        if (controls.BACK) {
+            endSong();
+            return;
+        }
+
+        super.update(delta);
+    }
+
+    function checkNotePress(noteData:Int):Bool {
+        return switch(noteData) {
+            case 0: controls.NOTE_LEFT_P;
+            case 1: controls.NOTE_DOWN_P;
+            case 2: controls.NOTE_UP_P;
+            case 3: controls.NOTE_RIGHT_P;
+            default: false;
+        }
+    }
+
+    function endSong():Void {
+        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
+        SoundPlayer.stopSound(songFolder + 'Inst.cwav');
+        if (SONG.needsVoices) {
+            SoundPlayer.stopSound(songFolder + 'Voices.cwav');
+        }
+        CitroG.switchState(new ChartingState());
+    }
+
+    public function spawnNoteSplash(note:Note):Void {
+        var strum = strumLineNotes[note.noteData];
+        if (strum != null) {
+            var splash = new NoteSplash(strum.x, strum.y, note.noteData);
+            noteSplashes.push(splash);
+            cam.add(splash);
+        }
+    }
+
+    public function moveCamera(isDad:Bool):Void {
+        if (isDad) {
+            camTargetX = dad.x + (dad.width * dad.scale.x / 2) + stageData.camera_opponent[0];
+            camTargetY = dad.y + (dad.height * dad.scale.y / 2) + stageData.camera_opponent[1];
+        } else {
+            camTargetX = boyfriend.x + (boyfriend.width * boyfriend.scale.x / 2) + stageData.camera_boyfriend[0];
+            camTargetY = boyfriend.y + (boyfriend.height * boyfriend.scale.y / 2) + stageData.camera_boyfriend[1];
+        }
+    }
+}

@@ -10,6 +10,7 @@ import Controls;
 //import Song.SwagSong;
 
 class PlayState extends CitroState {
+    public static var instance:PlayState;
     public static var SONG:Song = null;
     public var boyfriend:Character;
     public var dad:Character;
@@ -20,7 +21,7 @@ class PlayState extends CitroState {
     public var noteSplashes:Array<NoteSplash> = [];
     public var eventNotes:Array<Dynamic> = [];
 
-    public var stageData:StageFile;
+    public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
     public var camTargetX:Float = 0;
     public var camTargetY:Float = 0;
@@ -29,6 +30,13 @@ class PlayState extends CitroState {
     public var currentSection:Int = 0;
     public var songSpeed:Float = 1.0;
     public var playbackRate:Float = 1.0;
+
+    public var healthBarBg:CitroSprite;
+    public var healthBarDad:CitroSprite;
+    public var healthBarBf:CitroSprite;
+    public var iconP1:HealthIcon;
+    public var iconP2:HealthIcon;
+    public var health:Float = 1.0;
     
     public var songPosition:Float = 0;
     public var startedCountdown:Bool = false;
@@ -42,6 +50,7 @@ class PlayState extends CitroState {
     public var controls:Controls;
 
     override public function create():Void {
+        instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
         
@@ -70,6 +79,28 @@ class PlayState extends CitroState {
         cam.add(gf);
         cam.add(dad);
         cam.add(boyfriend);
+
+        var barWidth:Float = 300.0;
+        var barHeight:Float = 15.0;
+        var barX:Float = (CitroG.WIDTH - barWidth) / 2;
+        var barY:Float = 40.0;
+
+        healthBarBg = new CitroSprite(barX, barY);
+        healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
+        cam.add(healthBarBg);
+
+        healthBarDad = new CitroSprite(barX, barY);
+        healthBarDad.makeGraphic(barWidth, barHeight, dad.healthColor);
+        cam.add(healthBarDad);
+
+        healthBarBf = new CitroSprite(barX, barY);
+        healthBarBf.makeGraphic(barWidth, barHeight, boyfriend.healthColor);
+        cam.add(healthBarBf);
+
+        iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 20, barY - 25, SONG.player1, true);
+        iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 20, barY - 25, SONG.player2, false);
+        cam.add(iconP1);
+        cam.add(iconP2);
         
         camCurrentX = CitroG.WIDTH / 2;
         camCurrentY = CitroG.HEIGHT / 2;
@@ -213,6 +244,54 @@ class PlayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+
+        var accumulatedTime:Float = 0;
+        for (i in 0...SONG.notes.length) {
+            var beats = SONG.notes[i].sectionBeats != null ? SONG.notes[i].sectionBeats : 4.0;
+            var secBpm = (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) ? SONG.notes[i].bpm : SONG.bpm;
+            var secTime = (60 / secBpm) * 1000 * beats;
+            
+            if (songPosition < accumulatedTime + secTime) {
+                if (currentSection != i) {
+                    currentSection = i;
+                    
+                    if (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) {
+                        bpm = SONG.notes[i].bpm;
+                        crochet = 60000 / bpm;
+                    }
+                    
+                    if (SONG.notes[i].gfSection) {
+                        camTargetX = gf.x + (gf.width * gf.scale.x / 2) + stageData.camera_girlfriend[0];
+                        camTargetY = gf.y + (gf.height * gf.scale.y / 2) + stageData.camera_girlfriend[1];
+                    } else {
+                        moveCamera(!SONG.notes[i].mustHitSection);
+                    }
+                }
+                break;
+            }
+            accumulatedTime += secTime;
+        }
+
+        var percent = health / 2.0;
+        if (percent < 0) percent = 0;
+        if (percent > 1) percent = 1;
+
+        var barWidth:Float = 300.0;
+        var barX:Float = (CitroG.WIDTH - barWidth) / 2;
+        var barY:Float = 40.0;
+
+        healthBarDad.scale.x = 1.0 - percent;
+        healthBarBf.x = barX + (barWidth * (1.0 - percent));
+        healthBarBf.scale.x = percent;
+
+        var iconX = barX + (barWidth * percent) - 20;
+        iconP1.x = iconX;
+        iconP1.y = barY - 25;
+        iconP1.updateHealth(health);
+
+        iconP2.x = iconX;
+        iconP2.y = barY - 25;
+        iconP2.updateHealth(health);
         
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
@@ -220,13 +299,6 @@ class PlayState extends CitroState {
   
         cam.x = camCurrentX;
         cam.y = camCurrentY;
-
-        var timePerSection:Float = (60 / SONG.bpm) * 1000 * 4;
-        var newSection:Int = Math.floor(Math.max(0, songPosition) / timePerSection);
-        if (newSection != currentSection && newSection < SONG.notes.length) {
-            currentSection = newSection;
-            moveCamera(!SONG.notes[currentSection].mustHitSection);
-        }
 
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
             var ev = eventNotes.shift();
@@ -249,6 +321,7 @@ class PlayState extends CitroState {
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     spawnNoteSplash(note);
+                    health += 0.023;
                     
                     cam.members.remove(note);
                     notes.remove(note);
@@ -256,6 +329,8 @@ class PlayState extends CitroState {
                 }
                 
                 if (songPosition > note.strumTime + 350) {
+                    if (note.mustPress) health -= 0.0475;
+                    
                     cam.members.remove(note);
                     notes.remove(note);
                     note.destroy();

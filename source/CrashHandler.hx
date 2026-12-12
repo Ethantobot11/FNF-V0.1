@@ -1,164 +1,68 @@
 package;
 
-import openfl.events.UncaughtErrorEvent;
-import openfl.events.ErrorEvent;
-import openfl.errors.Error;
-import flixel.FlxG;
-#if sys
-import sys.FileSystem;
+import haxe.CallStack;
 import sys.io.File;
-#end
-#if haxe3ds
-import haxe3ds.Console;
-#end
+import sys.io.FileOutput;
+import sys.FileSystem;
+import citro.CitroG;
+import citro.state.CitroState;
 
-using StringTools;
-using flixel.util.FlxArrayUtil;
+class CrashHandler {
+    private static var baseDir:String = "sdmc:/FNF";
+    private static var logsDir:String = "sdmc:/FNF/logs";
+    private static var crashDir:String = "sdmc:/FNF/crash";
+    private static var logPath:String = "sdmc:/FNF/logs/haxe_session.log";
+    private static var crashPath:String = "sdmc:/FNF/crash/haxe_exception.log";
+    private static var originalTrace:Dynamic;
+    private static var logOutput:FileOutput = null;
 
-/**
- * Crash Handler adapted for Nintendo 3DS and multiplatform.
- * @author YoshiCrafter29, Ne_Eo, MAJigsaw77 and Homura Akemi (HomuHomu833)
- */
-class CrashHandler
-{
-	public static function init():Void
-	{
-		if (openfl.Lib.current != null && openfl.Lib.current.loaderInfo != null)
-		{
-			openfl.Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onUncaughtError);
-		}
-		
-		#if cpp
-		untyped __global__.__hxcpp_set_critical_error_handler(onError);
-		#elseif hl
-		hl.Api.setErrorHandler(onError);
-		#end
-	}
+    public static function init() {
+        try {
+            if (!FileSystem.isDirectory(baseDir)) FileSystem.createDirectory(baseDir);
+            if (!FileSystem.isDirectory(logsDir)) FileSystem.createDirectory(logsDir);
+            if (!FileSystem.isDirectory(crashDir)) FileSystem.createDirectory(crashDir);
+            logOutput = File.append(logPath, false);
+            logOutput.writeString("--- Citro Engine 3DS Haxe Session Started ---\n");
+            logOutput.flush();
+        } catch (e:Dynamic) {
+            trace("CRITICAL: Failed to initialize CrashHandler files: " + e);
+        }
+        originalTrace = haxe.Log.trace;
+        haxe.Log.trace = function(v:Dynamic, ?infos:haxe.PosInfos) {
+            originalTrace(v, infos);
+            var fileName = (infos != null && infos.fileName != null) ? infos.fileName : "Unknown";
+            var lineNumber = (infos != null) ? infos.lineNumber : 0;
+            appendGeneralLog('[HAXE LOG] [$fileName:$lineNumber]: $v\n');
+        };
+    }
 
-	private static function onUncaughtError(e:UncaughtErrorEvent):Void
-	{
-		e.preventDefault();
-		e.stopPropagation();
-		e.stopImmediatePropagation();
+    public static function appendGeneralLog(text:String) {
+        try {
+            if (logOutput != null) {
+                logOutput.writeString(text);
+                logOutput.flush();
+            }
+        } catch (e:Dynamic) {}
+    }
 
-		var m:String = Std.string(e.error);
-		if (Std.isOfType(e.error, Error))
-		{
-			var err = cast(e.error, Error);
-			m = '${err.message}';
-		}
-		else if (Std.isOfType(e.error, ErrorEvent))
-		{
-			var err = cast(e.error, ErrorEvent);
-			m = '${err.text}';
-		}
-		
-		var stack = haxe.CallStack.exceptionStack();
-		var stackLabelArr:Array<String> = [];
-		var stackLabel:String = "";
-		
-		for (item in stack)
-		{
-			switch (item)
-			{
-				case CFunction:
-					stackLabelArr.push("Non-Haxe (C) Function");
-				case Module(c):
-					stackLabelArr.push('Module ${c}');
-				case FilePos(parent, file, line, col):
-					switch (parent)
-					{
-						case Method(cla, func):
-							stackLabelArr.push('${file.replace(".hx", "")}.$func() [line $line]');
-						case _:
-							stackLabelArr.push('${file.replace(".hx", "")} [line $line]');
-					}
-				case LocalFunction(v):
-					stackLabelArr.push('Local Function ${v}');
-				case Method(cl, m):
-					stackLabelArr.push('${cl} - ${m}');
-			}
-		}
-		stackLabel = stackLabelArr.join('\r\n');
+    public static function logException(e:Dynamic, ?customMessage:String = "") {
+        var stack = CallStack.toString(CallStack.exceptionStack());
+        var fullLog = '\n[HAXE CRASH] $customMessage\nException: $e\nCallStack:\n$stack\n-------------------\n';
+        try {
+            var file = File.write(crashPath, false);
+            file.writeString(fullLog);
+            file.flush();
+            file.close();
+        } catch (err:Dynamic) {}
+        appendGeneralLog(fullLog);
+    }
 
-		var fullErrorLog = '$m\n$stackLabel';
-
-		#if sys
-		saveErrorMessage(fullErrorLog);
-		#end
-
-		#if (haxe3ds || cafe)
-		#if haxe3ds
-		Sys.println("\nCRASH OCCURRED:\n" + fullErrorLog);
-		#end
-		#else
-		if (FlxG.stage != null && FlxG.stage.window != null)
-		{
-			FlxG.stage.window.alert(fullErrorLog, "Error!");
-		}
-		#end
-		
-		#if (!haxe3ds && !cafe)
-		lime.system.System.exit(1);
-		#end
-	}
-
-	#if (cpp || hl)
-	private static function onError(message:Dynamic):Void
-	{
-		final log:Array<String> = [];
-
-		if (message != null)
-			log.push(Std.string(message));
-
-		log.push(haxe.CallStack.toString(haxe.CallStack.exceptionStack(true)));
-		var fullLog = log.join('\n');
-
-		#if sys
-		saveErrorMessage(fullLog);
-		#end
-
-		#if (haxe3ds || cafe)
-		#if haxe3ds
-		Sys.println("\nCRITICAL ERROR:\n" + fullLog);
-		#end
-		#else
-		if (FlxG.stage != null && FlxG.stage.window != null)
-		{
-			FlxG.stage.window.alert(fullLog, "Critical Error!");
-		}
-		#end
-		
-		#if (!haxe3ds && !cafe)
-		lime.system.System.exit(1);
-		#end
-	}
-	#end
-
-	#if sys
-	private static function saveErrorMessage(message:String):Void
-	{
-		try
-		{
-			#if (haxe3ds || cafe)
-			var folder:String = "sdmc:/FNF/Logs/";
-			#else
-			var cwd:String = "";
-			try {
-				cwd = Sys.getCwd();
-			} catch(e:Dynamic) {
-				cwd = "";
-			}
-			final folder:String = cwd + 'logs/';
-			#end
-
-			if (!FileSystem.exists(folder))
-				FileSystem.createDirectory(folder);
-
-			File.saveContent(folder + 'crash_' + Date.now().toString().replace(' ', '-').replace(':', "'") + '.txt', message);
-		}
-		catch (e:Dynamic)
-			trace('Couldn\'t save error message. (${e})');
-	}
-	#end
+    public static function protect(action:Void->Void, ?fallbackState:CitroState) {
+        try {
+            action();
+        } catch (e:Dynamic) {
+            logException(e, "Runtime Crash Caught!");
+            if (fallbackState != null) CitroG.switchState(fallbackState);
+        }
+    }
 }

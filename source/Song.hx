@@ -1,10 +1,7 @@
 package;
-import JsonUtil;
 
-typedef SwagSection = {
-	var sectionNotes:Array<Dynamic>;
-	var mustHitSection:Bool;
-}
+import JsonUtil;
+import Section.SwagSection;
 
 class Song {
     public var bpm:Float;
@@ -16,8 +13,9 @@ class Song {
     public var arrowSkin:String;
     public var needsVoices:Bool;
     public var events:Array<Dynamic>;
+    public var songNameLower:String;
 
-    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>) {
+    public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>, lowerName:String) {
         this.bpm = bpm;
         this.notes = notes;
         this.player1 = p1;
@@ -27,6 +25,7 @@ class Song {
         this.arrowSkin = skin;
         this.needsVoices = needsVocals;
         this.events = evts != null ? evts : [];
+        this.songNameLower = lowerName;
     }
 
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
@@ -55,9 +54,21 @@ class Song {
                     for (sec in notesArray) {
                         var mustHit = JsonUtil.getFieldTrimmed(sec, "mustHitSection");
                         var secNotes = JsonUtil.getFieldTrimmed(sec, "sectionNotes");
+                        var secBeats = JsonUtil.getFieldTrimmed(sec, "sectionBeats");
+                        var gfSec = JsonUtil.getFieldTrimmed(sec, "gfSection");
+                        var secBpm = JsonUtil.getFieldTrimmed(sec, "bpm");
+                        var changeBpm = JsonUtil.getFieldTrimmed(sec, "changeBPM");
+                        var altAnim = JsonUtil.getFieldTrimmed(sec, "altAnim");
+                        
                         notes.push({ 
                             sectionNotes: secNotes != null ? cast secNotes : [], 
-                            mustHitSection: mustHit == true 
+                            mustHitSection: mustHit == true,
+                            sectionBeats: secBeats != null ? Std.parseFloat(Std.string(secBeats)) : 4.0,
+                            typeOfSection: 0,
+                            gfSection: gfSec == true,
+                            bpm: secBpm != null ? Std.parseFloat(Std.string(secBpm)) : bpm,
+                            changeBPM: changeBpm == true,
+                            altAnim: altAnim == true
                         });
                     }
                 }
@@ -93,6 +104,6 @@ class Song {
             }
         }
 
-        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts);
+        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, lowerName);
     }
 }

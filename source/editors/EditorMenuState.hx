@@ -1,0 +1,66 @@
+package editors;
+
+import citro.CitroG;
+import citro.state.CitroState;
+import citro.object.CitroText;
+import Controls;
+
+class EditorMenuState extends CitroState {
+    public static var curSelected:Int = 0;
+    var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor'];
+    var menuItems:Array<CitroText> = [];
+    var controls:Controls;
+
+    override public function create():Void {
+        controls = new Controls();
+        
+        var title = new CitroText(0, 30, "SELECT EDITOR");
+        title.alignment = CENTER;
+        title.screenCenter(X);
+        title.scale.set(0.7, 0.7);
+        CitroG.state.members.push(title);
+
+        for (i in 0...options.length) {
+            var item = new CitroText(0, 80 + (i * 40), options[i]);
+            item.alignment = CENTER;
+            item.screenCenter(X);
+            item.scale.set(0.5, 0.5);
+            menuItems.push(item);
+            CitroG.state.members.push(item);
+        }
+        changeItem(0);
+        super.create();
+    }
+
+    override public function update(delta:Int):Void {
+        if (controls.UI_UP_P) changeItem(-1);
+        if (controls.UI_DOWN_P) changeItem(1);
+        
+        if (controls.ACCEPT) {
+            switch (curSelected) {
+                case 0: CitroG.switchState(new ChartingState());
+                case 1: CitroG.switchState(new CharacterEditorState());
+                case 2: CitroG.switchState(new DialogueEditorState());
+            }
+        }
+        if (controls.BACK) CitroG.switchState(new MainMenuState());
+        super.update(delta);
+    }
+
+    function changeItem(huh:Int = 0):Void {
+        curSelected += huh;
+        if (curSelected >= options.length) curSelected = 0;
+        if (curSelected < 0) curSelected = options.length - 1;
+
+        for (i in 0...menuItems.length) {
+            if (i == curSelected) {
+                menuItems[i].color = 0xFFFFD700;
+                menuItems[i].scale.set(0.6, 0.6);
+            } else {
+                menuItems[i].color = 0xFFFFFFFF;
+                menuItems[i].scale.set(0.5, 0.5);
+            }
+            menuItems[i].screenCenter(X);
+        }
+    }
+}

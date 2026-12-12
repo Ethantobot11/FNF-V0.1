@@ -9,7 +9,6 @@ import sys.FileSystem;
 import JsonUtil;
 
 using StringTools;
-
 class FreeplayState extends CitroState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
