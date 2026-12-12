@@ -42,7 +42,7 @@ class EditorPlayState extends CitroState {
     public var startedCountdown:Bool = false;
     public var generatedMusic:Bool = false;
     public var bpm:Float = 150;
-    public var crochet:Float = 60000 / bpm;
+    public var crochet:Float;
     public var songLength:Float = 0;
     
     public var controls:Controls;
@@ -58,6 +58,8 @@ class EditorPlayState extends CitroState {
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
+        bpm = SONG.bpm;
+        crochet = 60000 / bpm; 
         
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
         stageData = StageData.getStageFile(stageName);
@@ -204,7 +206,7 @@ class EditorPlayState extends CitroState {
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
-                note.update(songPosition);
+                note.update();
                 
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
@@ -263,7 +265,7 @@ class EditorPlayState extends CitroState {
 
     function endSong():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        CitroG.sound.stopMusic(songFolder + 'Inst.cwav');
+        CitroG.sound.stopMusic();
         if (SONG.needsVoices) {
             CitroG.sound.stopMusic(songFolder + 'Voices.cwav');
         }
