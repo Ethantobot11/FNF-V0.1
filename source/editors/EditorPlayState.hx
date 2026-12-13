@@ -28,6 +28,7 @@ class EditorPlayState extends CitroState {
     public var unspawnNotes:Array<Note> = [];
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
+    public var eventNotes:Array<Dynamic> = []; // ADDED
 
     public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
@@ -54,6 +55,8 @@ class EditorPlayState extends CitroState {
     public var songMisses:Int = 0;
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
+    var stageBg:CitroSprite;
+    var stageFront:CitroSPrite;
 
     override public function create():Void {
         instance = this;
@@ -71,12 +74,15 @@ class EditorPlayState extends CitroState {
         CitroG.state.members.push(cam);
 
         if (stageName == 'stage') {
-            var stageBg = new CitroSprite(0, 0);
+            stageBg = new CitroSprite(0, 0);
             stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
-            cam.add(stageBg);
-            var stageFront = new CitroSprite(0, 0);
+            stageBg.scale.set(0.35, 0.35);
+            CitroG.state.members.push(stageBg);
+            
+            stageFront = new CitroSprite(0, 0);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
-            cam.add(stageFront);
+            stageFront.scale.set(0.35, 0.35);
+            CitroG.state.members.push(stageFront);
         }
         
         gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
@@ -91,6 +97,7 @@ class EditorPlayState extends CitroState {
         camCurrentY = 0;
         moveCamera(false);
         
+        parseEvents();
         generateSong();
         generateStaticArrows();
         
@@ -120,11 +127,28 @@ class EditorPlayState extends CitroState {
         super.create();
     }
 
+    function parseEvents():Void {
+        eventNotes = SONG.events.copy();
+        eventNotes.sort(function(a, b) {
+            var timeA:Float = a[0];
+            var timeB:Float = b[0];
+            return timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
+        });
+    }
+
     function startMusic():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
         instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
+        
         if (SONG.needsVoices) {
-            voicesSound = CitroG.sound.play(songFolder + 'Voices.cwav');
+            var voicesPath = songFolder + 'Voices.cwav';
+            #if sys
+            if (sys.FileSystem.exists(voicesPath)) {
+                voicesSound = CitroG.sound.play(voicesPath);
+            } else {
+                trace("Voices.cwav not found at " + voicesPath + ", playing Inst only.");
+            }
+            #end
         }
 
         var lastNoteTime:Float = 0;
@@ -138,35 +162,56 @@ class EditorPlayState extends CitroState {
         songLength = lastNoteTime > 0 ? lastNoteTime + 5000 : 60000;
     }
 
+    function generateStaticArrows():Void {
+        var spacing:Float = 50.0;
+        for (i in 0...4) {
+            var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
+            strum.scale.set(0.5, 0.5);
+            strumLineNotes.push(strum);
+            CitroG.state.members.push(strum);
+        }
+
+        for (i in 0...4) {
+            var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
+            strum.scale.set(0.5, 0.5);
+            strumLineNotes.push(strum);
+            CitroG.state.members.push(strum);
+        }
+    }
+
     function generateSong():Void {
         notes = [];
         unspawnNotes = [];
+        var stepCrochet:Float = crochet / 4;
+        
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
                 var noteData:Int = Std.int(songNotes[1] % 4);
                 var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
                 var player:Int = mustPress ? 1 : 0;
-                unspawnNotes.push(new Note(strumTime, noteData, mustPress, player));
+                var susLength:Float = songNotes[2];
+                
+                var swagNote = new Note(strumTime, noteData, mustPress, player, false);
+                swagNote.sustainLength = susLength;
+                unspawnNotes.push(swagNote);
+                
+                if (susLength > 0) {
+                    var floorSus:Int = Math.floor(susLength / stepCrochet);
+                    if (floorSus > 0) {
+                        for (susNote in 0...floorSus + 1) {
+                            var sustainTime = strumTime + (stepCrochet * susNote);
+                            var isEnd = (susNote == floorSus);
+                            var sustainNote = new Note(sustainTime, noteData, mustPress, player, true);
+                            sustainNote.isSustainEnd = isEnd;
+                            swagNote.tail.push(sustainNote);
+                            unspawnNotes.push(sustainNote);
+                        }
+                    }
+                }
             }
         }
         generatedMusic = true;
-    }
-
-    function generateStaticArrows():Void {
-        for (i in 0...4) {
-            var strum = new StrumNote(40.0, 20.0, i, 0);
-            strum.scale.set(0.5, 0.5);
-            strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
-        }
-
-        for (i in 0...4) {
-            var strum = new StrumNote(240.0, 20.0, i, 1);
-            strum.scale.set(0.5, 0.5);
-            strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
-        }
     }
 
     override public function update(delta:Int):Void {
@@ -203,6 +248,10 @@ class EditorPlayState extends CitroState {
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
         cam.x = camCurrentX;
         cam.y = camCurrentY;
+
+        while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
+            var ev = eventNotes.shift();
+        }
 
         if (unspawnNotes.length > 0) {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {

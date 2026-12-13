@@ -9,14 +9,17 @@ using StringTools;
 class JsonUtil {
     public static function sanitizeJson(json:String):String {
         if (json == null) return "";
+        if (json.charCodeAt(0) == 65279) {
+            json = json.substr(1);
+        }
         var buf = new StringBuf();
         for (i in 0...json.length) {
             var code = json.charCodeAt(i);
-            if (code >= 32 || code == 9 || code == 10 || code == 13) {
+            if (code >= 32 || code == 9 || code == 10 || code == 13 || code > 127) {
                 buf.addChar(code);
             }
         }
-        return buf.toString();
+        return buf.toString().trim();
     }
 
     public static function getFieldTrimmed(obj:Dynamic, key:String):Dynamic {
@@ -37,7 +40,12 @@ class JsonUtil {
                 return Json.parse(clean);
             } catch (e:Dynamic) {
                 trace("JSON parse error for " + path + ": " + e);
-                return {};
+                try {
+                    return Json.parse(raw);
+                } catch(e2:Dynamic) {
+                    trace("Fallback parse also failed for " + path + ": " + e2);
+                    return {};
+                }
             }
         } else {
             trace("File not found: " + path);

@@ -1,17 +1,16 @@
 package;
-import citro.object.CitroAnimate;
+import citro.object.CitroSprite;
 
-class HealthIcon extends CitroAnimate {
+class HealthIcon extends CitroSprite {
     public var isPlayer:Bool;
     public var char:String;
 
     public function new(x:Float, y:Float, char:String, isPlayer:Bool) {
-        super('romfs:/assets/images/icons/icon-' + char + '.cea');
-        this.x = x;
-        this.y = y;
+        super(x, y);
         this.isPlayer = isPlayer;
         this.char = char;
         this.scale.set(0.35, 0.35);
+        this.loadGraphic('romfs:/assets/images/icons/icon-' + char + '.t3x', 150.0, 150.0);
         this.frame = 0;
     }
 

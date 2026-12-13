@@ -27,7 +27,9 @@ class Character extends CitroAnimate {
         
         if (data != null) {
             var rawImg = JsonUtil.getFieldTrimmed(data, "image");
-            if (rawImg != null) imagePath = Std.string(rawImg);
+            if (rawImg != null) {
+                imagePath = Std.string(rawImg).trim();
+            }
             
             var rawColor = JsonUtil.getFieldTrimmed(data, "healthbar_colors");
             if (rawColor != null) {
@@ -38,6 +40,7 @@ class Character extends CitroAnimate {
             }
         }
         #end
+        
         super('romfs:/assets/images/' + imagePath + '.cea');
         
         this.x = x;

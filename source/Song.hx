@@ -81,7 +81,7 @@ class Song {
             }
         }
 
-        var eventsPath = 'romfs:/assets/data/' + lowerName + '_events.json';
+        var eventsPath = 'romfs:/assets/data/' + lowerName + '/events.json';
         var eventsData = JsonUtil.loadJson(eventsPath);
         if (eventsData != null) {
             var eSongData = JsonUtil.getFieldTrimmed(eventsData, "song");
