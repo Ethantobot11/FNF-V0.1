@@ -67,7 +67,7 @@ jobs:
            path: buildFiles/
 
       - name: Move 3DS CIA
-        run: mv buildFiles/output.cia buildFiles/${{ env.PROJECT_NAME }}".cia
+        run: mv buildFiles/output.cia buildFiles/${{ env.PROJECT_NAME }}.cia
 
      # - name: Download WiiUBuild Build
      #   uses: actions/download-artifact@main
