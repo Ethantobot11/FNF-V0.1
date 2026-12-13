@@ -2,6 +2,7 @@ package;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
+import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 
@@ -21,9 +22,9 @@ class TitleState extends CitroState {
         var bgbottom = new CitroSprite(0, 0);
         bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bgbottom.scale.set(0.5, 0.5);
-        bgbottom.buttom = true;
+        bgbottom.bottom = true;
         bgbottom.screenCenter();
-        CitroG.state.members.push(bg);
+        CitroG.state.members.push(bgbottom);
         
         text = new CitroText(0, 40, "FNF 3DS Minimal Test\nPress [A] to Start");
         text.alignment = LEFT;

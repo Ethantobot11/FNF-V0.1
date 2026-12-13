@@ -5,6 +5,7 @@ import citro.state.CitroState;
 import citro.object.CitroText;
 import citro.object.CitroSprite;
 import citro.object.CitroCamera;
+import citro.object.CitroButton;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import haxe3ds.applet.SWKBD.SWKBDHandler;
@@ -28,6 +29,7 @@ class ChartingState extends CitroState {
     public var strumLine:CitroSprite;
     public var cam:CitroCamera;
     public var cursorSprite:CitroSprite;
+    public var backButton:CitroButton;
     var fnfColors:Array<Int> = [0xFF9271FD, 0xFF00FFFF, 0xFF12FA05, 0xFFFF0000, 0xFFFFFF00];
 
     override public function create():Void {
@@ -58,6 +60,11 @@ class ChartingState extends CitroState {
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
         CitroG.state.members.push(helpText);
+        backButton = new CitroButton(10, 190, 100, 30, "BACK", function() {
+            CitroG.switchState(new EditorMenuState());
+        });
+        backButton.bottom = true;
+        CitroG.state.members.push(backButton);
 
         var startX:Float = 100.0;
         strumLine = new CitroSprite(startX, 180);
@@ -114,15 +121,15 @@ class ChartingState extends CitroState {
 
     override public function update(delta:Int):Void {
         super.update(delta);
+        if (HID.keyPressed(HIDKey.SELECT)) {
+            CitroG.switchState(new EditorMenuState());
+            return;
+        }
         
         if (HID.keyPressed(HIDKey.START)) {
             editors.EditorPlayState.SONG = _song;
             editors.EditorPlayState.startPos = strumTime;
             CitroG.switchState(new editors.EditorPlayState());
-            return;
-        }
-        if (HID.keyPressed(HIDKey.SELECT)) {
-            CitroG.switchState(new EditorMenuState());
             return;
         }
         

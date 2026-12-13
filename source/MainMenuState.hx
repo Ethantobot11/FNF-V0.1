@@ -24,9 +24,9 @@ class MainMenuState extends CitroState {
         var bgbottom = new CitroSprite(0, 0);
         bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bgbottom.scale.set(0.5, 0.5);
-        bgbottom.buttom = true;
+        bgbottom.bottom = true;
         bgbottom.screenCenter();
-        CitroG.state.members.push(bg);
+        CitroG.state.members.push(bgbottom);
 
         for (i in 0...optionShit.length) {
             var item = new CitroText(0, 90 + (i * 35), optionShit[i].toUpperCase());

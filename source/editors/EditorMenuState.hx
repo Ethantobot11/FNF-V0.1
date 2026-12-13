@@ -3,6 +3,7 @@ package editors;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
+import citro.object.CitroSprite;
 import Controls;
 
 class EditorMenuState extends CitroState {
@@ -23,9 +24,9 @@ class EditorMenuState extends CitroState {
         var bgbottom = new CitroSprite(0, 0);
         bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bgbottom.scale.set(0.5, 0.5);
-        bgbottom.buttom = true;
+        bgbottom.bottom = true;
         bgbottom.screenCenter();
-        CitroG.state.members.push(bg);
+        CitroG.state.members.push(bgbottom);
         
         var title = new CitroText(0, 40, "SELECT EDITOR");
         title.alignment = LEFT;

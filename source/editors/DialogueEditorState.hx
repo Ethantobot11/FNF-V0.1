@@ -3,6 +3,7 @@ package editors;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
+import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import haxe3ds.applet.SWKBD.SWKBDHandler;
@@ -38,9 +39,9 @@ class DialogueEditorState extends CitroState {
         var bgbottom = new CitroSprite(0, 0);
         bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bgbottom.scale.set(0.5, 0.5);
-        bgbottom.buttom = true;
+        bgbottom.bottom = true;
         bgbottom.screenCenter();
-        CitroG.state.members.push(bg);
+        CitroG.state.members.push(bgbottom);
         
         dialogueLines.push({portrait: "bf", text: "Beep bop skdoo bep", boxState: "normal", speed: 0.05, sound: ""});
         

@@ -62,12 +62,12 @@ class Character extends CitroAnimate {
         }
     }
 
-    public function playAnim(animName:String, force:Bool = false):Void {
+    public function playAnim(animName:String, ?force:Bool = false):Void {
         var atlasName = animMap.get(animName);
         if (atlasName != null) {
-            this.play(atlasName, force);
+            this.play(atlasName);
         } else {
-            this.play(animName, force);
+            this.play(animName);
         }
     }
 
