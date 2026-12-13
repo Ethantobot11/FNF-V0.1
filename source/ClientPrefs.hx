@@ -88,16 +88,15 @@ class ClientPrefs {
     }
 
     public static function saveSettings() {
-        var saveData = CitroG.save.data;
+        var saveData:Dynamic = CitroG.save.data;
         if (saveData == null) saveData = {};
         
-        saveData.downScroll = data.downScroll;
-        saveData.middleScroll = data.middleScroll;
-        saveData.ghostTapping = data.ghostTapping;
-        saveData.flashing = data.flashing;
-        saveData.framerate = data.framerate;
-        
-        saveData.keyBinds = keyBinds;
+        Reflect.setField(saveData, "downScroll", data.downScroll);
+        Reflect.setField(saveData, "middleScroll", data.middleScroll);
+        Reflect.setField(saveData, "ghostTapping", data.ghostTapping);
+        Reflect.setField(saveData, "flashing", data.flashing);
+        Reflect.setField(saveData, "framerate", data.framerate);
+        Reflect.setField(saveData, "keyBinds", keyBinds);
 
         CitroG.save.data = saveData;
         CitroG.save.flush();
