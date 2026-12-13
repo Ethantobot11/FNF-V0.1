@@ -36,19 +36,20 @@ class MainMenuState extends CitroState {
 
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
-        bg.scale.set(0.35, 0.35);
+        bg.scale.set(0.5, 0.5);
         bg.bottom = false;
         bg.screenCenter();
-        CitroG.state.members.push(bg);
+        camGame.add(bg);
 
         magenta = new CitroSprite(0, 0);
         magenta.loadGraphic('romfs:/assets/images/menuDesat.t3x');
-        magenta.scale.set(0.35, 0.35);
+        magenta.scale.set(0.5, 0.5);
         magenta.bottom = false;
         magenta.screenCenter();
         magenta.visible = false;
         magenta.color = 0xFFFF719B;
-        CitroG.state.members.push(magenta);
+        camGame.add(magenta);
+
         var offset:Float = 108 - (Math.max(optionShit.length, 4) - 4) * 30;
         
         for (i in 0...optionShit.length) {
@@ -64,7 +65,6 @@ class MainMenuState extends CitroState {
         }
 
         changeItem(0);
-        
         super.create();
     }
 
@@ -72,10 +72,6 @@ class MainMenuState extends CitroState {
         var elapsed:Float = delta / 1000.0;
         bg.y = camGame.y * 0.1;
         magenta.y = camGame.y * 0.1;
-
-        if (!magenta.visible && magenta.alpha <= 0) {
-            magenta.visible = false;
-        }
 
         if (HID.keyPressed(HIDKey.X)) {
             CitroG.switchState(new editors.EditorMenuState());
@@ -100,20 +96,14 @@ class MainMenuState extends CitroState {
             magenta.visible = true;
             magenta.alpha = 1.0;
             CitroTween.tweenObject(magenta, {alpha: 0.0}, 0.4, {
-                onComplete: function() {
-                    magenta.visible = false;
-                }
+                onComplete: function() { magenta.visible = false; }
             });
 
             switch (optionShit[curSelected]) {
-                case 'story_mode':
-                    // CitroG.switchState(new StoryMenuState());
-                case 'freeplay': 
-                    CitroG.switchState(new FreeplayState());                    
-                case 'credits': 
-                    // CitroG.switchState(new CreditsState());
-                case 'options': 
-                    // CitroG.switchState(new OptionsState());
+                case 'story_mode': break;
+                case 'freeplay': CitroG.switchState(new FreeplayState());                    
+                case 'credits': break;
+                case 'options': break;
             }
         }
         

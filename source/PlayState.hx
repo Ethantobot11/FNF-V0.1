@@ -112,8 +112,10 @@ class PlayState extends CitroState {
 
         var p1Icon = (boyfriend != null && boyfriend.healthIcon != null && boyfriend.healthIcon != "") ? boyfriend.healthIcon : SONG.player1;
         var p2Icon = (dad != null && dad.healthIcon != null && dad.healthIcon != "") ? dad.healthIcon : SONG.player2;
-        iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, p1Icon, true);
-        iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, p2Icon, false);
+        iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p1Icon, true);
+        iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p2Icon, false);
+        iconP1.alpha = 1.0;
+        iconP2.alpha = 1.0;
         CitroG.state.members.push(iconP1);
         CitroG.state.members.push(iconP2);
 
@@ -164,8 +166,8 @@ class PlayState extends CitroState {
         songLength = lastNoteTime > 0 ? lastNoteTime + 5000 : 60000;
     }
 
-        function generateStaticArrows():Void {
-        var spacing:Float = 30.0;
+    function generateStaticArrows():Void {
+        var spacing:Float = 40.0;
         for (i in 0...4) {
             var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
             strum.scale.set(0.5, 0.5);

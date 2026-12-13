@@ -170,20 +170,21 @@ class EditorPlayState extends CitroState {
     }
 
     function generateStaticArrows():Void {
-        var spacing:Float = 30.0;
+        var spacing:Float = 40.0;
         for (i in 0...4) {
             var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum); 
+            CitroG.state.members.push(strum);
         }
+
         for (i in 0...4) {
             var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum); 
+            CitroG.state.members.push(strum);
         }
     }
 

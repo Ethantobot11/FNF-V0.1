@@ -33,7 +33,7 @@ class Note extends CitroAnimate {
         this.scale.set(0.5, 0.5);
         this.bottom = false;
         
-        var spacing:Float = 50.0;
+        var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 200.0 : 40.0;
         this.x = baseX + (noteData * spacing);
         
