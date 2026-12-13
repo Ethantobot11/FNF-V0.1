@@ -6,12 +6,16 @@ class StrumNote extends CitroAnimate {
     public var noteData:Int;
     public var player:Int;
     public var resetAnim:Float = 0;
+    public var staticX:Float;
+    public var staticY:Float;
 
     public function new(x:Float, y:Float, noteData:Int, player:Int) {
         var skin:String = 'NOTE_assets';
         super('romfs:/assets/images/' + skin + '.cea');
         this.x = x;
         this.y = y;
+        this.staticX = x;
+        this.staticY = y;
         this.noteData = noteData;
         this.player = player;
         this.scale.set(0.5, 0.5);
@@ -41,6 +45,8 @@ class StrumNote extends CitroAnimate {
         } else {
             this.play(anim);
         }
+        this.x = staticX;
+        this.y = staticY;
     }
 
     override public function update():Bool {

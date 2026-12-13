@@ -15,6 +15,7 @@ class Note extends CitroAnimate {
     public var player:Int;
     public var sustainLength:Float = 0;
     public var tail:Array<Note> = [];
+    public var strumY:Float = 20.0;
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
         super('romfs:/assets/images/NOTE_assets.cea');
@@ -30,13 +31,14 @@ class Note extends CitroAnimate {
         this.isSustainEnd = false;
         this.wasGoodHit = false;
         this.scale.set(0.5, 0.5);
-        this.bottom = false;
+        this.bottom = false; // Force top screen
         this.visible = true;
         this.exists = true;
         
         var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 230.0 : 10.0;
         this.x = baseX + (noteData * spacing);
+        this.y = strumY;
         
         updateAnimation();
     }
@@ -85,11 +87,8 @@ class Note extends CitroAnimate {
             currentSpeed = EditorPlayState.instance.songSpeed;
         }
         
-        var scrollSpeed:Float = 0.35 * currentSpeed; 
-        this.distance = -scrollSpeed * (currentSongPos - strumTime);
-        
-        var baseY:Float = 20.0;
-        this.y = baseY + this.distance;
+        var scrollSpeed:Float = 0.45 * currentSpeed;
+        this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
         
         return true;
     }

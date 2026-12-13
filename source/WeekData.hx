@@ -90,6 +90,14 @@ class WeekData {
 			
 			for (line in lines) {
 				var cleanLine = line.trim();
+				var buf = new StringBuf();
+				for (i in 0...cleanLine.length) {
+					var c = cleanLine.charCodeAt(i);
+					if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95) {
+						buf.addChar(c);
+					}
+				}
+				cleanLine = buf.toString();
 				if (cleanLine.length > 0) {
 					weekNames.push(cleanLine);
 				}

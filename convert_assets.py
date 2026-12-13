@@ -236,8 +236,11 @@ def main():
                 cmd = [cwavtool_path, "-i", file_path, "-o", out_path]
                 if os.path.normpath(file_path) in looped_files: cmd.extend(["-ls", "0", "-le", "end"])
                 subprocess.run(cmd, check=True)
-                if ext == ".wav": os.remove(file_path)
-            except Exception as e: print(f"Error cwavtool: {e}")
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    print(f"  Deleted source: {file_path}")
+            except Exception as e: 
+                print(f"Error cwavtool: {e}")
 
     picasso_path = get_tool_path("picasso")
     if picasso_path:
