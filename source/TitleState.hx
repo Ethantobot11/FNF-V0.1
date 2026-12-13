@@ -25,7 +25,7 @@ class TitleState extends CitroState {
         bgbottom.bottom = true;
         bgbottom.screenCenter();
         CitroG.state.members.push(bgbottom);
-        
+
         text = new CitroText(0, 40, "FNF 3DS Minimal Test\nPress [A] to Start");
         text.alignment = LEFT;
         text.screenCenter(X);
@@ -33,7 +33,7 @@ class TitleState extends CitroState {
         CitroG.state.members.push(text);
 
         gf = new Character(CitroG.WIDTH / 2, 170, "gf");
-        gf.scale.set(0.6, 0.6); 
+        gf.scale.set(0.8, 0.8);
         CitroG.state.members.push(gf);
 
         super.create();

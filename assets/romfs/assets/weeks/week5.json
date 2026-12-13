@@ -1,8 +1,8 @@
 {
 	"songs": [
-		["Cocoa", "parents", [160, 209, 255]],
-		["Eggnog", "parents", [160, 209, 255]],
-		["Winter Horrorland", "monster", [160, 209, 255]]
+		["cocoa", "parents", [160, 209, 255]],
+		["eggnog", "parents", [160, 209, 255]],
+		["winter-horrorland", "monster", [160, 209, 255]]
 	],
 
 	"weekCharacters": [

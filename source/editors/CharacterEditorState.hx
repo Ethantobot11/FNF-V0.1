@@ -36,9 +36,9 @@ class CharacterEditorState extends CitroState {
         stageBg.scale.set(0.35, 0.35);
         CitroG.state.members.push(stageBg);
         
-        stageFront = new CitroSprite(0, 0);
+        stageFront = new CitroSprite(0, -120);
         stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
-        stageFront.scale.set(0.35, 0.35);
+        stageFront.scale.set(0.4, 0.4);
         CitroG.state.members.push(stageFront);
         
         loadCharacterVisuals(daAnim);
@@ -123,26 +123,16 @@ class CharacterEditorState extends CitroState {
     }
     
     function playCurrentAnim():Void {
-        if (char.animMap != null && char.animMap.keys().hasNext()) {
-            var keys = [for (k in char.animMap.keys()) k];
-            if (curAnim >= keys.length) curAnim = 0;
-            if (curAnim < 0) curAnim = keys.length - 1;
-            var animName = keys[curAnim];
-            
-            if (animName != null) {
-                animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
-                char.playAnim(animName, true);
-                ghostChar.playAnim(animName, true);
-            } else {
-                animText.text = "Anim: idle (Fallback)";
-                char.playAnim('idle', true);
-                ghostChar.playAnim('idle', true);
-            }
-        } else {
-            animText.text = "Anim: idle (No anims loaded)";
-            char.playAnim('idle', true);
-            ghostChar.playAnim('idle', true);
+        var keys = [for (k in char.animMap.keys()) k];
+        if (keys.length == 0) {
+            keys = ["idle", "singLEFT", "singDOWN", "singUP", "singRIGHT", "hey"];
         }
+        if (curAnim >= keys.length) curAnim = 0;
+        if (curAnim < 0) curAnim = keys.length - 1;
+        var animName = keys[curAnim];
+        animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
+        char.playAnim(animName, true);
+        ghostChar.playAnim(animName, true);
     }
     
     override public function update(delta:Int):Void {

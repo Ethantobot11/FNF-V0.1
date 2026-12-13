@@ -81,9 +81,9 @@ class EditorPlayState extends CitroState {
             stageBg.bottom = false;
             cam.add(stageBg);
             
-            stageFront = new CitroSprite(0, 0);
+            stageFront = new CitroSprite(0, -120);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
-            stageFront.scale.set(0.35, 0.35);
+            stageFront.scale.set(0.4, 0.4);
             stageFront.bottom = false;
             cam.add(stageFront);
         }
@@ -319,11 +319,7 @@ class EditorPlayState extends CitroState {
                 if (checkNotePress(lane)) {
                     var strum = strumLineNotes[lane + 4];
                     if (strum != null) {
-                        if (hitThisFrame[lane]) {
-                            strum.playAnim('confirm', true);
-                        } else {
-                            strum.playAnim('pressed', true);
-                        }
+                        strum.playAnim(hitThisFrame[lane] ? 'confirm' : 'pressed', true);
                         strum.resetAnim = 0.15;
                     }
                 }
@@ -371,23 +367,29 @@ class EditorPlayState extends CitroState {
         CitroG.switchState(new ChartingState());
     }
 
+    public function getStrumIndex(note:Note):Int {
+        return note.mustPress ? (note.noteData + 4) : note.noteData;
+    }
+
+    public function moveCamera(isDad:Bool):Void {
+        if (isDad) {
+            var camOff = (dad != null) ? dad.cameraPosition : [0.0, 0.0];
+            camTargetX = dad.x + (dad.width * dad.scale.x / 2) + stageData.camera_opponent[0] + camOff[0];
+            camTargetY = dad.y + (dad.height * dad.scale.y / 2) + stageData.camera_opponent[1] + camOff[1];
+        } else {
+            var camOff = (boyfriend != null) ? boyfriend.cameraPosition : [0.0, 0.0];
+            camTargetX = boyfriend.x + (boyfriend.width * boyfriend.scale.x / 2) + stageData.camera_boyfriend[0] + camOff[0];
+            camTargetY = boyfriend.y + (boyfriend.height * boyfriend.scale.y / 2) + stageData.camera_boyfriend[1] + camOff[1];
+        }
+    }
+
     public function spawnNoteSplash(note:Note):Void {
-        var strum = strumLineNotes[note.noteData];
+        var strum = strumLineNotes[getStrumIndex(note)];
         if (strum != null) {
             var splash = new NoteSplash(strum.x, strum.y, note.noteData);
             splash.bottom = false;
             noteSplashes.push(splash);
             cam.add(splash);
-        }
-    }
-
-    public function moveCamera(isDad:Bool):Void {
-        if (isDad) {
-            camTargetX = dad.x + (dad.width * dad.scale.x / 2) + stageData.camera_opponent[0];
-            camTargetY = dad.y + (dad.height * dad.scale.y / 2) + stageData.camera_opponent[1];
-        } else {
-            camTargetX = boyfriend.x + (boyfriend.width * boyfriend.scale.x / 2) + stageData.camera_boyfriend[0];
-            camTargetY = boyfriend.y + (boyfriend.height * boyfriend.scale.y / 2) + stageData.camera_boyfriend[1];
         }
     }
 }
