@@ -12,6 +12,8 @@ class Main {
         if (CitroG.save.data == null) {
             CitroG.save.data = {};
         }
+
+        ClientPrefs.init();
         
         try {
             CitroGame.start(new TitleState());

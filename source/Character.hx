@@ -165,7 +165,7 @@ class Character extends CitroAnimate {
 
         this.x = x;
         this.y = y;
-        this.scale.set(0.5 * jsonScale, 0.5 * jsonScale);
+        this.scale.set(1.2 * jsonScale, 1.2 * jsonScale);
         this.bottom = false;
 
         characterName = charName;

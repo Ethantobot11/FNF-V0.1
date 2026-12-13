@@ -13,6 +13,9 @@ class TitleState extends CitroState {
     var isDanceLeft:Bool = true;
 
     override public function create():Void {
+
+        CitroG.sound.playMusic('romfs:/assets/sounds/scrollMenu.cwav', 1 ,true);
+
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bg.scale.set(0.5, 0.5);
@@ -33,7 +36,7 @@ class TitleState extends CitroState {
         CitroG.state.members.push(text);
 
         gf = new Character(CitroG.WIDTH / 2, 170, "gf");
-        gf.scale.set(0.8, 0.8);
+        gf.scale.set(1.5, 1.5);
         CitroG.state.members.push(gf);
 
         super.create();

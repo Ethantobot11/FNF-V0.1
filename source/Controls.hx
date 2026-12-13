@@ -18,27 +18,16 @@ enum abstract Action(String) to String from String {
 	var RESET = "reset";
 }
 
-@:headerInclude("3ds.h")
 class Controls {
 	public function new() {}
 
 	public function check(action:Action):Bool {
-		return switch(action) {
-			case Action.UI_UP: HID.keyPressed(HIDKey.UP);
-			case Action.UI_DOWN: HID.keyPressed(HIDKey.DOWN);
-			case Action.UI_LEFT: HID.keyPressed(HIDKey.LEFT);
-			case Action.UI_RIGHT: HID.keyPressed(HIDKey.RIGHT);
-			
-			case Action.NOTE_UP: HID.keyPressed(HIDKey.X) || HID.keyPressed(HIDKey.UP);
-			case Action.NOTE_DOWN: HID.keyPressed(HIDKey.B) || HID.keyPressed(HIDKey.DOWN);
-			case Action.NOTE_LEFT: HID.keyPressed(HIDKey.Y) || HID.keyPressed(HIDKey.LEFT);
-			case Action.NOTE_RIGHT: HID.keyPressed(HIDKey.A) || HID.keyPressed(HIDKey.RIGHT);
-			
-			case Action.ACCEPT: HID.keyPressed(HIDKey.A);
-			case Action.BACK: HID.keyPressed(HIDKey.B);
-			case Action.PAUSE: HID.keyPressed(HIDKey.START);
-			case Action.RESET: HID.keyPressed(HIDKey.SELECT);
+		var binds = ClientPrefs.keyBinds.get(action);
+		if (binds == null) return false;
+		for (key in binds) {
+			if (HID.keyPressed(cast key)) return true;
 		}
+		return false;
 	}
 
 	public var UI_UP(get, never):Bool; inline function get_UI_UP() return check(Action.UI_UP);

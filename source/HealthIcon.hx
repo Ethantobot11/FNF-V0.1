@@ -1,5 +1,6 @@
 package;
 import citro.object.CitroSprite;
+import citro.object.CitroAnimate;
 
 class HealthIcon extends CitroSprite {
     public var isPlayer:Bool;
@@ -7,19 +8,38 @@ class HealthIcon extends CitroSprite {
     public var frameW:Float = 150;
     public var frameH:Float = 150;
     public var framesPerRow:Int = 2;
+    public var useCEA:Bool = false;
+    public var ceaAnim:CitroAnimate = null;
 
     public function new(x:Float, y:Float, char:String, isPlayer:Bool) {
         super(x, y);
         this.isPlayer = isPlayer;
         this.char = char;
-        this.bottom = false;
         this.scale.set(0.35, 0.35);
-        this.loadGraphic('romfs:/assets/images/icons/icon-' + char + '.t3x');
-        if (sheetWidth > 0 && frameW > 0) {
-            framesPerRow = Std.int(sheetWidth / frameW);
-            if (framesPerRow < 1) framesPerRow = 1;
+        this.bottom = false;
+        var ceaPath = 'romfs:/assets/images/icons/icon-' + char + '.cea';
+        var t3xPath = 'romfs:/assets/images/icons/icon-' + char + '.t3x';
+        
+        #if sys
+        if (sys.FileSystem.exists(ceaPath)) {
+            useCEA = true;
+            ceaAnim = new CitroAnimate(ceaPath);
+            ceaAnim.scale.set(0.35, 0.35);
+            ceaAnim.bottom = false;
+            ceaAnim.play('idle');
+            this.visible = false;
+        } else if (sys.FileSystem.exists(t3xPath)) {
+            useCEA = false;
+            this.loadGraphic(t3xPath);
+            if (sheetWidth > 0 && frameW > 0) {
+                framesPerRow = Std.int(sheetWidth / frameW);
+                if (framesPerRow < 1) framesPerRow = 1;
+            }
+            setFrameIndex(0);
+        } else {
+            this.makeGraphic(30, 30, 0xFFFFFFFF);
         }
-        setFrameIndex(0);
+        #end
     }
 
     public function setFrameIndex(index:Int):Void {
@@ -31,6 +51,19 @@ class HealthIcon extends CitroSprite {
     }
 
     public function updateHealth(health:Float):Void {
-        setFrameIndex(health < 1.0 ? 1 : 0);
+        if (useCEA && ceaAnim != null) {
+            ceaAnim.play(health < 1.0 ? 'lose' : 'idle');
+        } else {
+            setFrameIndex(health < 1.0 ? 1 : 0);
+        }
+    }
+
+    override public function update():Bool {
+        if (useCEA && ceaAnim != null) {
+            ceaAnim.x = this.x;
+            ceaAnim.y = this.y;
+            ceaAnim.update();
+        }
+        return super.update();
     }
 }

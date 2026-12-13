@@ -141,6 +141,7 @@ class PlayState extends CitroState {
     }
 
     function startMusic():Void {
+        CitroG.sound.stopMusic();
         CitroG.caches.clear(); 
 
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';

@@ -12,7 +12,7 @@ import Controls;
 
 class MainMenuState extends CitroState {
     public static var curSelected:Int = 0;
-    var optionShit:Array<String> = ['story_mode', 'freeplay', 'credits', 'options'];
+    var optionShit:Array<String> = ['freeplay', 'credits', 'options'];
     
     var menuItems:Array<CitroAnimate> = [];
     var controls:Controls;
@@ -37,7 +37,7 @@ class MainMenuState extends CitroState {
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bg.scale.set(0.5, 0.5);
-        bg.bottom = false;
+        //bg.bottom = false;
         bg.screenCenter();
         camGame.add(bg);
 
@@ -53,17 +53,20 @@ class MainMenuState extends CitroState {
         var offset:Float = 108 - (Math.max(optionShit.length, 4) - 4) * 30;
         
         for (i in 0...optionShit.length) {
-            var menuItem = new CitroAnimate('romfs:/assets/images/mainmenu/menu_' + optionShit[i] + '.cea');
+            var animName = optionShit[i];
+            var menuItem = new CitroAnimate('romfs:/assets/images/mainmenu/menu_' + animName + '.cea');
             menuItem.scale.set(0.4, 0.4);
             menuItem.bottom = false;
             menuItem.y = (i * 50) + offset;
-            menuItem.screenCenter(X);
-            menuItem.play('idle');
-            
+            menuItem.x = (CitroG.WIDTH / 2); 
+            menuItem.play(animName + ' basic');
             menuItems.push(menuItem);
             camGame.add(menuItem);
         }
 
+        camFollow.x = CitroG.WIDTH / 2;
+        camFollow.y = menuItems[0].y;
+        
         changeItem(0);
         super.create();
     }
@@ -100,10 +103,9 @@ class MainMenuState extends CitroState {
             });
 
             switch (optionShit[curSelected]) {
-                //case 'story_mode': break;
-                case 'freeplay': CitroG.switchState(new FreeplayState());                    
-                //case 'credits': break;
-                //case 'options': break;
+                case 'freeplay': CitroG.switchState(new FreeplayState());
+                case 'credits': CitroG.switchState(new CreditsState());   
+                case 'options': CitroG.switchState(new OptionsState());                 
             }
         }
         
@@ -116,13 +118,14 @@ class MainMenuState extends CitroState {
         if (curSelected < 0) curSelected = optionShit.length - 1;
 
         for (i in 0...menuItems.length) {
+            var animName = optionShit[i];
             if (i == curSelected) {
-                menuItems[i].play('selected');
-                camFollow.y = menuItems[i].y;
-                camFollow.x = menuItems[i].x;
+                menuItems[i].play(animName + ' white');
             } else {
-                menuItems[i].play('idle');
+                menuItems[i].play(animName + ' basic');
             }
         }
+        camFollow.y = menuItems[curSelected].y;
+        camFollow.x = CitroG.WIDTH / 2;
     }
 }

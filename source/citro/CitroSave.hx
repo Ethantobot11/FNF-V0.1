@@ -6,6 +6,7 @@ import haxe.Json;
 import haxe3ds.services.FS;
 import sys.FileSystem;
 import sys.io.File;
+import JsonUtil;
 
 enum CitroSaveStatus {
 	SUCCESSFUL;
@@ -33,7 +34,8 @@ class CitroSave {
 			try {
 				var content = File.getContent(savePath);
 				if (content != null && content.length > 0) {
-					data = Json.parse(content);
+					var cleanContent = JsonUtil.sanitizeText(content);
+					data = Json.parse(cleanContent);
 				}
 			} catch (e:Dynamic) {
 				trace("Error parsing save file, resetting: " + e);
