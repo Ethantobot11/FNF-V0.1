@@ -3,6 +3,7 @@ package editors;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
+import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import haxe3ds.applet.SWKBD.SWKBDHandler;
@@ -25,9 +26,21 @@ class CharacterEditorState extends CitroState {
     public var curAnim:Int = 0;
     public var daAnim:String = "bf";
     public var animOffsets:Map<String, Array<Int>> = new Map();
+    public var stageBg:CitroSprite;
+    public var stageFront:CitroSprite;
 
     override public function create():Void {
         super.create();
+        stageBg = new CitroSprite(0, 0);
+        stageBg.loadGraphic('romfs:/assets/images/stages/stageback.t3x');
+        stageBg.scale.set(0.35, 0.35); // 3DS scaled
+        CitroG.state.members.push(stageBg);
+        
+        stageFront = new CitroSprite(0, 0);
+        stageFront.loadGraphic('romfs:/assets/images/stages/stagefront.t3x');
+        stageFront.scale.set(0.35, 0.35);
+        CitroG.state.members.push(stageFront);
+        
         loadCharacterVisuals(daAnim);
         setupUI();
         playCurrentAnim();
@@ -47,7 +60,7 @@ class CharacterEditorState extends CitroState {
         CitroG.state.members.push(offsetText);
         
         var helpText = new CitroText(0, CitroG.HEIGHT - 25, "L/R: Anim | D-Pad: Offset | Select: 10x | Y: Save | X: Load | B: Back");
-        helpText.alignment = CENTER;
+        helpText.alignment = LEFT;
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
         CitroG.state.members.push(helpText);

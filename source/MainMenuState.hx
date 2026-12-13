@@ -23,7 +23,7 @@ class MainMenuState extends CitroState {
 
         for (i in 0...optionShit.length) {
             var item = new CitroText(0, 90 + (i * 35), optionShit[i].toUpperCase());
-            item.alignment = CENTER;
+            item.alignment = LEFT;
             item.screenCenter(X);
             item.scale.set(0.6, 0.6);
             menuItems.push(item);

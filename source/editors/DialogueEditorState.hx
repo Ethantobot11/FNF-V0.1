@@ -31,19 +31,21 @@ class DialogueEditorState extends CitroState {
         dialogueLines.push({portrait: "bf", text: "Beep bop skdoo bep", boxState: "normal", speed: 0.05, sound: ""});
         
         infoText = new CitroText(10, 10, "Line: 1/1");
-        infoText.scale.set(0.4, 0.4);
+        infoText.scale.set(0.5, 0.5);
         CitroG.state.members.push(infoText);
         
-        charText = new CitroText(10, 30, "Char: bf");
-        charText.scale.set(0.4, 0.4);
+        charText = new CitroText(10, 35, "Char: bf");
+        charText.scale.set(0.5, 0.5);
         CitroG.state.members.push(charText);
         
-        textPreview = new CitroText(10, 50, "Text: Beep bop skdoo bep");
-        textPreview.scale.set(0.35, 0.35);
+        textPreview = new CitroText(10, 60, "Text: Beep bop skdoo bep");
+        textPreview.scale.set(0.4, 0.4);
         CitroG.state.members.push(textPreview);
         
-        var helpText = new CitroText(10, CitroG.HEIGHT - 40, "A: Edit Text | L/R: Change Line | Y: Save | X: Load | B: Back");
-        helpText.scale.set(0.3, 0.3);
+        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "A: Edit Text | L/R: Change Line | Y: Save | X: Load | B: Back");
+        helpText.alignment = LEFT;
+        helpText.screenCenter(X);
+        helpText.scale.set(0.4, 0.4);
         CitroG.state.members.push(helpText);
         
         updateDisplay();

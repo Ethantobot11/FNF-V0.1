@@ -28,7 +28,7 @@ class ChartingState extends CitroState {
     public var strumLine:CitroSprite;
     public var cam:CitroCamera;
 
-    override public function create():Void {
+     override public function create():Void {
         super.create();
         if (PlayState.SONG == null) {
             _song = new Song(150, [], "bf", "dad", "gf", "stage", "NOTE_assets", true, [], "tutorial");
@@ -55,7 +55,7 @@ class ChartingState extends CitroState {
         cam.add(infoText);
         
         var helpText = new CitroText(0, CitroG.HEIGHT - 25, "UD: Time | LR: Lane | A: Add | B: Del | X: Sustain | Y: Save | START: Test | SELECT: Back");
-        helpText.alignment = CENTER;
+        helpText.alignment = LEFT;
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
         cam.add(helpText);

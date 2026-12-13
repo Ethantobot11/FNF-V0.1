@@ -5,6 +5,7 @@ import citro.state.CitroState;
 import citro.object.CitroCamera;
 import citro.object.CitroSprite;
 import citro.object.CitroText;
+import citro.backend.CitroSound;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import Controls;
@@ -18,7 +19,7 @@ import StageData;
 class EditorPlayState extends CitroState {
     public static var instance:EditorPlayState;
     public static var SONG:Song = null;
-    public static var startPos:Float = 0; // Where to start testing from
+    public static var startPos:Float = 0;
 
     public var boyfriend:Character;
     public var dad:Character;
@@ -46,13 +47,13 @@ class EditorPlayState extends CitroState {
     public var songLength:Float = 0;
     
     public var controls:Controls;
-    
-    // Debug UI
     public var hitsText:CitroText;
     public var missesText:CitroText;
     public var sectionText:CitroText;
     public var songHits:Int = 0;
     public var songMisses:Int = 0;
+    public var instSound:CitroSound;
+    public var voicesSound:CitroSound;
 
     override public function create():Void {
         instance = this;
@@ -86,8 +87,8 @@ class EditorPlayState extends CitroState {
         cam.add(dad);
         cam.add(boyfriend);
         
-        camCurrentX = CitroG.WIDTH / 2;
-        camCurrentY = CitroG.HEIGHT / 2;
+        camCurrentX = 0;
+        camCurrentY = 0;
         moveCamera(false);
         
         generateSong();
@@ -97,20 +98,23 @@ class EditorPlayState extends CitroState {
         songPosition = startPos; 
         
         startMusic();
+        
         hitsText = new CitroText(10, 10, "Hits: 0");
-        hitsText.scale.set(0.4, 0.4);
+        hitsText.scale.set(0.5, 0.5);
         CitroG.state.members.push(hitsText);
         
-        missesText = new CitroText(10, 30, "Misses: 0");
-        missesText.scale.set(0.4, 0.4);
+        missesText = new CitroText(10, 35, "Misses: 0");
+        missesText.scale.set(0.5, 0.5);
         CitroG.state.members.push(missesText);
         
-        sectionText = new CitroText(10, 50, "Sec: 0 | Beat: 0 | Step: 0");
-        sectionText.scale.set(0.4, 0.4);
+        sectionText = new CitroText(10, 60, "Sec: 0 | Beat: 0 | Step: 0");
+        sectionText.scale.set(0.5, 0.5);
         CitroG.state.members.push(sectionText);
         
-        var helpText = new CitroText(10, CitroG.HEIGHT - 30, "Press [B] to return to Chart Editor");
-        helpText.scale.set(0.35, 0.35);
+        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "Press [B] to return to Chart Editor");
+        helpText.alignment = LEFT;
+        helpText.screenCenter(X);
+        helpText.scale.set(0.4, 0.4);
         CitroG.state.members.push(helpText);
         
         super.create();
@@ -118,9 +122,9 @@ class EditorPlayState extends CitroState {
 
     function startMusic():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        CitroG.sound.play(songFolder + 'Inst.cwav');
+        instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
         if (SONG.needsVoices) {
-            CitroG.sound.play(songFolder + 'Voices.cwav');
+            voicesSound = CitroG.sound.play(songFolder + 'Voices.cwav');
         }
 
         var lastNoteTime:Float = 0;
@@ -152,10 +156,10 @@ class EditorPlayState extends CitroState {
 
     function generateStaticArrows():Void {
         for (i in 0...4) {
-            var strum = new StrumNote(15, 16, i, 1);
+            var strum = new StrumNote(20, 20, i, 1);
             strum.scale.set(0.35, 0.35);
             strumLineNotes.push(strum);
-            cam.add(strum);
+            CitroG.state.members.push(strum);
         }
     }
 
@@ -240,6 +244,7 @@ class EditorPlayState extends CitroState {
         hitsText.text = "Hits: " + songHits;
         missesText.text = "Misses: " + songMisses;
         sectionText.text = "Sec: " + currentSection + " | Beat: " + curBeat + " | Step: " + curStep;
+        
         if (startedCountdown && songPosition >= songLength) {
             endSong();
             return;
@@ -264,8 +269,8 @@ class EditorPlayState extends CitroState {
     }
 
     function endSong():Void {
-        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        CitroG.sound.stopMusic();
+        if (instSound != null) instSound.stop();
+        if (voicesSound != null) voicesSound.stop();
         CitroG.switchState(new ChartingState());
     }
 

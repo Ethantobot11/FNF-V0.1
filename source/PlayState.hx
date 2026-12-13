@@ -97,24 +97,23 @@ class PlayState extends CitroState {
 
         healthBarBg = new CitroSprite(barX, barY);
         healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
-        cam.add(healthBarBg);
+        CitroG.state.members.push(healthBarBg);
 
         healthBarDad = new CitroSprite(barX, barY);
         healthBarDad.makeGraphic(barWidth, barHeight, dad.healthColor);
-        cam.add(healthBarDad);
+        CitroG.state.members.push(healthBarDad);
 
         healthBarBf = new CitroSprite(barX, barY);
         healthBarBf.makeGraphic(barWidth, barHeight, boyfriend.healthColor);
-        cam.add(healthBarBf);
+        CitroG.state.members.push(healthBarBf);
 
         iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, SONG.player1, true);
         iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, SONG.player2, false);
-        cam.add(iconP1);
-        cam.add(iconP2);
+        CitroG.state.members.push(iconP1);
+        CitroG.state.members.push(iconP2);
 
-        camCurrentX = CitroG.WIDTH / 2;
-        camCurrentY = CitroG.HEIGHT / 2;
-        moveCamera(false);
+        camCurrentX = 0;
+        camCurrentY = 0;
         
         parseEvents();
         generateSong();
@@ -171,7 +170,7 @@ class PlayState extends CitroState {
             var strum = new StrumNote(20, 20, i, 1);
             strum.scale.set(0.35, 0.35);
             strumLineNotes.push(strum);
-            cam.add(strum);
+            CitroG.state.members.push(strum);
         }
     }
 
@@ -198,13 +197,10 @@ class PlayState extends CitroState {
                     readySprite.loadGraphic('romfs:/assets/images/ready.t3x');
                     readySprite.scale.set(0.5, 0.5);
                     readySprite.screenCenter();
-                    cam.add(readySprite);
-                    
-                    var props = new Map<String, Float>();
-                    props.set("alpha", 0);
-                    CitroTween.tweenObject(readySprite, props, crochet / 1000, {
+                    CitroG.state.members.push(readySprite);
+                    CitroTween.tweenObject(readySprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            cam.members.remove(readySprite);
+                            CitroG.state.members.remove(readySprite);
                             readySprite.destroy();
                         }
                     });
@@ -215,13 +211,11 @@ class PlayState extends CitroState {
                     setSprite.loadGraphic('romfs:/assets/images/set.t3x');
                     setSprite.scale.set(0.5, 0.5);
                     setSprite.screenCenter();
-                    cam.add(setSprite);
+                    CitroG.state.members.push(setSprite);
                     
-                    var props2 = new Map<String, Float>();
-                    props2.set("alpha", 0);
-                    CitroTween.tweenObject(setSprite, props2, crochet / 1000, {
+                    CitroTween.tweenObject(setSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            cam.members.remove(setSprite);
+                            CitroG.state.members.remove(setSprite);
                             setSprite.destroy();
                         }
                     });
@@ -232,13 +226,11 @@ class PlayState extends CitroState {
                     goSprite.loadGraphic('romfs:/assets/images/go.t3x');
                     goSprite.scale.set(0.5, 0.5);
                     goSprite.screenCenter();
-                    cam.add(goSprite);
+                    CitroG.state.members.push(goSprite);
                     
-                    var props3 = new Map<String, Float>();
-                    props3.set("alpha", 0);
-                    CitroTween.tweenObject(goSprite, props3, crochet / 1000, {
+                    CitroTween.tweenObject(goSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            cam.members.remove(goSprite);
+                            CitroG.state.members.remove(goSprite);
                             goSprite.destroy();
                         }
                     });

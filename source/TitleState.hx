@@ -13,7 +13,7 @@ class TitleState extends CitroState {
 
     override public function create():Void {
         text = new CitroText(0, 40, "FNF 3DS Minimal Test\nPress [A] to Start");
-        text.alignment = CENTER;
+        text.alignment = LEFT;
         text.screenCenter(X);
         text.scale.set(0.6, 0.6);
         CitroG.state.members.push(text);
