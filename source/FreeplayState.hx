@@ -4,38 +4,38 @@ import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
 import citro.object.CitroSprite;
+import citro.backend.CitroSound;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import WeekData;
+import Song;
 
 using StringTools;
 
 class FreeplayState extends CitroState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
-    
-    var uiText:CitroText;
-    var weekNameText:CitroText;
-    var songNameText:CitroText;
+    var curDifficulty:Int = 0;
+    var bg:CitroSprite;
+    var intendedColor:Int = 0xFF000000;
+    var currentColor:Int = 0xFF000000;
+    var scoreText:CitroText;
+    var scoreBG:CitroSprite;
+    var diffText:CitroText;
+    var bottomBar:CitroSprite;
+    var bottomText:CitroText;
+    var songList:Array<{text:CitroText, targetY:Float, currentY:Float}> = [];
+    var iconArray:Array<HealthIcon> = [];
+    var previewSound:CitroSound;
+    var instPlaying:Int = -1;
 
     override public function create():Void {
-        var bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
-        bg.scale.set(0.5, 0.5);
-        bg.screenCenter();
-        CitroG.state.members.push(bg);
-
-        var bgbottom = new CitroSprite(0, 0);
-        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
-        bgbottom.scale.set(0.5, 0.5);
-        bgbottom.bottom = true;
-        bgbottom.screenCenter();
-        CitroG.state.members.push(bgbottom);
+        super.create();
         
         try {
             WeekData.reloadWeekFiles(false);
         } catch (e:Dynamic) {
-            trace("WeekData load failed, using fallback: " + e);
+            trace("WeekData load failed: " + e);
         }
 
         var hasSongs = false;
@@ -53,9 +53,9 @@ class FreeplayState extends CitroState {
                         var sChar:String = Std.string(songData[1]);
                         var color:Int = weekColor;
                         if (songData.length >= 3 && songData[2] != null) {
-                            var cols:Array<Int> = cast songData[2];
-                            if (cols.length >= 3) {
-                                color = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
+                            var cols:Array<Dynamic> = cast songData[2];
+                            if (cols != null && cols.length >= 3) {
+                                color = (0xFF << 24) | (Std.int(cols[0]) << 16) | (Std.int(cols[1]) << 8) | Std.int(cols[2]);
                             }
                         }
                         songs.push(new SongMetadata(sName, sChar, color, week.weekName));
@@ -67,46 +67,104 @@ class FreeplayState extends CitroState {
         
         if (!hasSongs) {
             songs.push(new SongMetadata("tutorial", "gf", 0xFFA5004D, "tutorial"));
-            songs.push(new SongMetadata("bopeebo", "dad", 0xFF300150, "bopeebo"));
-            songs.push(new SongMetadata("fresh", "dad", 0xFF300150, "fresh"));
-            songs.push(new SongMetadata("dad-battle", "dad", 0xFF300150, "dad-battle"));
         }
 
-        uiText = new CitroText(0, 30, "Freeplay\n[A] Play  [B] Back\n[L]/[R] Scroll");
-        uiText.alignment = LEFT;
-        uiText.screenCenter(X);
-        uiText.scale.set(0.5, 0.5);
-        CitroG.state.members.push(uiText);
+        bg = new CitroSprite(0, 0);
+        bg.makeGraphic(CitroG.WIDTH, CitroG.HEIGHT, 0xFF000000);
+        bg.bottom = false;
+        CitroG.state.members.push(bg);
 
-        weekNameText = new CitroText(0, 60, "");
-        weekNameText.alignment = LEFT;
-        weekNameText.screenCenter(X);
-        weekNameText.scale.set(0.5, 0.5);
-        CitroG.state.members.push(weekNameText);
-
-        songNameText = new CitroText(0, 100, "");
-        songNameText.alignment = LEFT;
-        songNameText.screenCenter(X);
-        songNameText.scale.set(0.6, 0.6);
-        CitroG.state.members.push(songNameText);
-
-        updateSelection();
-        super.create();
-    }
-
-    function updateSelection():Void {
-        if (songs.length > 0) {
-            var selected = songs[curSelected];
-            weekNameText.text = selected.weekName;
-            songNameText.text = "Song: " + selected.songName + "\nCharacter: " + selected.songCharacter;
-        } else {
-            weekNameText.text = "";
-            songNameText.text = "No songs found.";
+        for (i in 0...songs.length) {
+            var songText = new CitroText(60, 120, songs[i].songName.toUpperCase());
+            songText.alignment = LEFT;
+            songText.borderStyle = OUTLINE;
+            songText.borderColor = 0xFF000000;
+            songText.borderSize = 1;
+            songText.scale.set(0.5, 0.5);
+            songText.bottom = false;
+            CitroG.state.members.push(songText);
+            
+            songList.push({text: songText, targetY: 120, currentY: 120});
+            var icon = new HealthIcon(20, 120, songs[i].songCharacter, false);
+            icon.scale.set(0.4, 0.4);
+            icon.bottom = false;
+            CitroG.state.members.push(icon);
+            iconArray.push(icon);
         }
+
+        scoreBG = new CitroSprite(200, 5);
+        scoreBG.makeGraphic(200, 40, 0xFF000000);
+        scoreBG.alpha = 0.6;
+        scoreBG.bottom = false;
+        CitroG.state.members.push(scoreBG);
+
+        scoreText = new CitroText(390, 10, "PERSONAL BEST: 0 (0.00%)");
+        scoreText.alignment = RIGHT;
+        scoreText.scale.set(0.4, 0.4);
+        scoreText.bottom = false;
+        CitroG.state.members.push(scoreText);
+
+        diffText = new CitroText(390, 35, "< NORMAL >");
+        diffText.alignment = RIGHT;
+        diffText.scale.set(0.4, 0.4);
+        diffText.bottom = false;
+        CitroG.state.members.push(diffText);
+        bottomBar = new CitroSprite(0, 215);
+        bottomBar.makeGraphic(CitroG.WIDTH, 25, 0xFF000000);
+        bottomBar.alpha = 0.6;
+        bottomBar.bottom = false;
+        CitroG.state.members.push(bottomBar);
+
+        bottomText = new CitroText(0, 220, "[A] Play  [B] Back  [L/R] Scroll  [X/Y] Difficulty");
+        bottomText.alignment = CENTER;
+        bottomText.screenCenter(X);
+        bottomText.scale.set(0.35, 0.35);
+        bottomText.bottom = false;
+        CitroG.state.members.push(bottomText);
+
+        changeSelection(0, false);
     }
 
     override public function update(delta:Int):Void {
+        var elapsed:Float = delta / 1000.0;
+        super.update(delta);
+        currentColor = lerpColor(currentColor, intendedColor, elapsed * 5.0);
+        bg.color = currentColor;
+
+        for (i in 0...songList.length) {
+            var item = songList[i];
+            item.currentY += (item.targetY - item.currentY) * (elapsed * 15.0);
+            item.text.y = item.currentY;
+            var targetAlpha:Float = (i == curSelected) ? 1.0 : 0.6;
+            item.text.alpha += (targetAlpha - item.text.alpha) * (elapsed * 10.0);
+            if (iconArray[i] != null) {
+                iconArray[i].y = item.currentY - 10;
+                iconArray[i].alpha = item.text.alpha;
+            }
+        }
+
+        if (HID.keyPressed(HIDKey.B)) {
+            stopPreview();
+            CitroG.switchState(new MainMenuState());
+            return;
+        }
+
+        if (HID.keyPressed(HIDKey.UP)) {
+            changeSelection(-1);
+        }
+        if (HID.keyPressed(HIDKey.DOWN)) {
+            changeSelection(1);
+        }
+
+        if (HID.keyPressed(HIDKey.LEFT)) {
+            changeDiff(-1);
+        }
+        if (HID.keyPressed(HIDKey.RIGHT)) {
+            changeDiff(1);
+        }
+
         if (HID.keyPressed(HIDKey.A)) {
+            stopPreview();
             if (songs.length > 0) {
                 var selected = songs[curSelected];
                 try {
@@ -116,18 +174,76 @@ class FreeplayState extends CitroState {
                     trace("Failed to load song: " + e);
                 }
             }
-        } else if (HID.keyPressed(HIDKey.B)) {
-            CitroG.switchState(new MainMenuState());
-        } else if (HID.keyPressed(HIDKey.L) || HID.keyPressed(HIDKey.UP)) {
-            curSelected--;
-            if (curSelected < 0) curSelected = songs.length - 1;
-            updateSelection();
-        } else if (HID.keyPressed(HIDKey.R) || HID.keyPressed(HIDKey.DOWN)) {
-            curSelected++;
-            if (curSelected >= songs.length) curSelected = 0;
-            updateSelection();
         }
-        super.update(delta);
+        
+        if (HID.keyPressed(HIDKey.X)) {
+            playPreview();
+        }
+    }
+
+    function changeSelection(change:Int = 0, playSound:Bool = true):Void {
+        curSelected += change;
+        if (curSelected < 0) curSelected = songs.length - 1;
+        if (curSelected >= songs.length) curSelected = 0;
+        var spacing:Float = 45.0;
+        var centerOffset:Float = 120.0;
+        for (i in 0...songList.length) {
+            songList[i].targetY = centerOffset + ((i - curSelected) * spacing);
+        }
+
+        intendedColor = songs[curSelected].color;
+        var diffs:Array<String> = ["EASY", "NORMAL", "HARD"];
+        diffText.text = "< " + diffs[curDifficulty] + " >";
+        
+        if (playSound) {
+            CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+        }
+    }
+
+    function changeDiff(change:Int = 0):Void {
+        curDifficulty += change;
+        if (curDifficulty < 0) curDifficulty = 2;
+        if (curDifficulty > 2) curDifficulty = 0;
+        
+        var diffs:Array<String> = ["EASY", "NORMAL", "HARD"];
+        diffText.text = "< " + diffs[curDifficulty] + " >";
+        CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+    }
+
+    function playPreview():Void {
+        if (instPlaying == curSelected) return;
+        stopPreview();
+        
+        var selected = songs[curSelected];
+        var songFolder = 'romfs:/assets/songs/' + selected.songName.toLowerCase() + '/';
+        var path = songFolder + 'Inst.cwav';
+        
+        #if sys
+        if (sys.FileSystem.exists(path)) {
+            previewSound = CitroG.sound.play(path, 0.5, true);
+            instPlaying = curSelected;
+        }
+        #end
+    }
+
+    function stopPreview():Void {
+        if (previewSound != null) {
+            previewSound.stop();
+            previewSound = null;
+        }
+        instPlaying = -1;
+    }
+
+    function lerpColor(a:Int, b:Int, t:Float):Int {
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+        var aA = (a >> 24) & 0xFF, aR = (a >> 16) & 0xFF, aG = (a >> 8) & 0xFF, aB = a & 0xFF;
+        var bA = (b >> 24) & 0xFF, bR = (b >> 16) & 0xFF, bG = (b >> 8) & 0xFF, bB = b & 0xFF;
+        var rA = Std.int(aA + (bA - aA) * t);
+        var rR = Std.int(aR + (bR - aR) * t);
+        var rG = Std.int(aG + (bG - aG) * t);
+        var rB = Std.int(aB + (bB - aB) * t);
+        return (0xFF << 24) | (rR << 16) | (rG << 8) | rB;
     }
 }
 

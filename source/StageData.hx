@@ -38,9 +38,9 @@ class StageData {
 		
 		return {
 			directory: "", defaultZoom: 1.0, isPixelStage: false,
-			boyfriend: [260.0, 40.0], girlfriend: [130.0, 40.0], opponent: [30.0, 40.0],
+			boyfriend: [50.0, 40.0], girlfriend: [35.0, 40.0], opponent: [-20.0, 40.0],
 			hide_girlfriend: false,
-			camera_boyfriend: [0.0, 0.0], camera_opponent: [0.0, 0.0], camera_girlfriend: [0.0, 0.0],
+			camera_boyfriend: [-60.0, 0.0], camera_opponent: [0.0, 0.0], camera_girlfriend: [0.0, 0.0],
 			camera_speed: 1.0
 		};
 	}

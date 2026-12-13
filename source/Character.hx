@@ -86,7 +86,7 @@ class Character extends CitroAnimate {
 
         characterName = charName;
         loadCharacterJson(data);
-        this.play('idle');
+        this.playAnim('idle'); 
     }
 
     function loadCharacterJson(data:Dynamic):Void {
@@ -126,7 +126,7 @@ class Character extends CitroAnimate {
             heyTimer -= CitroG.deltaTime / 1000.0;
             if (heyTimer <= 0) {
                 heyTimer = 0;
-                if (this.curAnim == "hey" || this.curAnim == "cheer") this.play('idle');
+                if (this.curAnim == "hey" || this.curAnim == "cheer") this.playAnim('idle');
             }
         }
         return true;

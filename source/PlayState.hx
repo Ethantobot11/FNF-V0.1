@@ -164,11 +164,12 @@ class PlayState extends CitroState {
         songLength = lastNoteTime > 0 ? lastNoteTime + 5000 : 60000;
     }
 
-    function generateStaticArrows():Void {
-        var spacing:Float = 50.0;
+        function generateStaticArrows():Void {
+        var spacing:Float = 30.0;
         for (i in 0...4) {
             var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
             strum.scale.set(0.5, 0.5);
+            strum.bottom = false;
             strumLineNotes.push(strum);
             CitroG.state.members.push(strum);
         }
@@ -176,6 +177,7 @@ class PlayState extends CitroState {
         for (i in 0...4) {
             var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
             strum.scale.set(0.5, 0.5);
+            strum.bottom = false;
             strumLineNotes.push(strum);
             CitroG.state.members.push(strum);
         }
