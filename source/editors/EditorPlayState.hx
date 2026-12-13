@@ -268,12 +268,7 @@ class EditorPlayState extends CitroState {
             eventNotes.shift();
         }
 
-        for (strum in strumLineNotes) {
-            if (strum.player == 1 && checkNotePress(strum.noteData)) {
-                strum.playAnim('confirm', true);
-                strum.resetAnim = 0.15;
-            }
-        }
+        
 
         if (unspawnNotes.length > 0) {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
