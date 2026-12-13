@@ -146,7 +146,7 @@ class EditorPlayState extends CitroState {
 
     function startMusic():Void {
         CitroG.caches.clear(); 
-        
+
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
         instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
         
@@ -199,6 +199,7 @@ class EditorPlayState extends CitroState {
             }
         }
         var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
+        newNote.bottom = false;
         notePool.push(newNote);
         return newNote;
     }
