@@ -217,11 +217,18 @@ def main():
         if ext == ".mp3" and os.path.normpath(file_path) not in excluded_files:
             out_path = os.path.join(root, name + ".ogg")
             try:
-                subprocess.run(["ffmpeg", "-y", "-i", file_path, "-q:a", "4", out_path], check=True)
+                subprocess.run([
+                    "ffmpeg", "-y", "-i", file_path, 
+                    "-ar", "22050",
+                    "-ac", "1",
+                    "-q:a", "2",
+                    out_path
+                ], check=True)
                 os.remove(file_path)
                 file_path = out_path
                 ext = ".ogg"
-            except Exception as e: print(f"Error ffmpeg: {e}")
+            except Exception as e: 
+                print(f"Error ffmpeg: {e}")
             
         if ext in [".wav", ".ogg"] and os.path.normpath(file_path) not in excluded_files:
             out_path = os.path.join(root, name + ".cwav")

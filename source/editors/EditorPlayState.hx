@@ -145,6 +145,8 @@ class EditorPlayState extends CitroState {
     }
 
     function startMusic():Void {
+        CitroG.caches.clear(); 
+        
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
         instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
         
