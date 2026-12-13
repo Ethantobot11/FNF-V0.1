@@ -17,7 +17,27 @@ class Character extends CitroAnimate {
     public var cameraPosition:Array<Float> = [0.0, 0.0];
     public var positionArray:Array<Float> = [0.0, 0.0];
     public var jsonScale:Float = 1.0;
+
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
+    public static function findCaseInsensitivePath(path:String):String {
+        #if sys
+        if (FileSystem.exists(path)) return path;
+        var lastSlash = path.lastIndexOf("/");
+        if (lastSlash == -1) return path;
+        var dir = path.substr(0, lastSlash);
+        var file = path.substr(lastSlash + 1);
+        var fileLower = file.toLowerCase();
+        if (FileSystem.exists(dir)) {
+            var files = FileSystem.readDirectory(dir);
+            for (f in files) {
+                if (f.toLowerCase() == fileLower) {
+                    return dir + "/" + f;
+                }
+            }
+        }
+        #end
+        return path;
+    }
 
     static function initHardcoded() {
         if (hardcodedAnims.exists("bf")) return;
@@ -71,8 +91,8 @@ class Character extends CitroAnimate {
         initHardcoded();
 
         var imagePath:String = "characters/" + charName.toUpperCase();
-        var sdmcPath = "sdmc:/FNF/characters/" + charName + ".json";
-        var romfsPath = "romfs:/assets/data/characters/" + charName + ".json";
+        var sdmcPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
+        var romfsPath = findCaseInsensitivePath("romfs:/assets/data/characters/" + charName + ".json");
 
         var data:Dynamic = null;
         #if sys
@@ -139,7 +159,9 @@ class Character extends CitroAnimate {
             }
         }
 
-        super('romfs:/assets/images/' + imagePath + '.cea');
+        // FIXED: Use case-insensitive path for the .cea image file
+        var ceaPath = findCaseInsensitivePath('romfs:/assets/images/' + imagePath + '.cea');
+        super(ceaPath);
 
         this.x = x;
         this.y = y;
@@ -184,6 +206,7 @@ class Character extends CitroAnimate {
         if (atlasName == null) atlasName = findFrameAnim(animName);
         
         this.play(atlasName != null ? atlasName : animName);
+        
         if (animLoopMap.exists(animName)) {
             this.looped = animLoopMap.get(animName);
         } else {

@@ -366,6 +366,7 @@ class PlayState extends CitroState {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
                 var note = unspawnNotes.shift();
                 notes.push(note);
+                note.bottom = false;
                 CitroG.state.members.push(note);
             }
         }
@@ -385,6 +386,29 @@ class PlayState extends CitroState {
                     
                     spawnNoteSplash(note);
                     health += 0.023;
+                    
+                    CitroG.state.members.remove(note);
+                    notes.remove(note);
+                    note.visible = false;
+                }
+                else if (!note.mustPress && note.canBeHit(songPosition)) {
+                    note.wasGoodHit = true;
+                    var strum = strumLineNotes[note.noteData];
+                    if (strum != null) {
+                        strum.playAnim('confirm', true);
+                        strum.resetAnim = 0.15;
+                    }
+                    if (dad != null) {
+                        var animToPlay = switch(note.noteData) {
+                            case 0: "singLEFT";
+                            case 1: "singDOWN";
+                            case 2: "singUP";
+                            case 3: "singRIGHT";
+                            default: "idle";
+                        }
+                        dad.playAnim(animToPlay, true);
+                        dad.heyTimer = 0.6; 
+                    }
                     
                     CitroG.state.members.remove(note);
                     notes.remove(note);

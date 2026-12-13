@@ -283,8 +283,6 @@ class EditorPlayState extends CitroState {
             eventNotes.shift();
         }
 
-        
-
         if (unspawnNotes.length > 0) {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
                 var note = unspawnNotes.shift();
@@ -314,6 +312,31 @@ class EditorPlayState extends CitroState {
                     notes.remove(note);
                     note.visible = false;
                 }
+                else if (!note.mustPress && note.canBeHit(songPosition)) {
+                    note.wasGoodHit = true;
+                    
+                    var strum = strumLineNotes[note.noteData];
+                    if (strum != null) {
+                        strum.playAnim('confirm', true);
+                        strum.resetAnim = 0.15;
+                    }
+                    
+                    if (dad != null) {
+                        var animToPlay = switch(note.noteData) {
+                            case 0: "singLEFT";
+                            case 1: "singDOWN";
+                            case 2: "singUP";
+                            case 3: "singRIGHT";
+                            default: "idle";
+                        }
+                        dad.playAnim(animToPlay, true);
+                        dad.heyTimer = 0.6;
+                    }
+                    
+                    CitroG.state.members.remove(note);
+                    notes.remove(note);
+                    note.visible = false;
+                }
                 
                 if (songPosition > note.strumTime + 350) {
                     if (note.mustPress) songMisses++;
@@ -327,7 +350,7 @@ class EditorPlayState extends CitroState {
             for (lane in 0...4) {
                 if (checkNotePress(lane)) {
                     var strum = strumLineNotes[lane + 4];
-                    if (strum != null) {
+                    if (strum != null && strum.curAnim != 'confirm' && strum.curAnim != 'pressed') {
                         strum.playAnim(hitThisFrame[lane] ? 'confirm' : 'pressed', true);
                         strum.resetAnim = 0.15;
                     }
@@ -359,7 +382,6 @@ class EditorPlayState extends CitroState {
 
         super.update(delta);
     }
-
     function checkNotePress(noteData:Int):Bool {
         return switch(noteData) {
             case 0: controls.NOTE_LEFT_P;
