@@ -12,6 +12,19 @@ class TitleState extends CitroState {
     var isDanceLeft:Bool = true;
 
     override public function create():Void {
+        var bg = new CitroSprite(0, 0);
+        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.scale.set(0.5, 0.5);
+        bg.screenCenter();
+        CitroG.state.members.push(bg);
+
+        var bgbottom = new CitroSprite(0, 0);
+        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.scale.set(0.5, 0.5);
+        bgbottom.buttom = true;
+        bgbottom.screenCenter();
+        CitroG.state.members.push(bg);
+        
         text = new CitroText(0, 40, "FNF 3DS Minimal Test\nPress [A] to Start");
         text.alignment = LEFT;
         text.screenCenter(X);

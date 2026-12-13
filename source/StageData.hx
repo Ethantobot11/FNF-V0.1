@@ -17,7 +17,7 @@ typedef StageFile = {
 
 class StageData {
 	public static function getStageFile(stage:String):StageFile {
-		var path = 'romfs:/assets/data/stages/' + stage + '.json';
+		var path = 'romfs:/assets/stages/' + stage + '.json';
 		var data = JsonUtil.loadJson(path);
 		
 		if (data != null) {

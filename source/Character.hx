@@ -1,8 +1,10 @@
 package;
-using StringTools;
 import citro.object.CitroAnimate;
 import citro.CitroG;
 import JsonUtil;
+#if sys
+import sys.FileSystem;
+#end
 
 class Character extends CitroAnimate {
     public var animMap:Map<String, String> = new Map();
@@ -11,20 +13,22 @@ class Character extends CitroAnimate {
     public var healthColor:Int = 0xFFFFFFFF;
 
     public function new(x:Float, y:Float, charName:String) {
-        super('romfs:/assets/images/characters/' + charName + '.cea');
-        this.x = x;
-        this.y = y;
-        this.scale.set(0.35, 0.35);
-        characterName = charName;
-        loadCharacterJson(charName);
-        this.play('idle');
-    }
-
-    function loadCharacterJson(charName:String):Void {
-        var path = 'romfs:/assets/data/characters/' + charName + '.json';
-        var data = JsonUtil.loadJson(path);
+        var imagePath:String = "characters/" + charName.toUpperCase();
+        var sdmcPath = "sdmc:/FNF/characters/" + charName + ".json";
+        var romfsPath = "romfs:/assets/data/characters/" + charName + ".json";
+        
+        #if sys
+        var data:Dynamic = null;
+        if (FileSystem.exists(sdmcPath)) {
+            data = JsonUtil.loadJson(sdmcPath);
+        } else if (FileSystem.exists(romfsPath)) {
+            data = JsonUtil.loadJson(romfsPath);
+        }
         
         if (data != null) {
+            var rawImg = JsonUtil.getFieldTrimmed(data, "image");
+            if (rawImg != null) imagePath = Std.string(rawImg);
+            
             var rawColor = JsonUtil.getFieldTrimmed(data, "healthbar_colors");
             if (rawColor != null) {
                 var cols:Array<Int> = cast rawColor;
@@ -32,26 +36,38 @@ class Character extends CitroAnimate {
                     healthColor = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
                 }
             }
-            
-            if (JsonUtil.getFieldTrimmed(data, "animations") != null) {
-                var anims:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(data, "animations");
-                for (animData in anims) {
-                    var name:String = Std.string(JsonUtil.getFieldTrimmed(animData, "name")).trim();
-                    var anim:String = Std.string(JsonUtil.getFieldTrimmed(animData, "anim")).trim();
-                    if (name != "null" && anim != "null" && name != "") {
-                        animMap.set(anim, name);
-                    }
+        }
+        #end
+        super('romfs:/assets/images/' + imagePath + '.cea');
+        
+        this.x = x;
+        this.y = y;
+        this.scale.set(0.5, 0.5);
+        
+        characterName = charName;
+        loadCharacterJson(data);
+        this.play('idle');
+    }
+
+    function loadCharacterJson(data:Dynamic):Void {
+        if (data != null && JsonUtil.getFieldTrimmed(data, "animations") != null) {
+            var anims:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(data, "animations");
+            for (animData in anims) {
+                var name:String = Std.string(JsonUtil.getFieldTrimmed(animData, "name")).trim();
+                var anim:String = Std.string(JsonUtil.getFieldTrimmed(animData, "anim")).trim();
+                if (name != "null" && anim != "null" && name != "") {
+                    animMap.set(anim, name);
                 }
             }
         }
     }
 
-    public function playAnim(animName:String, ?force:Bool = false):Void {
+    public function playAnim(animName:String, force:Bool = false):Void {
         var atlasName = animMap.get(animName);
         if (atlasName != null) {
-            this.play(atlasName);
+            this.play(atlasName, force);
         } else {
-            this.play(animName);
+            this.play(animName, force);
         }
     }
 

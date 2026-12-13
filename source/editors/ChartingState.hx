@@ -27,46 +27,52 @@ class ChartingState extends CitroState {
     public var noteSprites:Array<CitroSprite> = [];
     public var strumLine:CitroSprite;
     public var cam:CitroCamera;
+    public var cursorSprite:CitroSprite;
+    var fnfColors:Array<Int> = [0xFF9271FD, 0xFF00FFFF, 0xFF12FA05, 0xFFFF0000, 0xFFFFFF00];
 
-     override public function create():Void {
+    override public function create():Void {
         super.create();
         if (PlayState.SONG == null) {
             _song = new Song(150, [], "bf", "dad", "gf", "stage", "NOTE_assets", true, [], "tutorial");
             _song.notes.push({
-                sectionNotes: [], 
-                mustHitSection: true,
-                typeOfSection: 0,
-                sectionBeats: 4.0,
-                gfSection: false,
-                changeBPM: false,
-                bpm: 150.0,
-                altAnim: false
+                sectionNotes: [], mustHitSection: true, typeOfSection: 0, sectionBeats: 4.0,
+                gfSection: false, changeBPM: false, bpm: 150.0, altAnim: false
             });
         } else {
             _song = PlayState.SONG;
         }
         
         cam = new CitroCamera(false);
+        cam.bottom = false;
         cam.lerp = 0.2;
         CitroG.state.members.push(cam);
         
         infoText = new CitroText(20, 10, "Sec: 0 | Time: 0ms | Lane: 0");
+        infoText.bottom = true;
         infoText.scale.set(0.5, 0.5);
-        cam.add(infoText);
+        CitroG.state.members.push(infoText);
         
-        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "UD: Time | LR: Lane | A: Add | B: Del | X: Sustain | Y: Save | START: Test | SELECT: Back");
+        var helpText = new CitroText(0, 215, "UD: Time | LR: Lane | A: Add | B: Del | X: Sustain | Y: Save | START: Test | SELECT: Back");
+        helpText.bottom = true;
         helpText.alignment = LEFT;
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
-        cam.add(helpText);
+        CitroG.state.members.push(helpText);
 
         var startX:Float = 100.0;
         strumLine = new CitroSprite(startX, 180);
+        strumLine.bottom = false;
         strumLine.makeGraphic(200, 2, 0xFFFFFFFF);
         cam.add(strumLine);
-        
+
+        cursorSprite = new CitroSprite(startX, 180);
+        cursorSprite.bottom = false;
+        cursorSprite.makeGraphic(40, 20, 0x66FFFFFF);
+        cam.add(cursorSprite);
+
         for (i in 0...5) {
             var line = new CitroSprite(startX + (i * 40), 50);
+            line.bottom = false;
             line.makeGraphic(2, 130, 0xFF444444);
             cam.add(line);
             gridLines.push(line);
@@ -88,12 +94,18 @@ class ChartingState extends CitroState {
             for (noteData in sec.sectionNotes) {
                 var time:Float = noteData[0];
                 var lane:Int = noteData[1];
+                var color:Int = fnfColors[lane < 4 ? lane : 4];
+                
                 var spr = new CitroSprite(startX + (lane * 40), 180 - ((time - strumTime) / 10)); 
-                spr.makeGraphic(30, 10, lane < 4 ? 0xFF00FF00 : 0xFFFF0000);
+                spr.bottom = false;
+                spr.makeGraphic(30, 10, color);
                 cam.add(spr);
                 noteSprites.push(spr);
             }
         }
+        
+        cursorSprite.x = 100.0 + (curLane * 40);
+        cursorSprite.y = 180;
         
         infoText.text = "Sec: " + curSec + "/" + (_song.notes.length - 1) + 
                         " | Time: " + Math.round(strumTime) + "ms" + 
@@ -109,7 +121,6 @@ class ChartingState extends CitroState {
             CitroG.switchState(new editors.EditorPlayState());
             return;
         }
-        
         if (HID.keyPressed(HIDKey.SELECT)) {
             CitroG.switchState(new EditorMenuState());
             return;
@@ -122,14 +133,8 @@ class ChartingState extends CitroState {
             if (curSec < _song.notes.length - 1) { curSec++; strumTime = 0; updateDisplay(); }
             else {
                 _song.notes.push({
-                    sectionNotes: [], 
-                    mustHitSection: true,
-                    typeOfSection: 0,
-                    sectionBeats: 4.0,
-                    gfSection: false,
-                    changeBPM: false,
-                    bpm: 150.0,
-                    altAnim: false
+                    sectionNotes: [], mustHitSection: true, typeOfSection: 0, sectionBeats: 4.0,
+                    gfSection: false, changeBPM: false, bpm: 150.0, altAnim: false
                 });
                 curSec = _song.notes.length - 1;
                 strumTime = 0;
@@ -206,14 +211,9 @@ class ChartingState extends CitroState {
             if (!FileSystem.isDirectory("sdmc:/FNF/charts/")) FileSystem.createDirectory("sdmc:/FNF/charts/");
             var jsonOutput = {
                 song: {
-                    bpm: _song.bpm,
-                    needsVoices: _song.needsVoices,
-                    player1: _song.player1,
-                    player2: _song.player2,
-                    gfVersion: _song.gfVersion,
-                    stage: _song.stage,
-                    arrowSkin: _song.arrowSkin,
-                    notes: _song.notes
+                    bpm: _song.bpm, needsVoices: _song.needsVoices, player1: _song.player1,
+                    player2: _song.player2, gfVersion: _song.gfVersion, stage: _song.stage,
+                    arrowSkin: _song.arrowSkin, notes: _song.notes
                 }
             };
             File.saveContent(path, Json.stringify(jsonOutput, "\t"));

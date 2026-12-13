@@ -28,6 +28,20 @@ class DialogueEditorState extends CitroState {
 
     override public function create():Void {
         super.create();
+
+        var bg = new CitroSprite(0, 0);
+        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.scale.set(0.5, 0.5);
+        bg.screenCenter();
+        CitroG.state.members.push(bg);
+
+        var bgbottom = new CitroSprite(0, 0);
+        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.scale.set(0.5, 0.5);
+        bgbottom.buttom = true;
+        bgbottom.screenCenter();
+        CitroG.state.members.push(bg);
+        
         dialogueLines.push({portrait: "bf", text: "Beep bop skdoo bep", boxState: "normal", speed: 0.05, sound: ""});
         
         infoText = new CitroText(10, 10, "Line: 1/1");

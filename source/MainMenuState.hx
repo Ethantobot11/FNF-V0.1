@@ -17,8 +17,15 @@ class MainMenuState extends CitroState {
         
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
-        bg.scale.set(0.35, 0.35);
+        bg.scale.set(0.5, 0.5);
         bg.screenCenter();
+        CitroG.state.members.push(bg);
+
+        var bgbottom = new CitroSprite(0, 0);
+        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.scale.set(0.5, 0.5);
+        bgbottom.buttom = true;
+        bgbottom.screenCenter();
         CitroG.state.members.push(bg);
 
         for (i in 0...optionShit.length) {

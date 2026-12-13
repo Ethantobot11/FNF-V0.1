@@ -72,10 +72,10 @@ class EditorPlayState extends CitroState {
 
         if (stageName == 'stage') {
             var stageBg = new CitroSprite(0, 0);
-            stageBg.loadGraphic('romfs:/assets/images/stages/stageback.t3x');
+            stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
             cam.add(stageBg);
             var stageFront = new CitroSprite(0, 0);
-            stageFront.loadGraphic('romfs:/assets/images/stages/stagefront.t3x');
+            stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
             cam.add(stageFront);
         }
         
@@ -144,11 +144,10 @@ class EditorPlayState extends CitroState {
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
-                if (strumTime >= startPos - 2000) {
-                    var noteData:Int = Std.int(songNotes[1] % 4);
-                    var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
-                    unspawnNotes.push(new Note(strumTime, noteData, mustPress));
-                }
+                var noteData:Int = Std.int(songNotes[1] % 4);
+                var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
+                var player:Int = mustPress ? 1 : 0;
+                unspawnNotes.push(new Note(strumTime, noteData, mustPress, player));
             }
         }
         generatedMusic = true;
@@ -156,8 +155,15 @@ class EditorPlayState extends CitroState {
 
     function generateStaticArrows():Void {
         for (i in 0...4) {
-            var strum = new StrumNote(20, 20, i, 1);
-            strum.scale.set(0.35, 0.35);
+            var strum = new StrumNote(40.0, 20.0, i, 0);
+            strum.scale.set(0.5, 0.5);
+            strumLineNotes.push(strum);
+            CitroG.state.members.push(strum);
+        }
+
+        for (i in 0...4) {
+            var strum = new StrumNote(240.0, 20.0, i, 1);
+            strum.scale.set(0.5, 0.5);
             strumLineNotes.push(strum);
             CitroG.state.members.push(strum);
         }

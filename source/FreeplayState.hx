@@ -18,7 +18,26 @@ class FreeplayState extends CitroState {
     var songNameText:CitroText;
 
     override public function create():Void {
-        WeekData.reloadWeekFiles(false);
+        var bg = new CitroSprite(0, 0);
+        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.scale.set(0.5, 0.5);
+        bg.screenCenter();
+        CitroG.state.members.push(bg);
+
+        var bgbottom = new CitroSprite(0, 0);
+        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.scale.set(0.5, 0.5);
+        bgbottom.buttom = true;
+        bgbottom.screenCenter();
+        CitroG.state.members.push(bg);
+        
+        try {
+            WeekData.reloadWeekFiles(false);
+        } catch (e:Dynamic) {
+            trace("WeekData load failed, using fallback: " + e);
+        }
+
+        var hasSongs = false;
         for (weekName in WeekData.weeksList) {
             var week = WeekData.weeksLoaded.get(weekName);
             if (week != null && !week.hideFreeplay) {
@@ -38,31 +57,31 @@ class FreeplayState extends CitroState {
                                 color = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
                             }
                         }
-                        
                         songs.push(new SongMetadata(sName, sChar, color, week.weekName));
+                        hasSongs = true;
                     }
                 }
             }
         }
         
-        if (songs.length == 0) {
+        if (!hasSongs) {
             songs.push(new SongMetadata("Tutorial", "gf", 0xFFA5004D, "Tutorial"));
         }
 
         uiText = new CitroText(0, 30, "Freeplay\n[A] Play  [B] Back\n[L]/[R] Scroll");
-        uiText.alignment = CENTER;
+        uiText.alignment = LEFT;
         uiText.screenCenter(X);
         uiText.scale.set(0.5, 0.5);
         CitroG.state.members.push(uiText);
 
         weekNameText = new CitroText(0, 60, "");
-        weekNameText.alignment = CENTER;
+        weekNameText.alignment = LEFT;
         weekNameText.screenCenter(X);
         weekNameText.scale.set(0.5, 0.5);
         CitroG.state.members.push(weekNameText);
 
         songNameText = new CitroText(0, 100, "");
-        songNameText.alignment = CENTER;
+        songNameText.alignment = LEFT;
         songNameText.screenCenter(X);
         songNameText.scale.set(0.6, 0.6);
         CitroG.state.members.push(songNameText);
@@ -86,8 +105,12 @@ class FreeplayState extends CitroState {
         if (HID.keyPressed(HIDKey.A)) {
             if (songs.length > 0) {
                 var selected = songs[curSelected];
-                PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
-                CitroG.switchState(new PlayState());
+                try {
+                    PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
+                    CitroG.switchState(new PlayState());
+                } catch (e:Dynamic) {
+                    trace("Failed to load song: " + e);
+                }
             }
         } else if (HID.keyPressed(HIDKey.B)) {
             CitroG.switchState(new MainMenuState());
