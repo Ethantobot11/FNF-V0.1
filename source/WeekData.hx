@@ -42,6 +42,7 @@ class WeekData {
 	public var difficulties:String;
 
 	public var fileName:String;
+	
 	public function new(data:Dynamic, fileName:String) {
 		songs = JsonUtil.getFieldTrimmed(data, "songs");
 		weekCharacters = JsonUtil.getFieldTrimmed(data, "weekCharacters");
@@ -84,7 +85,9 @@ class WeekData {
 		
 		if (FileSystem.exists(weekListPath)) {
 			var content = File.getContent(weekListPath);
-			var lines = content.split("\n");
+			var cleanContent = JsonUtil.sanitizeText(content);
+			var lines = cleanContent.split("\n");
+			
 			for (line in lines) {
 				var cleanLine = line.trim();
 				if (cleanLine.length > 0) {
@@ -129,7 +132,7 @@ class WeekData {
 		var idx = 0;
 		if (idx >= 0 && idx < weeksList.length) {
 			return weeksList[idx];
-	 }
+		}
 		return weeksList.length > 0 ? weeksList[0] : "tutorial";
 	}
 

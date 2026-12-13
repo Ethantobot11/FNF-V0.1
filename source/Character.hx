@@ -40,9 +40,9 @@ class Character extends CitroAnimate {
             
             var rawColor = JsonUtil.getFieldTrimmed(data, "healthbar_colors");
             if (rawColor != null) {
-                var cols:Array<Int> = cast rawColor;
+                var cols:Array<Dynamic> = cast rawColor;
                 if (cols != null && cols.length >= 3) {
-                    healthColor = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
+                    healthColor = (0xFF << 24) | (Std.int(cols[0]) << 16) | (Std.int(cols[1]) << 8) | Std.int(cols[2]);
                 }
             }
         }

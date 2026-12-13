@@ -26,6 +26,18 @@ class StrumNote extends CitroAnimate {
                 default: "arrowLEFT";
             }
             this.play(staticAnim);
+        } else if (anim == 'pressed') {
+            var pressAnim = switch(noteData) {
+                case 0: "left press"; case 1: "down press"; case 2: "up press"; case 3: "right press";
+                default: "left press";
+            }
+            this.play(pressAnim);
+        } else if (anim == 'confirm') {
+            var confirmAnim = switch(noteData) {
+                case 0: "left confirm"; case 1: "down confirm"; case 2: "up confirm"; case 3: "right confirm";
+                default: "left confirm";
+            }
+            this.play(confirmAnim);
         } else {
             this.play(anim);
         }

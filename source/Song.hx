@@ -30,7 +30,7 @@ class Song {
 
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
         var lowerName = jsonInput.toLowerCase();
-        var path = 'romfs:/assets/data/' + lowerName + '.json';
+        var path = 'romfs:/assets/data/' + lowerName + '/' + lowerName + '.json';
         var data = JsonUtil.loadJson(path);
         
         var bpm:Float = 150;

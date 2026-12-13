@@ -7,7 +7,7 @@ import sys.FileSystem;
 using StringTools;
 
 class JsonUtil {
-    public static function sanitizeJson(raw:String):String {
+    public static function sanitizeText(raw:String):String {
         if (raw == null || raw.length == 0) return "";
         if (raw.length >= 3 && raw.charCodeAt(0) == 0xEF && raw.charCodeAt(1) == 0xBB && raw.charCodeAt(2) == 0xBF) {
             raw = raw.substr(3);
@@ -24,28 +24,33 @@ class JsonUtil {
             if (c == 0 || c == 65533 || c == 0xFFFE) continue;
             if (c >= 32) buf.addChar(c);
         }
-        raw = buf.toString();
+        return buf.toString();
+    }
+
+    public static function sanitizeJson(raw:String):String {
+        var clean = sanitizeText(raw);
+        if (clean.length == 0) return "";
         
         var first = -1, firstChar = 0;
-        for (i in 0...raw.length) {
-            var c = raw.charCodeAt(i);
+        for (i in 0...clean.length) {
+            var c = clean.charCodeAt(i);
             if (c == '{'.code || c == '['.code) { first = i; firstChar = c; break; }
         }
-        if (first < 0) return raw;
+        if (first < 0) return clean;
         
         var last = -1;
-        var i = raw.length - 1;
+        var i = clean.length - 1;
         while (i >= first) {
-            var c = raw.charCodeAt(i);
+            var c = clean.charCodeAt(i);
             if ((firstChar == '{'.code && c == '}'.code) || (firstChar == '['.code && c == ']'.code)) { 
                 last = i; 
                 break; 
             }
             i--;
         }
-        if (last < 0) return raw;
+        if (last < 0) return clean;
         
-        return raw.substr(first, last - first + 1);
+        return clean.substr(first, last - first + 1);
     }
 
     public static function getFieldTrimmed(obj:Dynamic, key:String):Dynamic {
