@@ -28,7 +28,7 @@ class EditorPlayState extends CitroState {
     public var unspawnNotes:Array<Note> = [];
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
-    public var eventNotes:Array<Dynamic> = []; // ADDED
+    public var eventNotes:Array<Dynamic> = [];
 
     public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
@@ -77,11 +77,13 @@ class EditorPlayState extends CitroState {
             stageBg = new CitroSprite(0, 0);
             stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
             stageBg.scale.set(0.35, 0.35);
+            stageBg.bottom = false;
             cam.add(stageBg);
             
             stageFront = new CitroSprite(0, 0);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
             stageFront.scale.set(0.35, 0.35);
+            stageFront.bottom = false;
             cam.add(stageFront);
         }
         
@@ -107,18 +109,22 @@ class EditorPlayState extends CitroState {
         startMusic();
         
         hitsText = new CitroText(10, 10, "Hits: 0");
+        hitsText.bottom = false;
         hitsText.scale.set(0.5, 0.5);
         CitroG.state.members.push(hitsText);
         
         missesText = new CitroText(10, 35, "Misses: 0");
+        missesText.bottom = false;
         missesText.scale.set(0.5, 0.5);
         CitroG.state.members.push(missesText);
         
         sectionText = new CitroText(10, 60, "Sec: 0 | Beat: 0 | Step: 0");
+        sectionText.bottom = false;
         sectionText.scale.set(0.5, 0.5);
         CitroG.state.members.push(sectionText);
         
         var helpText = new CitroText(0, CitroG.HEIGHT - 25, "Press [B] to return to Chart Editor");
+        helpText.bottom = false;
         helpText.alignment = LEFT;
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
@@ -166,16 +172,13 @@ class EditorPlayState extends CitroState {
         var spacing:Float = 50.0;
         for (i in 0...4) {
             var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
-            strum.scale.set(0.5, 0.5);
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
+            cam.add(strum);
         }
-
         for (i in 0...4) {
             var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
-            strum.scale.set(0.5, 0.5);
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
+            cam.add(strum);
         }
     }
 
@@ -187,6 +190,8 @@ class EditorPlayState extends CitroState {
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
+                if (strumTime < startPos - 500) continue;
+                
                 var noteData:Int = Std.int(songNotes[1] % 4);
                 var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
                 var player:Int = mustPress ? 1 : 0;
@@ -201,9 +206,12 @@ class EditorPlayState extends CitroState {
                     if (floorSus > 0) {
                         for (susNote in 0...floorSus + 1) {
                             var sustainTime = strumTime + (stepCrochet * susNote);
+                            if (sustainTime < startPos - 500) continue;
+                            
                             var isEnd = (susNote == floorSus);
                             var sustainNote = new Note(sustainTime, noteData, mustPress, player, true);
                             sustainNote.isSustainEnd = isEnd;
+                            
                             swagNote.tail.push(sustainNote);
                             unspawnNotes.push(sustainNote);
                         }
@@ -217,6 +225,7 @@ class EditorPlayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+        
         var accumulatedTime:Float = 0;
         var curBeat:Int = 0;
         var curStep:Int = 0;
@@ -250,25 +259,37 @@ class EditorPlayState extends CitroState {
         cam.y = camCurrentY;
 
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
-            var ev = eventNotes.shift();
+            eventNotes.shift();
+        }
+
+        for (strum in strumLineNotes) {
+            if (strum.player == 1 && checkNotePress(strum.noteData)) {
+                strum.playAnim('confirm', true);
+                strum.resetAnim = 0.15;
+            }
         }
 
         if (unspawnNotes.length > 0) {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
                 var note = unspawnNotes.shift();
                 notes.push(note);
+                note.bottom = false;
                 cam.add(note);
             }
         }
 
         if (generatedMusic) {
             var i = notes.length - 1;
+            var hitThisFrame:Array<Bool> = [false, false, false, false];
+            
             while (i >= 0) {
                 var note = notes[i];
                 note.update();
                 
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
+                    hitThisFrame[note.noteData] = true;
+                    
                     spawnNoteSplash(note);
                     songHits++;
                     
@@ -279,12 +300,25 @@ class EditorPlayState extends CitroState {
                 
                 if (songPosition > note.strumTime + 350) {
                     if (note.mustPress) songMisses++;
-                    
                     cam.members.remove(note);
                     notes.remove(note);
                     note.destroy();
                 }
                 i--;
+            }
+            
+            for (lane in 0...4) {
+                if (checkNotePress(lane)) {
+                    var strum = strumLineNotes[lane + 4];
+                    if (strum != null) {
+                        if (hitThisFrame[lane]) {
+                            strum.playAnim('confirm', true);
+                        } else {
+                            strum.playAnim('pressed', true);
+                        }
+                        strum.resetAnim = 0.15;
+                    }
+                }
             }
         }
         
@@ -333,6 +367,7 @@ class EditorPlayState extends CitroState {
         var strum = strumLineNotes[note.noteData];
         if (strum != null) {
             var splash = new NoteSplash(strum.x, strum.y, note.noteData);
+            splash.bottom = false;
             noteSplashes.push(splash);
             cam.add(splash);
         }

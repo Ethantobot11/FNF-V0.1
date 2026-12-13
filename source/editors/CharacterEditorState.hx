@@ -119,14 +119,25 @@ class CharacterEditorState extends CitroState {
     }
     
     function playCurrentAnim():Void {
-        if (char.animMap != null) {
+        if (char.animMap != null && char.animMap.keys().hasNext()) {
             var keys = [for (k in char.animMap.keys()) k];
             if (curAnim >= keys.length) curAnim = 0;
             if (curAnim < 0) curAnim = keys.length - 1;
             var animName = keys[curAnim];
-            animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
-            char.playAnim(animName, true);
-            ghostChar.playAnim(animName, true);
+            
+            if (animName != null) {
+                animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
+                char.playAnim(animName, true);
+                ghostChar.playAnim(animName, true);
+            } else {
+                animText.text = "Anim: idle (Fallback)";
+                char.playAnim('idle', true);
+                ghostChar.playAnim('idle', true);
+            }
+        } else {
+            animText.text = "Anim: idle (No anims loaded)";
+            char.playAnim('idle', true);
+            ghostChar.playAnim('idle', true);
         }
     }
     

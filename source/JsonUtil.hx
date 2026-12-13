@@ -9,17 +9,14 @@ using StringTools;
 class JsonUtil {
     public static function sanitizeJson(json:String):String {
         if (json == null) return "";
-        if (json.charCodeAt(0) == 65279) {
-            json = json.substr(1);
-        }
         var buf = new StringBuf();
         for (i in 0...json.length) {
             var code = json.charCodeAt(i);
-            if (code >= 32 || code == 9 || code == 10 || code == 13 || code > 127) {
+            if (code >= 32 || code == 9 || code == 10 || code == 13) {
                 buf.addChar(code);
             }
         }
-        return buf.toString().trim();
+        return buf.toString();
     }
 
     public static function getFieldTrimmed(obj:Dynamic, key:String):Dynamic {

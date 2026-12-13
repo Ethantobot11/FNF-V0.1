@@ -52,8 +52,8 @@ class EditorMenuState extends CitroState {
         
         if (controls.ACCEPT) {
             switch (curSelected) {
-                case 0: CitroG.switchState(new ChartingState());
-                case 1: CitroG.switchState(new CharacterEditorState());
+                case 0: CitroG.switchState(new CharacterEditorState());
+                case 1: CitroG.switchState(new ChartingState());
                 case 2: CitroG.switchState(new DialogueEditorState());
             }
         }

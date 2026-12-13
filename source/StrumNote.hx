@@ -14,7 +14,8 @@ class StrumNote extends CitroAnimate {
         this.y = y;
         this.noteData = noteData;
         this.player = player;
-        this.scale.set(0.35, 0.35);
+        this.scale.set(0.5, 0.5);
+        this.bottom = false;
         playAnim('static');
     }
 

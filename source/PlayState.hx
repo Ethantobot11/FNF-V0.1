@@ -352,12 +352,16 @@ class PlayState extends CitroState {
 
         if (generatedMusic) {
             var i = notes.length - 1;
+            var hitThisFrame:Array<Bool> = [false, false, false, false];
+            
             while (i >= 0) {
                 var note = notes[i];
                 note.update();
                 
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
+                    hitThisFrame[note.noteData] = true;
+                    
                     spawnNoteSplash(note);
                     health += 0.023;
                     
@@ -373,6 +377,20 @@ class PlayState extends CitroState {
                     note.destroy();
                 }
                 i--;
+            }
+            
+            for (lane in 0...4) {
+                if (checkNotePress(lane)) {
+                    var strum = strumLineNotes[lane + 4];
+                    if (strum != null) {
+                        if (hitThisFrame[lane]) {
+                            strum.playAnim('confirm', true);
+                        } else {
+                            strum.playAnim('pressed', true);
+                        }
+                        strum.resetAnim = 0.15;
+                    }
+                }
             }
         }
         

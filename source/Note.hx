@@ -2,6 +2,7 @@ package;
 import citro.object.CitroAnimate;
 import citro.CitroG;
 import PlayState;
+import editors.EditorPlayState;
 
 class Note extends CitroAnimate {
     public var strumTime:Float;
@@ -19,6 +20,8 @@ class Note extends CitroAnimate {
         var skin:String = 'NOTE_assets';
         if (PlayState.SONG != null && PlayState.SONG.arrowSkin != null && PlayState.SONG.arrowSkin.length > 0) {
             skin = PlayState.SONG.arrowSkin;
+        } else if (EditorPlayState.SONG != null && EditorPlayState.SONG.arrowSkin != null && EditorPlayState.SONG.arrowSkin.length > 0) {
+            skin = EditorPlayState.SONG.arrowSkin;
         }
         
         super('romfs:/assets/images/' + skin + '.cea');
@@ -28,6 +31,7 @@ class Note extends CitroAnimate {
         this.player = player;
         this.isSustainNote = isSustain;
         this.scale.set(0.5, 0.5);
+        this.bottom = false;
         
         var spacing:Float = 50.0;
         var baseX:Float = player == 1 ? 200.0 : 40.0;
@@ -69,14 +73,23 @@ class Note extends CitroAnimate {
 
     override public function update():Bool {
         super.update();
+        
+        var currentSongPos:Float = 0;
+        var currentSpeed:Float = 1.0;
         if (PlayState.instance != null) {
-            var speed:Float = PlayState.instance.songSpeed;
-            var scrollSpeed:Float = 0.35 * speed; 
-            this.distance = -scrollSpeed * (PlayState.instance.songPosition - strumTime);
-            
-            var baseY:Float = 20.0;
-            this.y = baseY + this.distance;
+            currentSongPos = PlayState.instance.songPosition;
+            currentSpeed = PlayState.instance.songSpeed;
+        } else if (EditorPlayState.instance != null) {
+            currentSongPos = EditorPlayState.instance.songPosition;
+            currentSpeed = EditorPlayState.instance.songSpeed;
         }
+        
+        var scrollSpeed:Float = 0.35 * currentSpeed; 
+        this.distance = -scrollSpeed * (currentSongPos - strumTime);
+        
+        var baseY:Float = 20.0;
+        this.y = baseY + this.distance;
+        
         return true;
     }
 

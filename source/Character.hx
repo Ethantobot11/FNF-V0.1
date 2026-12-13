@@ -27,8 +27,15 @@ class Character extends CitroAnimate {
         
         if (data != null) {
             var rawImg = JsonUtil.getFieldTrimmed(data, "image");
-            if (rawImg != null) {
+            if (rawImg != null && Std.string(rawImg).trim().length > 0) {
                 imagePath = Std.string(rawImg).trim();
+            } else {
+                switch(charName.toLowerCase()) {
+                    case "bf", "boyfriend": imagePath = "characters/BOYFRIEND";
+                    case "dad", "daddy dearest": imagePath = "characters/DADDY_DEAREST";
+                    case "gf", "girlfriend": imagePath = "characters/GF_assets";
+                    default: imagePath = "characters/" + charName.toUpperCase();
+                }
             }
             
             var rawColor = JsonUtil.getFieldTrimmed(data, "healthbar_colors");
@@ -46,6 +53,7 @@ class Character extends CitroAnimate {
         this.x = x;
         this.y = y;
         this.scale.set(0.5, 0.5);
+        this.bottom = false;
         
         characterName = charName;
         loadCharacterJson(data);
@@ -66,6 +74,10 @@ class Character extends CitroAnimate {
     }
 
     public function playAnim(animName:String, ?force:Bool = false):Void {
+        if (animName == null || animName.trim() == "") {
+            this.play('idle');
+            return;
+        }
         var atlasName = animMap.get(animName);
         if (atlasName != null) {
             this.play(atlasName);

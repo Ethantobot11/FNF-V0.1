@@ -41,7 +41,7 @@ class FreeplayState extends CitroState {
         var hasSongs = false;
         for (weekName in WeekData.weeksList) {
             var week = WeekData.weeksLoaded.get(weekName);
-            if (week != null && !week.hideFreeplay) {
+            if (week != null && !week.hideFreeplay && week.songs != null) {
                 var weekColor:Int = 0xFFFFFF;
                 if (week.freeplayColor != null && week.freeplayColor.length >= 3) {
                     weekColor = (0xFF << 24) | (week.freeplayColor[0] << 16) | (week.freeplayColor[1] << 8) | week.freeplayColor[2];
@@ -66,7 +66,10 @@ class FreeplayState extends CitroState {
         }
         
         if (!hasSongs) {
-            songs.push(new SongMetadata("Tutorial", "gf", 0xFFA5004D, "Tutorial"));
+            songs.push(new SongMetadata("tutorial", "gf", 0xFFA5004D, "tutorial"));
+            songs.push(new SongMetadata("bopeebo", "dad", 0xFF300150, "bopeebo"));
+            songs.push(new SongMetadata("fresh", "dad", 0xFF300150, "fresh"));
+            songs.push(new SongMetadata("dad-battle", "dad", 0xFF300150, "dad-battle"));
         }
 
         uiText = new CitroText(0, 30, "Freeplay\n[A] Play  [B] Back\n[L]/[R] Scroll");
