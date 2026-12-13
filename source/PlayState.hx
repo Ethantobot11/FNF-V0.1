@@ -56,6 +56,7 @@ class PlayState extends CitroState {
 
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
+    public var musicStarted:Bool = false;
 
     override public function create():Void {
         instance = this;
@@ -121,7 +122,7 @@ class PlayState extends CitroState {
         generateSong();
         generateStaticArrows();
         startCountdown();
-        startMusic();
+        //startMusic();
         
         super.create();
     }
@@ -284,6 +285,11 @@ class PlayState extends CitroState {
         var elapsed:Float = delta / 1000.0;
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
 
+        if (startedCountdown && songPosition >= 0 && !musicStarted) {
+            musicStarted = true;
+            startMusic();
+        }
+
         var accumulatedTime:Float = 0;
         for (i in 0...SONG.notes.length) {
             var beats = SONG.notes[i].sectionBeats > 0 ? SONG.notes[i].sectionBeats : 4.0;
@@ -360,7 +366,9 @@ class PlayState extends CitroState {
                 
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
-                    hitThisFrame[note.noteData] = true;
+                    if (note.noteData >= 0 && note.noteData < 4) {
+                        hitThisFrame[note.noteData] = true;
+                    }
                     
                     spawnNoteSplash(note);
                     health += 0.023;

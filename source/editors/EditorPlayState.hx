@@ -55,6 +55,7 @@ class EditorPlayState extends CitroState {
     public var songMisses:Int = 0;
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
+    public var musicStarted:Bool = false;
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
 
@@ -106,7 +107,7 @@ class EditorPlayState extends CitroState {
         startedCountdown = true;
         songPosition = startPos; 
         
-        startMusic();
+        //startMusic();
         
         hitsText = new CitroText(10, 10, "Hits: 0");
         hitsText.bottom = false;
@@ -225,6 +226,11 @@ class EditorPlayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+
+        if (startedCountdown && songPosition >= 0 && !musicStarted) {
+            musicStarted = true;
+            startMusic();
+        }
         
         var accumulatedTime:Float = 0;
         var curBeat:Int = 0;
@@ -288,7 +294,9 @@ class EditorPlayState extends CitroState {
                 
                 if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
-                    hitThisFrame[note.noteData] = true;
+                    if (note.noteData >= 0 && note.noteData < 4) {
+                        hitThisFrame[note.noteData] = true;
+                    }
                     
                     spawnNoteSplash(note);
                     songHits++;

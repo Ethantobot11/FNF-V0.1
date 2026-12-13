@@ -67,6 +67,7 @@ class CharacterEditorState extends CitroState {
     }
 
     function loadCharacterVisuals(animName:String):Void {
+        if (animName == null) animName = "bf";
         if (char != null) {
             CitroG.state.members.remove(char);
             CitroG.state.members.remove(ghostChar);
@@ -100,11 +101,14 @@ class CharacterEditorState extends CitroState {
             if (rawAnims != null) {
                 var animsArray:Array<Dynamic> = cast rawAnims;
                 for (anim in animsArray) {
-                    var name = Std.string(JsonUtil.getFieldTrimmed(anim, "anim")).trim();
+                    var animObj = JsonUtil.getFieldTrimmed(anim, "anim");
                     var offsets = JsonUtil.getFieldTrimmed(anim, "offsets");
-                    if (name != "null" && offsets != null) {
-                        var off:Array<Int> = cast offsets;
-                        animOffsets.set(name, [off[0], off[1]]);
+                    if (animObj != null && offsets != null) {
+                        var name = Std.string(animObj).trim();
+                        var off:Array<Dynamic> = cast offsets;
+                        if (name != "null" && name != "" && off != null && off.length >= 2) {
+                            animOffsets.set(name, [Std.int(off[0]), Std.int(off[1])]);
+                        }
                     }
                 }
             }
