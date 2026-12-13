@@ -55,8 +55,8 @@ class EditorPlayState extends CitroState {
     public var songMisses:Int = 0;
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
-    var stageBg:CitroSprite;
-    var stageFront:CitroSPrite;
+    public var stageBg:CitroSprite;
+    public var stageFront:CitroSprite;
 
     override public function create():Void {
         instance = this;
@@ -77,12 +77,12 @@ class EditorPlayState extends CitroState {
             stageBg = new CitroSprite(0, 0);
             stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
             stageBg.scale.set(0.35, 0.35);
-            CitroG.state.members.push(stageBg);
+            cam.add(stageBg);
             
             stageFront = new CitroSprite(0, 0);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
             stageFront.scale.set(0.35, 0.35);
-            CitroG.state.members.push(stageFront);
+            cam.add(stageFront);
         }
         
         gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
