@@ -46,6 +46,7 @@ class EditorPlayState extends CitroState {
     public var bpm:Float = 150;
     public var crochet:Float;
     public var songLength:Float = 0;
+    public var notePool:Array<Note> = [];
     
     public var controls:Controls;
     public var hitsText:CitroText;
@@ -172,7 +173,7 @@ class EditorPlayState extends CitroState {
     function generateStaticArrows():Void {
         var spacing:Float = 40.0;
         for (i in 0...4) {
-            var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
+            var strum = new StrumNote(10.0 + (i * spacing), 20.0, i, 0);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
@@ -180,12 +181,24 @@ class EditorPlayState extends CitroState {
         }
 
         for (i in 0...4) {
-            var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
+            var strum = new StrumNote(230.0 + (i * spacing), 20.0, i, 1);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
             CitroG.state.members.push(strum);
         }
+    }
+
+    function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
+        for (n in notePool) {
+            if (!n.visible) {
+                n.reset(strumTime, noteData, mustPress, player, isSustain);
+                return n;
+            }
+        }
+        var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
+        notePool.push(newNote);
+        return newNote;
     }
 
     function generateSong():Void {
@@ -196,14 +209,12 @@ class EditorPlayState extends CitroState {
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
-                if (strumTime < startPos - 500) continue;
-                
                 var noteData:Int = Std.int(songNotes[1] % 4);
                 var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
                 var player:Int = mustPress ? 1 : 0;
                 var susLength:Float = songNotes[2];
                 
-                var swagNote = new Note(strumTime, noteData, mustPress, player, false);
+                var swagNote = getNote(strumTime, noteData, mustPress, player, false);
                 swagNote.sustainLength = susLength;
                 unspawnNotes.push(swagNote);
                 
@@ -212,10 +223,9 @@ class EditorPlayState extends CitroState {
                     if (floorSus > 0) {
                         for (susNote in 0...floorSus + 1) {
                             var sustainTime = strumTime + (stepCrochet * susNote);
-                            if (sustainTime < startPos - 500) continue;
-                            
                             var isEnd = (susNote == floorSus);
-                            var sustainNote = new Note(sustainTime, noteData, mustPress, player, true);
+                            
+                            var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
                             sustainNote.isSustainEnd = isEnd;
                             
                             swagNote.tail.push(sustainNote);
@@ -280,7 +290,7 @@ class EditorPlayState extends CitroState {
                 var note = unspawnNotes.shift();
                 notes.push(note);
                 note.bottom = false;
-                cam.add(note);
+                CitroG.state.members.push(note)
             }
         }
 
@@ -343,7 +353,7 @@ class EditorPlayState extends CitroState {
             return;
         }
 
-        if (controls.BACK) {
+        if (HID.keyPressed(HIDKey.SELECT)) {
             endSong();
             return;
         }

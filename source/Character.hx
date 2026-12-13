@@ -9,6 +9,7 @@ using StringTools;
 
 class Character extends CitroAnimate {
     public var animMap:Map<String, String> = new Map();
+    public var animLoopMap:Map<String, Bool> = new Map();
     public var characterName:String;
     public var heyTimer:Float = 0;
     public var healthColor:Int = 0xFF00FFFF;
@@ -16,8 +17,59 @@ class Character extends CitroAnimate {
     public var cameraPosition:Array<Float> = [0.0, 0.0];
     public var positionArray:Array<Float> = [0.0, 0.0];
     public var jsonScale:Float = 1.0;
+    static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
+
+    static function initHardcoded() {
+        if (hardcodedAnims.exists("bf")) return;
+
+        var bf = new Map<String, {name: String, loop: Bool}>();
+        bf.set("idle", {name: "BF idle dance", loop: false});
+        bf.set("singLEFT", {name: "BF NOTE LEFT0", loop: false});
+        bf.set("singDOWN", {name: "BF NOTE DOWN0", loop: false});
+        bf.set("singUP", {name: "BF NOTE UP0", loop: false});
+        bf.set("singRIGHT", {name: "BF NOTE RIGHT0", loop: false});
+        bf.set("singLEFTmiss", {name: "BF NOTE LEFT MISS", loop: false});
+        bf.set("singDOWNmiss", {name: "BF NOTE DOWN MISS", loop: false});
+        bf.set("singUPmiss", {name: "BF NOTE UP MISS", loop: false});
+        bf.set("singRIGHTmiss", {name: "BF NOTE RIGHT MISS", loop: false});
+        bf.set("hey", {name: "BF HEY", loop: false});
+        bf.set("hurt", {name: "BF hit", loop: false});
+        bf.set("scared", {name: "BF idle shaking", loop: true});
+        bf.set("dodge", {name: "boyfriend dodge", loop: false});
+        bf.set("attack", {name: "boyfriend attack", loop: false});
+        bf.set("pre-attack", {name: "bf pre attack", loop: false});
+        hardcodedAnims.set("bf", bf);
+
+        var dad = new Map<String, {name: String, loop: Bool}>();
+        dad.set("singLEFT", {name: "Dad Sing Note LEFT", loop: false});
+        dad.set("singDOWN", {name: "Dad Sing Note DOWN", loop: false});
+        dad.set("singUP", {name: "Dad Sing Note UP", loop: false});
+        dad.set("singRIGHT", {name: "Dad Sing Note RIGHT", loop: false});
+        dad.set("idle", {name: "Dad idle dance", loop: false});
+        dad.set("idle-loop", {name: "Dad idle dance", loop: true});
+        dad.set("singLEFT-loop", {name: "Dad Sing Note LEFT", loop: true});
+        dad.set("singRIGHT-loop", {name: "Dad Sing Note RIGHT", loop: true});
+        dad.set("singUP-loop", {name: "Dad Sing Note UP", loop: true});
+        hardcodedAnims.set("dad", dad);
+
+        var gf = new Map<String, {name: String, loop: Bool}>();
+        gf.set("cheer", {name: "GF Cheer", loop: false});
+        gf.set("singLEFT", {name: "GF left note", loop: false});
+        gf.set("singDOWN", {name: "GF Down Note", loop: false});
+        gf.set("singUP", {name: "GF Up Note", loop: false});
+        gf.set("singRIGHT", {name: "GF Right Note", loop: false});
+        gf.set("sad", {name: "gf sad", loop: false});
+        gf.set("danceLeft", {name: "GF Dancing Beat", loop: false});
+        gf.set("danceRight", {name: "GF Dancing Beat", loop: false});
+        gf.set("hairBlow", {name: "GF Dancing Beat Hair blowing", loop: true});
+        gf.set("hairFall", {name: "GF Dancing Beat Hair Landing", loop: false});
+        gf.set("scared", {name: "GF FEAR", loop: true});
+        hardcodedAnims.set("gf", gf);
+    }
 
     public function new(x:Float, y:Float, charName:String) {
+        initHardcoded();
+
         var imagePath:String = "characters/" + charName.toUpperCase();
         var sdmcPath = "sdmc:/FNF/characters/" + charName + ".json";
         var romfsPath = "romfs:/assets/data/characters/" + charName + ".json";
@@ -29,8 +81,9 @@ class Character extends CitroAnimate {
         } else if (FileSystem.exists(romfsPath)) {
             data = JsonUtil.loadJson(romfsPath);
         }
+        #end
 
-        if (data != null) {
+        if (data != null && Reflect.fields(data).length > 0) {
             var rawImg = JsonUtil.getFieldTrimmed(data, "image");
             if (rawImg != null && Std.string(rawImg).trim().length > 0) {
                 imagePath = Std.string(rawImg).trim();
@@ -52,30 +105,39 @@ class Character extends CitroAnimate {
             }
 
             var rawIcon = JsonUtil.getFieldTrimmed(data, "healthicon");
-            if (rawIcon != null && Std.string(rawIcon).trim().length > 0) {
-                healthIcon = Std.string(rawIcon).trim();
-            }
+            if (rawIcon != null && Std.string(rawIcon).trim().length > 0) healthIcon = Std.string(rawIcon).trim();
 
             var rawCam = JsonUtil.getFieldTrimmed(data, "camera_position");
             if (rawCam != null) {
                 var camArr:Array<Dynamic> = cast rawCam;
-                if (camArr != null && camArr.length >= 2) {
-                    cameraPosition = [Std.parseFloat(Std.string(camArr[0])), Std.parseFloat(Std.string(camArr[1]))];
-                }
+                if (camArr != null && camArr.length >= 2) cameraPosition = [Std.parseFloat(Std.string(camArr[0])), Std.parseFloat(Std.string(camArr[1]))];
             }
 
             var rawPos = JsonUtil.getFieldTrimmed(data, "position");
             if (rawPos != null) {
                 var posArr:Array<Dynamic> = cast rawPos;
-                if (posArr != null && posArr.length >= 2) {
-                    positionArray = [Std.parseFloat(Std.string(posArr[0])), Std.parseFloat(Std.string(posArr[1]))];
-                }
+                if (posArr != null && posArr.length >= 2) positionArray = [Std.parseFloat(Std.string(posArr[0])), Std.parseFloat(Std.string(posArr[1]))];
             }
 
             var rawScale = JsonUtil.getFieldTrimmed(data, "scale");
             if (rawScale != null) jsonScale = Std.parseFloat(Std.string(rawScale));
+
+            loadCharacterJson(data);
+        } else {
+            var hardAnims = hardcodedAnims.get(charName.toLowerCase());
+            if (hardAnims != null) {
+                for (key in hardAnims.keys()) {
+                    animMap.set(key, hardAnims.get(key).name);
+                    animLoopMap.set(key, hardAnims.get(key).loop);
+                }
+            }
+            switch(charName.toLowerCase()) {
+                case "bf", "boyfriend": imagePath = "characters/BOYFRIEND";
+                case "dad", "daddy dearest": imagePath = "characters/DADDY_DEAREST";
+                case "gf", "girlfriend": imagePath = "characters/GF_assets";
+                default: imagePath = "characters/" + charName.toUpperCase();
+            }
         }
-        #end
 
         super('romfs:/assets/images/' + imagePath + '.cea');
 
@@ -85,7 +147,6 @@ class Character extends CitroAnimate {
         this.bottom = false;
 
         characterName = charName;
-        loadCharacterJson(data);
         this.playAnim('idle'); 
     }
 
@@ -95,8 +156,11 @@ class Character extends CitroAnimate {
             for (animData in anims) {
                 var name:String = Std.string(JsonUtil.getFieldTrimmed(animData, "name")).trim();
                 var anim:String = Std.string(JsonUtil.getFieldTrimmed(animData, "anim")).trim();
+                var loop:Bool = JsonUtil.getFieldTrimmed(animData, "loop") == true;
+                
                 if (name != "null" && anim != "null" && name != "") {
                     animMap.set(anim, name);
+                    animLoopMap.set(anim, loop);
                 }
             }
         }
@@ -115,9 +179,16 @@ class Character extends CitroAnimate {
 
     public function playAnim(animName:String, ?force:Bool = false):Void {
         if (animName == null || animName.trim() == "") { this.play('idle'); return; }
+        
         var atlasName = animMap.get(animName);
         if (atlasName == null) atlasName = findFrameAnim(animName);
+        
         this.play(atlasName != null ? atlasName : animName);
+        if (animLoopMap.exists(animName)) {
+            this.looped = animLoopMap.get(animName);
+        } else {
+            this.looped = false;
+        }
     }
 
     override public function update():Bool {

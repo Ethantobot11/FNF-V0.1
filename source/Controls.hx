@@ -29,9 +29,9 @@ class Controls {
 			case Action.UI_LEFT: HID.keyPressed(HIDKey.LEFT);
 			case Action.UI_RIGHT: HID.keyPressed(HIDKey.RIGHT);
 			
-			case Action.NOTE_UP: HID.keyPressed(HIDKey.Y) || HID.keyPressed(HIDKey.UP);
+			case Action.NOTE_UP: HID.keyPressed(HIDKey.X) || HID.keyPressed(HIDKey.UP);
 			case Action.NOTE_DOWN: HID.keyPressed(HIDKey.B) || HID.keyPressed(HIDKey.DOWN);
-			case Action.NOTE_LEFT: HID.keyPressed(HIDKey.X) || HID.keyPressed(HIDKey.LEFT);
+			case Action.NOTE_LEFT: HID.keyPressed(HIDKey.Y) || HID.keyPressed(HIDKey.LEFT);
 			case Action.NOTE_RIGHT: HID.keyPressed(HIDKey.A) || HID.keyPressed(HIDKey.RIGHT);
 			
 			case Action.ACCEPT: HID.keyPressed(HIDKey.A);

@@ -132,7 +132,9 @@ class CharacterEditorState extends CitroState {
         var animName = keys[curAnim];
         animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
         char.playAnim(animName, true);
+        char.looped = true;
         ghostChar.playAnim(animName, true);
+        ghostChar.looped = true;
     }
     
     override public function update(delta:Int):Void {

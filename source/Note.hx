@@ -17,24 +17,25 @@ class Note extends CitroAnimate {
     public var tail:Array<Note> = [];
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
-        var skin:String = 'NOTE_assets';
-        if (PlayState.SONG != null && PlayState.SONG.arrowSkin != null && PlayState.SONG.arrowSkin.length > 0) {
-            skin = PlayState.SONG.arrowSkin;
-        } else if (EditorPlayState.SONG != null && EditorPlayState.SONG.arrowSkin != null && EditorPlayState.SONG.arrowSkin.length > 0) {
-            skin = EditorPlayState.SONG.arrowSkin;
-        }
-        
-        super('romfs:/assets/images/' + skin + '.cea');
+        super('romfs:/assets/images/NOTE_assets.cea');
+        reset(strumTime, noteData, mustPress, player, isSustain);
+    }
+
+    public function reset(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Void {
         this.strumTime = strumTime;
         this.noteData = noteData;
         this.mustPress = mustPress;
         this.player = player;
         this.isSustainNote = isSustain;
+        this.isSustainEnd = false;
+        this.wasGoodHit = false;
         this.scale.set(0.5, 0.5);
         this.bottom = false;
+        this.visible = true;
+        this.exists = true;
         
         var spacing:Float = 40.0;
-        var baseX:Float = player == 1 ? 200.0 : 40.0;
+        var baseX:Float = player == 1 ? 230.0 : 10.0;
         this.x = baseX + (noteData * spacing);
         
         updateAnimation();

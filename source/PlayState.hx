@@ -24,6 +24,7 @@ class PlayState extends CitroState {
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
     public var eventNotes:Array<Dynamic> = [];
+    public var notePool:Array<Note> = [];
 
     public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
@@ -126,7 +127,6 @@ class PlayState extends CitroState {
         generateSong();
         generateStaticArrows();
         startCountdown();
-        //startMusic();
         
         super.create();
     }
@@ -169,7 +169,7 @@ class PlayState extends CitroState {
     function generateStaticArrows():Void {
         var spacing:Float = 40.0;
         for (i in 0...4) {
-            var strum = new StrumNote(40.0 + (i * spacing), 20.0, i, 0);
+            var strum = new StrumNote(10.0 + (i * spacing), 20.0, i, 0);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
@@ -177,12 +177,24 @@ class PlayState extends CitroState {
         }
 
         for (i in 0...4) {
-            var strum = new StrumNote(200.0 + (i * spacing), 20.0, i, 1);
+            var strum = new StrumNote(230.0 + (i * spacing), 20.0, i, 1);
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
             CitroG.state.members.push(strum);
         }
+    }
+
+    function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
+        for (n in notePool) {
+            if (!n.visible) {
+                n.reset(strumTime, noteData, mustPress, player, isSustain);
+                return n;
+            }
+        }
+        var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
+        notePool.push(newNote);
+        return newNote;
     }
 
     function generateSong():Void {
@@ -197,9 +209,11 @@ class PlayState extends CitroState {
                 var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
                 var player:Int = mustPress ? 1 : 0;
                 var susLength:Float = songNotes[2];
-                var swagNote = new Note(strumTime, noteData, mustPress, player, false);
+                
+                var swagNote = getNote(strumTime, noteData, mustPress, player, false);
                 swagNote.sustainLength = susLength;
                 unspawnNotes.push(swagNote);
+                
                 if (susLength > 0) {
                     var floorSus:Int = Math.floor(susLength / stepCrochet);
                     if (floorSus > 0) {
@@ -207,7 +221,7 @@ class PlayState extends CitroState {
                             var sustainTime = strumTime + (stepCrochet * susNote);
                             var isEnd = (susNote == floorSus);
                             
-                            var sustainNote = new Note(sustainTime, noteData, mustPress, player, true);
+                            var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
                             sustainNote.isSustainEnd = isEnd;
                             
                             swagNote.tail.push(sustainNote);
@@ -236,7 +250,6 @@ class PlayState extends CitroState {
             switch (swagCounter) {
                 case 0:
                     CitroG.sound.play('romfs:/assets/sounds/intro3.cwav');
-                    
                 case 1:
                     CitroG.sound.play('romfs:/assets/sounds/intro2.cwav');
                     var readySprite = new CitroSprite(0, 0);
@@ -250,7 +263,6 @@ class PlayState extends CitroState {
                             readySprite.destroy();
                         }
                     });
-                    
                 case 2:
                     CitroG.sound.play('romfs:/assets/sounds/intro1.cwav');
                     var setSprite = new CitroSprite(0, 0);
@@ -258,14 +270,12 @@ class PlayState extends CitroState {
                     setSprite.scale.set(0.5, 0.5);
                     setSprite.screenCenter();
                     CitroG.state.members.push(setSprite);
-                    
                     CitroTween.tweenObject(setSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
                             CitroG.state.members.remove(setSprite);
                             setSprite.destroy();
                         }
                     });
-                    
                 case 3:
                     CitroG.sound.play('romfs:/assets/sounds/introGo.cwav');
                     var goSprite = new CitroSprite(0, 0);
@@ -273,7 +283,6 @@ class PlayState extends CitroState {
                     goSprite.scale.set(0.5, 0.5);
                     goSprite.screenCenter();
                     CitroG.state.members.push(goSprite);
-                    
                     CitroTween.tweenObject(goSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
                             CitroG.state.members.remove(goSprite);
@@ -282,7 +291,6 @@ class PlayState extends CitroState {
                     });
                 case 4:
             }
-
             swagCounter += 1;
         }, 5);
     }
@@ -358,7 +366,7 @@ class PlayState extends CitroState {
             while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
                 var note = unspawnNotes.shift();
                 notes.push(note);
-                cam.add(note);
+                CitroG.state.members.push(note);
             }
         }
 
@@ -369,8 +377,7 @@ class PlayState extends CitroState {
             while (i >= 0) {
                 var note = notes[i];
                 note.update();
-                
-                if (checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
+                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) {
                         hitThisFrame[note.noteData] = true;
@@ -379,16 +386,16 @@ class PlayState extends CitroState {
                     spawnNoteSplash(note);
                     health += 0.023;
                     
-                    cam.members.remove(note);
+                    CitroG.state.members.remove(note);
                     notes.remove(note);
-                    note.destroy();
+                    note.visible = false;
                 }
                 
                 if (songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
-                    cam.members.remove(note);
+                    CitroG.state.members.remove(note);
                     notes.remove(note);
-                    note.destroy();
+                    note.visible = false;
                 }
                 i--;
             }
@@ -396,7 +403,7 @@ class PlayState extends CitroState {
             for (lane in 0...4) {
                 if (checkNotePress(lane)) {
                     var strum = strumLineNotes[lane + 4];
-                    if (strum != null) {
+                    if (strum != null && strum.curAnim != 'confirm' && strum.curAnim != 'pressed') {
                         strum.playAnim(hitThisFrame[lane] ? 'confirm' : 'pressed', true);
                         strum.resetAnim = 0.15;
                     }
@@ -407,6 +414,7 @@ class PlayState extends CitroState {
         var j = noteSplashes.length - 1;
         while (j >= 0) {
             if (noteSplashes[j].isDestroyed) {
+                CitroG.state.members.remove(noteSplashes[j]);
                 noteSplashes.remove(noteSplashes[j]);
             }
             j--;
@@ -417,7 +425,7 @@ class PlayState extends CitroState {
             return;
         }
 
-        if (controls.BACK) CitroG.switchState(new FreeplayState());
+        if (HID.keyPressed(HIDKey.SELECT)) CitroG.switchState(new FreeplayState());
         super.update(delta);
     }
 
@@ -480,7 +488,7 @@ class PlayState extends CitroState {
             var splash = new NoteSplash(strum.x, strum.y, note.noteData);
             splash.bottom = false;
             noteSplashes.push(splash);
-            cam.add(splash);
+            CitroG.state.members.push(splash);
         }
     }
 }

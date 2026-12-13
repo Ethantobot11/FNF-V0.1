@@ -10,18 +10,9 @@ class CitroState {
 
     public function new() {};
 
-    public function create() {
-    };
+    public function create() {};
 
-    public function update(delta:Int) {
-        CrashHandler.protect(function() {
-            for (member in members) {
-                if (member != null && member.exists) {
-                    member.update();
-                }
-            }
-        }, null);
-    }
+    public function update(delta:Int) {}
 
     public function destroy() {
         for (member in members) {
