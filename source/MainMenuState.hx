@@ -100,10 +100,10 @@ class MainMenuState extends CitroState {
             });
 
             switch (optionShit[curSelected]) {
-                case 'story_mode': break;
+                //case 'story_mode': break;
                 case 'freeplay': CitroG.switchState(new FreeplayState());                    
-                case 'credits': break;
-                case 'options': break;
+                //case 'credits': break;
+                //case 'options': break;
             }
         }
         
