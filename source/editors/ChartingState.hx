@@ -50,21 +50,24 @@ class ChartingState extends CitroState {
         cam.lerp = 0.2;
         CitroG.state.members.push(cam);
         
-        infoText = new CitroText(10, 10, "Sec: 0 | Time: 0ms | Lane: 0");
-        infoText.scale.set(0.4, 0.4);
+        infoText = new CitroText(20, 10, "Sec: 0 | Time: 0ms | Lane: 0");
+        infoText.scale.set(0.5, 0.5);
         cam.add(infoText);
         
-        var helpText = new CitroText(10, CitroG.HEIGHT - 50, "UD: Time | LR: Lane | A: Add | B: Del | X: Sustain | Y: Save | L/R: Sec | START: Test | SELECT: Back");
-        helpText.scale.set(0.3, 0.3);
+        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "UD: Time | LR: Lane | A: Add | B: Del | X: Sustain | Y: Save | START: Test | SELECT: Back");
+        helpText.alignment = CENTER;
+        helpText.screenCenter(X);
+        helpText.scale.set(0.4, 0.4);
         cam.add(helpText);
 
-        strumLine = new CitroSprite(40, 100);
+        var startX:Float = 100.0;
+        strumLine = new CitroSprite(startX, 180);
         strumLine.makeGraphic(200, 2, 0xFFFFFFFF);
         cam.add(strumLine);
         
         for (i in 0...5) {
-            var line = new CitroSprite(40 + (i * 40), 50);
-            line.makeGraphic(2, 150, 0xFF444444);
+            var line = new CitroSprite(startX + (i * 40), 50);
+            line.makeGraphic(2, 130, 0xFF444444);
             cam.add(line);
             gridLines.push(line);
         }
@@ -79,12 +82,13 @@ class ChartingState extends CitroState {
         }
         noteSprites = [];
         
+        var startX:Float = 100.0;
         if (curSec < _song.notes.length) {
             var sec = _song.notes[curSec];
             for (noteData in sec.sectionNotes) {
                 var time:Float = noteData[0];
                 var lane:Int = noteData[1];
-                var spr = new CitroSprite(40 + (lane * 40), 100 - ((time - strumTime) / 10)); 
+                var spr = new CitroSprite(startX + (lane * 40), 180 - ((time - strumTime) / 10)); 
                 spr.makeGraphic(30, 10, lane < 4 ? 0xFF00FF00 : 0xFFFF0000);
                 cam.add(spr);
                 noteSprites.push(spr);

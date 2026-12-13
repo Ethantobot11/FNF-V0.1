@@ -34,20 +34,22 @@ class CharacterEditorState extends CitroState {
     }
     
     function setupUI():Void {
-        infoText = new CitroText(10, 10, "Character: " + daAnim);
-        infoText.scale.set(0.4, 0.4);
+        infoText = new CitroText(20, 20, "Character: " + daAnim);
+        infoText.scale.set(0.5, 0.5);
         CitroG.state.members.push(infoText);
         
-        animText = new CitroText(10, 30, "Anim: idle");
-        animText.scale.set(0.4, 0.4);
+        animText = new CitroText(20, 50, "Anim: idle");
+        animText.scale.set(0.5, 0.5);
         CitroG.state.members.push(animText);
         
-        offsetText = new CitroText(10, 50, "Offset: [0, 0]");
-        offsetText.scale.set(0.4, 0.4);
+        offsetText = new CitroText(20, 80, "Offset: [0, 0]");
+        offsetText.scale.set(0.5, 0.5);
         CitroG.state.members.push(offsetText);
         
-        var helpText = new CitroText(10, CitroG.HEIGHT - 40, "L/R: Anim | D-Pad: Offset | Select: 10x Speed | Y: Save | X: Load | B: Back");
-        helpText.scale.set(0.3, 0.3);
+        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "L/R: Anim | D-Pad: Offset | Select: 10x | Y: Save | X: Load | B: Back");
+        helpText.alignment = CENTER;
+        helpText.screenCenter(X);
+        helpText.scale.set(0.4, 0.4);
         CitroG.state.members.push(helpText);
     }
 
@@ -58,12 +60,12 @@ class CharacterEditorState extends CitroState {
         }
         
         daAnim = animName;
-        char = new Character(CitroG.WIDTH / 2, CitroG.HEIGHT / 2 + 50, daAnim);
-        char.scale.set(0.5, 0.5);
+        char = new Character(CitroG.WIDTH / 2, 160, daAnim);
+        char.scale.set(0.6, 0.6);
         CitroG.state.members.push(char);
         
         ghostChar = new Character(char.x, char.y, daAnim);
-        ghostChar.scale.set(0.5, 0.5);
+        ghostChar.scale.set(0.6, 0.6);
         ghostChar.alpha = 0.5;
         CitroG.state.members.push(ghostChar);
         

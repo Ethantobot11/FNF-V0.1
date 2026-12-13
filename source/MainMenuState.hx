@@ -17,12 +17,12 @@ class MainMenuState extends CitroState {
         
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
-        bg.scale.set(0.5, 0.5);
+        bg.scale.set(0.35, 0.35);
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
         for (i in 0...optionShit.length) {
-            var item = new CitroText(0, 60 + (i * 40), optionShit[i].toUpperCase());
+            var item = new CitroText(0, 90 + (i * 35), optionShit[i].toUpperCase());
             item.alignment = CENTER;
             item.screenCenter(X);
             item.scale.set(0.6, 0.6);
@@ -42,7 +42,6 @@ class MainMenuState extends CitroState {
             switch (optionShit[curSelected]) {
                 case 'freeplay': CitroG.switchState(new FreeplayState());
                 case 'editors': CitroG.switchState(new editors.EditorMenuState());
-                //case 'options':
             }
         }
         if (controls.BACK) CitroG.switchState(new TitleState());

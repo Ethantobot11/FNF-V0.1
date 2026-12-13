@@ -14,17 +14,17 @@ class EditorMenuState extends CitroState {
     override public function create():Void {
         controls = new Controls();
         
-        var title = new CitroText(0, 30, "SELECT EDITOR");
+        var title = new CitroText(0, 40, "SELECT EDITOR");
         title.alignment = CENTER;
         title.screenCenter(X);
         title.scale.set(0.7, 0.7);
         CitroG.state.members.push(title);
 
         for (i in 0...options.length) {
-            var item = new CitroText(0, 80 + (i * 40), options[i]);
+            var item = new CitroText(0, 100 + (i * 40), options[i]);
             item.alignment = CENTER;
             item.screenCenter(X);
-            item.scale.set(0.5, 0.5);
+            item.scale.set(0.6, 0.6);
             menuItems.push(item);
             CitroG.state.members.push(item);
         }

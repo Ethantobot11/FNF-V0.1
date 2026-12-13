@@ -90,10 +90,10 @@ class PlayState extends CitroState {
         cam.add(dad);
         cam.add(boyfriend);
 
-        var barWidth:Float = 300.0;
+        var barWidth:Float = 320.0;
         var barHeight:Float = 15.0;
         var barX:Float = (CitroG.WIDTH - barWidth) / 2;
-        var barY:Float = 40.0;
+        var barY:Float = 30.0;
 
         healthBarBg = new CitroSprite(barX, barY);
         healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
@@ -107,11 +107,11 @@ class PlayState extends CitroState {
         healthBarBf.makeGraphic(barWidth, barHeight, boyfriend.healthColor);
         cam.add(healthBarBf);
 
-        iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 20, barY - 25, SONG.player1, true);
-        iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 20, barY - 25, SONG.player2, false);
+        iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, SONG.player1, true);
+        iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 25, SONG.player2, false);
         cam.add(iconP1);
         cam.add(iconP2);
-        
+
         camCurrentX = CitroG.WIDTH / 2;
         camCurrentY = CitroG.HEIGHT / 2;
         moveCamera(false);
@@ -168,7 +168,7 @@ class PlayState extends CitroState {
 
     function generateStaticArrows():Void {
         for (i in 0...4) {
-            var strum = new StrumNote(15, 16, i, 1);
+            var strum = new StrumNote(20, 20, i, 1);
             strum.scale.set(0.35, 0.35);
             strumLineNotes.push(strum);
             cam.add(strum);

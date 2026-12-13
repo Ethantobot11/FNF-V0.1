@@ -5,26 +5,63 @@ import citro.state.CitroState;
 import citro.object.CitroText;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
-import sys.FileSystem;
-import JsonUtil;
+import WeekData;
 
 using StringTools;
+
 class FreeplayState extends CitroState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
+    
     var uiText:CitroText;
+    var weekNameText:CitroText;
     var songNameText:CitroText;
 
     override public function create():Void {
-        loadWeeks();
+        WeekData.reloadWeekFiles(false);
+        for (weekName in WeekData.weeksList) {
+            var week = WeekData.weeksLoaded.get(weekName);
+            if (week != null && !week.hideFreeplay) {
+                var weekColor:Int = 0xFFFFFF;
+                if (week.freeplayColor != null && week.freeplayColor.length >= 3) {
+                    weekColor = (0xFF << 24) | (week.freeplayColor[0] << 16) | (week.freeplayColor[1] << 8) | week.freeplayColor[2];
+                }
+
+                for (songData in week.songs) {
+                    if (songData != null && songData.length >= 2) {
+                        var sName:String = Std.string(songData[0]);
+                        var sChar:String = Std.string(songData[1]);
+                        var color:Int = weekColor;
+                        if (songData.length >= 3 && songData[2] != null) {
+                            var cols:Array<Int> = cast songData[2];
+                            if (cols.length >= 3) {
+                                color = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
+                            }
+                        }
+                        
+                        songs.push(new SongMetadata(sName, sChar, color, week.weekName));
+                    }
+                }
+            }
+        }
         
-        uiText = new CitroText(0, 20, "Freeplay\n[A] Play  [B] Back\n[L]/[R] Scroll");
+        if (songs.length == 0) {
+            songs.push(new SongMetadata("Tutorial", "gf", 0xFFA5004D, "Tutorial"));
+        }
+
+        uiText = new CitroText(0, 30, "Freeplay\n[A] Play  [B] Back\n[L]/[R] Scroll");
         uiText.alignment = CENTER;
         uiText.screenCenter(X);
         uiText.scale.set(0.5, 0.5);
         CitroG.state.members.push(uiText);
 
-        songNameText = new CitroText(0, 60, "");
+        weekNameText = new CitroText(0, 60, "");
+        weekNameText.alignment = CENTER;
+        weekNameText.screenCenter(X);
+        weekNameText.scale.set(0.5, 0.5);
+        CitroG.state.members.push(weekNameText);
+
+        songNameText = new CitroText(0, 100, "");
         songNameText.alignment = CENTER;
         songNameText.screenCenter(X);
         songNameText.scale.set(0.6, 0.6);
@@ -34,46 +71,13 @@ class FreeplayState extends CitroState {
         super.create();
     }
 
-    function loadWeeks():Void {
-        var weeksDir = "romfs:/assets/weeks/";
-        #if sys
-        if (FileSystem.exists(weeksDir)) {
-            var files = FileSystem.readDirectory(weeksDir);
-            for (file in files) {
-                if (file.endsWith(".json")) {
-                    var path = weeksDir + file;
-                    var data = JsonUtil.loadJson(path);
-                    if (data != null && JsonUtil.getFieldTrimmed(data, "songs") != null) {
-                        var weekSongs:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(data, "songs");
-                        for (songData in weekSongs) {
-                            if (songData != null && songData.length >= 2) {
-                                var sName:String = Std.string(songData[0]);
-                                var sChar:String = Std.string(songData[1]);
-                                var color:Int = 0xFFFFFF;
-                                if (songData.length >= 3 && songData[2] != null) {
-                                    var cols:Array<Int> = cast songData[2];
-                                    if (cols.length >= 3) {
-                                        color = (0xFF << 24) | (cols[0] << 16) | (cols[1] << 8) | cols[2];
-                                    }
-                                }
-                                songs.push(new SongMetadata(sName, sChar, color));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        #end
-        
-        if (songs.length == 0) {
-            songs.push(new SongMetadata("Tutorial", "gf", 0xFFA5004D));
-        }
-    }
-
     function updateSelection():Void {
         if (songs.length > 0) {
-            songNameText.text = "Selected: " + songs[curSelected].songName + "\nCharacter: " + songs[curSelected].songCharacter;
+            var selected = songs[curSelected];
+            weekNameText.text = selected.weekName;
+            songNameText.text = "Song: " + selected.songName + "\nCharacter: " + selected.songCharacter;
         } else {
+            weekNameText.text = "";
             songNameText.text = "No songs found.";
         }
     }
@@ -104,9 +108,12 @@ class SongMetadata {
     public var songName:String;
     public var songCharacter:String;
     public var color:Int;
-    public function new(name:String, char:String, col:Int) {
+    public var weekName:String;
+    
+    public function new(name:String, char:String, col:Int, week:String) {
         this.songName = name;
         this.songCharacter = char;
         this.color = col;
+        this.weekName = week;
     }
 }
