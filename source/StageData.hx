@@ -27,26 +27,41 @@ class StageData {
 			var rawBoyfriend = JsonUtil.getFieldTrimmed(data, "boyfriend");
 			var rawGirlfriend = JsonUtil.getFieldTrimmed(data, "girlfriend");
 			var rawOpponent = JsonUtil.getFieldTrimmed(data, "opponent");
-			var rawCamBoyfriend = JsonUtil.getFieldTrimmed(data, "camera_boyfriend");
-			var rawCamOpponent = JsonUtil.getFieldTrimmed(data, "camera_opponent");
-			var rawCamGirlfriend = JsonUtil.getFieldTrimmed(data, "camera_girlfriend");
 			var rawZoom = JsonUtil.getFieldTrimmed(data, "defaultZoom");
 			var rawCamSpeed = JsonUtil.getFieldTrimmed(data, "camera_speed");
-
-			var bfX = rawBoyfriend != null ? Std.parseFloat(Std.string(cast rawBoyfriend)[0]) : 240.0;
-			var bfY = rawBoyfriend != null ? Std.parseFloat(Std.string(cast rawBoyfriend)[1]) : 100.0;
-			var gfX = rawGirlfriend != null ? Std.parseFloat(Std.string(cast rawGirlfriend)[0]) : 125.0;
-			var gfY = rawGirlfriend != null ? Std.parseFloat(Std.string(cast rawGirlfriend)[1]) : 40.0;
-			var opX = rawOpponent != null ? Std.parseFloat(Std.string(cast rawOpponent)[0]) : 30.0;
-			var opY = rawOpponent != null ? Std.parseFloat(Std.string(cast rawOpponent)[1]) : 40.0;
+			var bfX:Float = 240.0;
+			var bfY:Float = 100.0;
+			var gfX:Float = 125.0;
+			var gfY:Float = 40.0;
+			var opX:Float = 30.0;
+			var opY:Float = 40.0;
+			if (rawBoyfriend != null) {
+				var arr:Array<Dynamic> = cast rawBoyfriend;
+				if (arr != null && arr.length >= 2) {
+					bfX = Std.parseFloat(Std.string(arr[0]));
+					bfY = Std.parseFloat(Std.string(arr[1]));
+				}
+			}
+			if (rawGirlfriend != null) {
+				var arr:Array<Dynamic> = cast rawGirlfriend;
+				if (arr != null && arr.length >= 2) {
+					gfX = Std.parseFloat(Std.string(arr[0]));
+					gfY = Std.parseFloat(Std.string(arr[1]));
+				}
+			}
+			if (rawOpponent != null) {
+				var arr:Array<Dynamic> = cast rawOpponent;
+				if (arr != null && arr.length >= 2) {
+					opX = Std.parseFloat(Std.string(arr[0]));
+					opY = Std.parseFloat(Std.string(arr[1]));
+				}
+			}
 
 			if (bfX > 500) { bfX *= scaleX; bfY *= scaleY; }
 			if (gfX > 500) { gfX *= scaleX; gfY *= scaleY; }
 			if (opX > 500) { opX *= scaleX; opY *= scaleY; }
-			
 			var zoom = rawZoom != null ? Std.parseFloat(Std.string(rawZoom)) : 0.9;
 			var camSpeed = rawCamSpeed != null ? Std.parseFloat(Std.string(rawCamSpeed)) : 1.0;
-			
 			return {
 				directory: JsonUtil.getFieldTrimmed(data, "directory") != null ? Std.string(JsonUtil.getFieldTrimmed(data, "directory")) : "",
 				defaultZoom: zoom,
