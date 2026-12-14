@@ -33,10 +33,11 @@ class TitleState extends CitroState {
         text.alignment = LEFT;
         text.screenCenter(X);
         text.scale.set(0.6, 0.6);
+        text.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(text);
 
-        gf = new Character(CitroG.WIDTH / 2, 170, "gf");
-        gf.scale.set(1.5, 1.5);
+        gf = new Character(CitroG.WIDTH / 2, 240, "gf");
+        gf.scale.set(3, 3);
         CitroG.state.members.push(gf);
 
         super.create();
