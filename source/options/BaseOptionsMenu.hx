@@ -24,6 +24,7 @@ class BaseOptionsMenu extends CitroState {
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
         bg.scale.set(0.5, 0.5);
+        bg.color = 0xFFFFCC00;
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
@@ -31,12 +32,14 @@ class BaseOptionsMenu extends CitroState {
         titleText.scale.set(0.5, 0.5);
         titleText.bottom = false;
         titleText.screenCenter(X);
+        titleText.color = 0xFF000000;
         titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(titleText);
 
         descText = new CitroText(20, 200, '');
         descText.scale.set(0.35, 0.35);
         descText.bottom = false;
+        descText.color = 0xFF000000;
         descText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(descText);
 
@@ -44,6 +47,7 @@ class BaseOptionsMenu extends CitroState {
             var item = new CitroText(20, 60 + (i * 30), optionsArray[i].name);
             item.scale.set(0.4, 0.4);
             item.bottom = false;
+            item.color = 0xFF000000;
             item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
             CitroG.state.members.push(item);
             menuItems.push(item);

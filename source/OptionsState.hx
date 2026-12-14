@@ -21,6 +21,7 @@ class OptionsState extends CitroState {
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
         bg.scale.set(0.5, 0.5);
+        bg.color = 0xFFFFCC00;
         //bg.bottom = false;
         bg.screenCenter();
         CitroG.state.members.push(bg);
@@ -29,6 +30,7 @@ class OptionsState extends CitroState {
         titleText.scale.set(0.6, 0.6);
         titleText.bottom = false;
         titleText.screenCenter(X);
+        titleText.color = 0xFF000000;
         titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(titleText);
 
@@ -37,6 +39,7 @@ class OptionsState extends CitroState {
             item.scale.set(0.5, 0.5);
             item.bottom = false;
             item.screenCenter(X);
+            item.color = 0xFF000000;
             item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
             CitroG.state.members.push(item);
             menuItems.push(item);

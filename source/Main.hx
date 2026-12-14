@@ -14,6 +14,9 @@ class Main {
         }
 
         ClientPrefs.init();
+        var fpsCounter = new GameFps();
+        CitroG.globalOverlay = fpsCounter;
+        CitroG.targetFps = ClientPrefs.data.framerate;
         
         try {
             CitroGame.start(new TitleState());
