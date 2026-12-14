@@ -13,6 +13,7 @@ class SaveData {
     public var framerate:Int = 60;
 }
 
+@:headerInclude("3ds.h")
 class ClientPrefs {
     public static var data:SaveData = {};
     public static var defaultData:SaveData = {};
