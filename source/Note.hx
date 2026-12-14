@@ -16,9 +16,19 @@ class Note extends CitroAnimate {
     public var sustainLength:Float = 0;
     public var tail:Array<Note> = [];
     public var strumY:Float = 20.0;
+    public var laneX:Float = 0;
+    public var nominalW:Float = 0;
+    public var nominalH:Float = 0;
+    public var spawnedToState:Bool = false;
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
+        this.strumTime = strumTime;
+        this.noteData = noteData;
+        this.mustPress = mustPress;
+        this.player = player;
         super('romfs:/assets/images/NOTE_assets.cea');
+        this.scale.set(0.5, 0.5);
+        this.bottom = false;
         reset(strumTime, noteData, mustPress, player, isSustain);
     }
 
@@ -30,53 +40,39 @@ class Note extends CitroAnimate {
         this.isSustainNote = isSustain;
         this.isSustainEnd = false;
         this.wasGoodHit = false;
-        this.scale.set(0.5, 0.5);
-        this.bottom = false; // Force top screen
         this.visible = true;
         this.exists = true;
-        
+
         var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 230.0 : 10.0;
-        this.x = baseX + (noteData * spacing);
+        this.laneX = baseX + (noteData * spacing);
         this.y = strumY;
-        
+
         updateAnimation();
+        if (nominalW <= 0 && !isSustain) { nominalW = this.width; nominalH = this.height; }
+        reCenter();
     }
 
     function updateAnimation():Void {
-        if (isSustainEnd) {
-            var endAnim = switch(noteData) {
-                case 0: "pruple end hold";
-                case 1: "blue hold end";
-                case 2: "green hold end";
-                case 3: "red hold end";
-                default: "pruple end hold";
-            }
-            this.play(endAnim);
-        } else if (isSustainNote) {
-            var sustainAnim = switch(noteData) {
-                case 0: "purple hold piece";
-                case 1: "blue hold piece";
-                case 2: "green hold piece";
-                case 3: "red hold piece";
-                default: "purple hold piece";
-            }
-            this.play(sustainAnim);
-        } else {
-            var colorAnim = switch(noteData) {
-                case 0: "purple";
-                case 1: "blue";
-                case 2: "green";
-                case 3: "red";
-                default: "purple";
-            }
-            this.play(colorAnim);
+        var anim:String = if (isSustainEnd) switch(noteData) {
+            case 0: "pruple end hold"; case 1: "blue hold end"; case 2: "green hold end"; case 3: "red hold end"; default: "pruple end hold";
+        } else if (isSustainNote) switch(noteData) {
+            case 0: "purple hold piece"; case 1: "blue hold piece"; case 2: "green hold piece"; case 3: "red hold piece"; default: "purple hold piece";
+        } else switch(noteData) {
+            case 0: "purple"; case 1: "blue"; case 2: "green"; case 3: "red"; default: "purple";
         }
+        this.play(anim);
+    }
+
+    inline function reCenter():Void {
+        if (nominalW <= 0) return;
+        this.x = laneX + (nominalW - this.width) * 0.5;
     }
 
     override public function update():Bool {
-        super.update();
-        
+        var r = super.update();
+        reCenter();
+
         var currentSongPos:Float = 0;
         var currentSpeed:Float = 1.0;
         if (PlayState.instance != null) {
@@ -86,11 +82,9 @@ class Note extends CitroAnimate {
             currentSongPos = EditorPlayState.instance.songPosition;
             currentSpeed = EditorPlayState.instance.songSpeed;
         }
-        
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
-        
-        return true;
+        return r;
     }
 
     public function canBeHit(songPosition:Float):Bool {

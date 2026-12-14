@@ -194,6 +194,7 @@ class PlayState extends CitroState {
         var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
         newNote.bottom = false;
         notePool.push(newNote);
+        CitroG.state.members.push(newNote);
         return newNote;
     }
 
@@ -352,12 +353,15 @@ class PlayState extends CitroState {
             triggerEvent(Std.string(ev[2]), ev.length > 3 ? Std.string(ev[3]) : "", ev.length > 4 ? Std.string(ev[4]) : "");
         }
 
-        if (unspawnNotes.length > 0) {
-            while (unspawnNotes.length > 0 && unspawnNotes[0].strumTime - songPosition < 2000) {
+        var spawnWindow:Float = 1000;
+        var maxActive:Int = 40;
+        if (unspawnNotes.length > 0 && notes.length < maxActive) {
+            while (unspawnNotes.length > 0
+                && unspawnNotes[0].strumTime - songPosition < spawnWindow
+                && notes.length < maxActive) {
                 var note = unspawnNotes.shift();
                 notes.push(note);
                 note.visible = true;
-                CitroG.state.members.push(note);
             }
         }
 
@@ -373,28 +377,20 @@ class PlayState extends CitroState {
                 }
 
                 note.update();
-                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
+                                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) hitThisFrame[note.noteData] = true;
-                    
                     spawnNoteSplash(note);
                     health += 0.023;
                     if (boyfriend != null) {
                         var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT";
-                            case 1: "singDOWN";
-                            case 2: "singUP";
-                            case 3: "singRIGHT";
-                            default: "idle";
+                            case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
                         }
                         boyfriend.playAnim(animToPlay, true);
-                        boyfriend.heyTimer = 0.6; 
+                        boyfriend.heyTimer = 0.6;
                     }
-
-                    CitroG.state.members.remove(note);
                     note.visible = false;
                 }
-
                 else if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     var strum = strumLineNotes[note.noteData];
@@ -404,15 +400,13 @@ class PlayState extends CitroState {
                             case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
                         }
                         dad.playAnim(animToPlay, true);
-                        dad.heyTimer = 0.6; 
+                        dad.heyTimer = 0.6;
                     }
-                    CitroG.state.members.remove(note);
                     note.visible = false;
                 }
-                
+
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
-                    CitroG.state.members.remove(note);
                     note.visible = false;
                 }
                 i--;

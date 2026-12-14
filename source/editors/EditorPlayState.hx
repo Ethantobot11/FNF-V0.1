@@ -310,7 +310,7 @@ class EditorPlayState extends CitroState {
                     spawnNoteSplash(note);
                     songHits++;
                     
-                    CitroG.state.members.remove(note);
+                    note.visible = false;
                     notes.remove(note);
                     note.visible = false;
                 }
@@ -335,14 +335,14 @@ class EditorPlayState extends CitroState {
                         dad.heyTimer = 0.6;
                     }
                     
-                    CitroG.state.members.remove(note);
+                    note.visible = false;
                     notes.remove(note);
                     note.visible = false;
                 }
                 
                 if (songPosition > note.strumTime + 350) {
                     if (note.mustPress) songMisses++;
-                    CitroG.state.members.remove(note);
+                    note.visible = false;
                     notes.remove(note);
                     note.visible = false;
                 }
