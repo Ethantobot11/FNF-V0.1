@@ -177,7 +177,9 @@ class CitroObject {
 	 */
 	public function update():Bool {
 		if (isDestroyed) return false;
-		if (acceleration == null) return false;
+		if (acceleration == null) {
+			acceleration = {x: 0, y: 0, angle: 0};
+		}
 		x += acceleration.x;
 		y += acceleration.y;
 		angle += acceleration.angle;

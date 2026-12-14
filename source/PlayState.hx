@@ -356,8 +356,9 @@ class PlayState extends CitroState {
             triggerEvent(Std.string(ev[2]), ev.length > 3 ? Std.string(ev[3]) : "", ev.length > 4 ? Std.string(ev[4]) : "");
         }
 
-        var spawnWindow:Float = 1000;
-        var maxActive:Int = 40;
+        var spawnWindow:Float = 500;
+        var maxActive:Int = 15;
+        
         if (unspawnNotes.length > 0 && notes.length < maxActive) {
             while (unspawnNotes.length > 0
                 && unspawnNotes[0].strumTime - songPosition < spawnWindow
