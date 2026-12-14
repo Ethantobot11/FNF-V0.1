@@ -14,7 +14,7 @@ class TitleState extends CitroState {
 
     override public function create():Void {
 
-        CitroG.sound.playMusic('romfs:/assets/sounds/scrollMenu.cwav', 1 ,true);
+        CitroG.sound.playMusic('romfs:/assets/music/freakyMenu.cwav', 1 ,true);
 
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
