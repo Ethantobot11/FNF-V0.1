@@ -270,6 +270,7 @@ class CitroAnimate extends CitroObject {
     override function update():Bool {
         if (isDestroyed || atlasSprite == null) return false;
         if (!visible || alpha <= 0) return false;
+        if (scale == null) return false; 
         super.update(); 
 
         if ((timeLeft -= CitroG.deltaTime) < 1) {

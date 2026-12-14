@@ -177,12 +177,12 @@ class CitroObject {
 	 */
 	public function update():Bool {
 		if (isDestroyed) return false;
-
+		if (acceleration == null) return false;
 		x += acceleration.x;
 		y += acceleration.y;
 		angle += acceleration.angle;
 		return isOnScreen() || isDestroyed;
-	};
+	}
 
 	/**
 	 * Screen centers the current object.

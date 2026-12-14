@@ -169,7 +169,7 @@ class FreeplayState extends CitroState {
                 var selected = songs[curSelected];
                 try {
                     PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
-                    CitroG.switchState(new PlayState());
+                    LoadingState.loadAndSwitchState(new PlayState());
                 } catch (e:Dynamic) {
                     trace("Failed to load song: " + e);
                 }

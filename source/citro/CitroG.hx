@@ -217,6 +217,14 @@ class CitroG {
 		(state = State).create();
 	}
 
+	public static function switchStateKeepCache(State:CitroState) {
+		if (State == null) return;
+		CitroTimer.reset();
+		CitroTween.cta.splice(0, CitroTween.cta.length);
+		if (state != null) state.destroy();
+		(state = State).create();
+	}
+
 	/**
 	 * A function to clean up and exit game not in a really severe way.
 	 * 

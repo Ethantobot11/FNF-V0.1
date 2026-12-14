@@ -20,12 +20,20 @@ enum abstract Action(String) to String from String {
 
 class Controls {
 	public function new() {}
-
 	public function check(action:Action):Bool {
 		var binds = ClientPrefs.keyBinds.get(action);
 		if (binds == null) return false;
 		for (key in binds) {
 			if (HID.keyPressed(cast key)) return true;
+		}
+		return false;
+	}
+
+	public function checkHeld(action:Action):Bool {
+		var binds = ClientPrefs.keyBinds.get(action);
+		if (binds == null) return false;
+		for (key in binds) {
+			if (HID.keyHeld(cast key)) return true;
 		}
 		return false;
 	}
@@ -45,10 +53,10 @@ class Controls {
 	public var NOTE_LEFT_P(get, never):Bool; inline function get_NOTE_LEFT_P() return check(Action.NOTE_LEFT);
 	public var NOTE_RIGHT_P(get, never):Bool; inline function get_NOTE_RIGHT_P() return check(Action.NOTE_RIGHT);
 
-	public var NOTE_UP(get, never):Bool; inline function get_NOTE_UP() return check(Action.NOTE_UP);
-	public var NOTE_DOWN(get, never):Bool; inline function get_NOTE_DOWN() return check(Action.NOTE_DOWN);
-	public var NOTE_LEFT(get, never):Bool; inline function get_NOTE_LEFT() return check(Action.NOTE_LEFT);
-	public var NOTE_RIGHT(get, never):Bool; inline function get_NOTE_RIGHT() return check(Action.NOTE_RIGHT);
+	public var NOTE_UP(get, never):Bool; inline function get_NOTE_UP() return checkHeld(Action.NOTE_UP);
+	public var NOTE_DOWN(get, never):Bool; inline function get_NOTE_DOWN() return checkHeld(Action.NOTE_DOWN);
+	public var NOTE_LEFT(get, never):Bool; inline function get_NOTE_LEFT() return checkHeld(Action.NOTE_LEFT);
+	public var NOTE_RIGHT(get, never):Bool; inline function get_NOTE_RIGHT() return checkHeld(Action.NOTE_RIGHT);
 
 	public var ACCEPT(get, never):Bool; inline function get_ACCEPT() return check(Action.ACCEPT);
 	public var BACK(get, never):Bool; inline function get_BACK() return check(Action.BACK);

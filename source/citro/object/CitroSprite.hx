@@ -216,7 +216,7 @@ class CitroSprite extends CitroObject {
 
     override function update():Bool {
         if (isDestroyed || !visible || alpha <= 0) return false;
-        
+        if (scale == null) return false;
         untyped __cpp__('
             Float sw = this->scale->x, sh = this->scale->y;
             Float drawSw = this->flipX ? -fabs(sw) : fabs(sw);

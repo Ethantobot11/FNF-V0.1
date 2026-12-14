@@ -61,24 +61,35 @@ class ClientPrefs {
     }
 
     public static function loadPrefs() {
-        var saveData = CitroG.save.data;
+        var saveData:Dynamic = CitroG.save.data;
         if (saveData == null) return;
-        if (saveData.downScroll != null) data.downScroll = saveData.downScroll;
-        if (saveData.middleScroll != null) data.middleScroll = saveData.middleScroll;
-        if (saveData.ghostTapping != null) data.ghostTapping = saveData.ghostTapping;
-        if (saveData.flashing != null) data.flashing = saveData.flashing;
-        if (saveData.framerate != null) data.framerate = saveData.framerate;
-        if (saveData.showFPS != null) data.showFPS = saveData.showFPS;
-        if (saveData.antialiasing != null) data.antialiasing = saveData.antialiasing;
-        if (saveData.lowQuality != null) data.lowQuality = saveData.lowQuality;
-        if (saveData.shaders != null) data.shaders = saveData.shaders;
-        if (saveData.hitsoundVolume != null) data.hitsoundVolume = saveData.hitsoundVolume;
-        if (saveData.botplayName != null) data.botplayName = saveData.botplayName;
-        if (saveData.sickWindow != null) data.sickWindow = saveData.sickWindow;
-        if (saveData.keyBinds != null) {
-            var loadedBinds:Map<String, Array<Int>> = saveData.keyBinds;
-            for (key in loadedBinds.keys()) {
-                if (keyBinds.exists(key)) keyBinds.set(key, loadedBinds.get(key));
+        if (Reflect.hasField(saveData, "downScroll")) data.downScroll = saveData.downScroll;
+        if (Reflect.hasField(saveData, "middleScroll")) data.middleScroll = saveData.middleScroll;
+        if (Reflect.hasField(saveData, "ghostTapping")) data.ghostTapping = saveData.ghostTapping;
+        if (Reflect.hasField(saveData, "flashing")) data.flashing = saveData.flashing;
+        if (Reflect.hasField(saveData, "framerate")) data.framerate = saveData.framerate;
+        if (Reflect.hasField(saveData, "showFPS")) data.showFPS = saveData.showFPS;
+        if (Reflect.hasField(saveData, "antialiasing")) data.antialiasing = saveData.antialiasing;
+        if (Reflect.hasField(saveData, "lowQuality")) data.lowQuality = saveData.lowQuality;
+        if (Reflect.hasField(saveData, "shaders")) data.shaders = saveData.shaders;
+        if (Reflect.hasField(saveData, "hitsoundVolume")) data.hitsoundVolume = saveData.hitsoundVolume;
+        if (Reflect.hasField(saveData, "botplayName")) data.botplayName = saveData.botplayName;
+        if (Reflect.hasField(saveData, "sickWindow")) data.sickWindow = saveData.sickWindow;
+        if (Reflect.hasField(saveData, "keyBinds")) {
+            var loadedBinds:Dynamic = saveData.keyBinds;
+            if (loadedBinds != null) {
+                for (key in Reflect.fields(loadedBinds)) {
+                    if (keyBinds.exists(key)) {
+                        var val:Dynamic = Reflect.field(loadedBinds, key);
+                        if (val != null && Std.is(val, Array)) {
+                            var arr:Array<Int> = [];
+                            for (item in val) {
+                                arr.push(Std.int(item));
+                            }
+                            keyBinds.set(key, arr);
+                        }
+                    }
+                }
             }
         }
     }

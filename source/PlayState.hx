@@ -142,14 +142,14 @@ class PlayState extends CitroState {
 
     function startMusic():Void {        
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
+        try { instSound = CitroG.sound.play(songFolder + 'Inst.cwav'); }
+        catch (e:Dynamic) { trace("Inst load failed: " + e); instSound = null; }
+
         if (SONG.needsVoices) {
             var voicesPath = songFolder + 'Voices.cwav';
             #if sys
             if (sys.FileSystem.exists(voicesPath)) {
-                voicesSound = CitroG.sound.play(voicesPath);
-            } else {
-                trace("Voices.cwav not found at " + voicesPath);
+                try voicesSound = CitroG.sound.play(voicesPath) catch (e:Dynamic) voicesSound = null;
             }
             #end
         }
