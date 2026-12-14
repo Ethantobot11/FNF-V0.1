@@ -29,7 +29,7 @@ class OptionsState extends CitroState {
         titleText.scale.set(0.6, 0.6);
         titleText.bottom = false;
         titleText.screenCenter(X);
-        titleText.loadFont("romfs:/assets/fonts/8bitoperator_jve.bcfnt");
+        titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(titleText);
 
         for (i in 0...options.length) {
@@ -37,7 +37,7 @@ class OptionsState extends CitroState {
             item.scale.set(0.5, 0.5);
             item.bottom = false;
             item.screenCenter(X);
-            item.loadFont("romfs:/assets/fonts/8bitoperator_jve.bcfnt");
+            item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
             CitroG.state.members.push(item);
             menuItems.push(item);
         }
