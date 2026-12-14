@@ -83,7 +83,8 @@ class ClientPrefs {
                         var val:Dynamic = Reflect.field(loadedBinds, key);
                         if (val != null && Std.is(val, Array)) {
                             var arr:Array<Int> = [];
-                            for (item in val) {
+                            var valArray:Array<Dynamic> = cast val;
+                            for (item in valArray) {
                                 arr.push(Std.int(item));
                             }
                             keyBinds.set(key, arr);

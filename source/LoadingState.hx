@@ -31,6 +31,7 @@ class LoadingState extends CitroState {
 	var finished:Bool = false;
 
 	public function new(target:CitroState) {
+        super();
 		this.target = target;
 	}
 
