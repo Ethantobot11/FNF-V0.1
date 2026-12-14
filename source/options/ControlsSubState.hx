@@ -31,20 +31,24 @@ class ControlsSubState extends CitroState {
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
         bg.scale.set(0.5, 0.5);
-        //bg.bottom = false;
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
         var titleText = new CitroText(0, 20, 'CONTROLS');
         titleText.scale.set(0.6, 0.6);
         titleText.bottom = false;
+        titleText.color = 0xFF000000;
         titleText.screenCenter(X);
+        titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(titleText);
 
         for (i in 0...keybinds.length) {
-            var item = new CitroText(20, 60 + (i * 30), keybinds[i][0] + ': ' + keybinds[i][1]);
+            var item = new CitroText(0, 60 + (i * 30), keybinds[i][0] + ': ' + keybinds[i][1]);
             item.scale.set(0.4, 0.4);
             item.bottom = false;
+            item.color = 0xFF000000;
+            item.screenCenter(X);
+            item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
             CitroG.state.members.push(item);
             menuItems.push(item);
         }
@@ -66,6 +70,7 @@ class ControlsSubState extends CitroState {
                 binding = true;
                 bindingIndex = curSelected;
                 menuItems[curSelected].text = keybinds[curSelected][0] + ': PRESS KEY...';
+                menuItems[curSelected].screenCenter(X);
             }
         } else {
             if (HID.keyPressed(HIDKey.A)) {
@@ -90,6 +95,10 @@ class ControlsSubState extends CitroState {
             
             if (binding) {
                 menuItems[bindingIndex].text = keybinds[bindingIndex][0] + ': ' + keybinds[bindingIndex][1];
+                menuItems[bindingIndex].screenCenter(X);
+            } else {
+                menuItems[bindingIndex].text = keybinds[bindingIndex][0] + ': ' + keybinds[bindingIndex][1];
+                menuItems[bindingIndex].screenCenter(X);
             }
         }
 
@@ -103,6 +112,7 @@ class ControlsSubState extends CitroState {
 
         for (i in 0...menuItems.length) {
             menuItems[i].alpha = (i == curSelected) ? 1.0 : 0.6;
+            menuItems[i].screenCenter(X);
         }
     }
 }

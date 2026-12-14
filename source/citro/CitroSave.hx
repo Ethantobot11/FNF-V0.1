@@ -6,7 +6,6 @@ import haxe.Json;
 import haxe3ds.services.FS;
 import sys.FileSystem;
 import sys.io.File;
-import JsonUtil;
 
 enum CitroSaveStatus {
 	SUCCESSFUL;
@@ -20,39 +19,55 @@ class CitroSave {
 	private var savePath:String = "sdmc:/FNF/save.json";
 
 	public function new(files:Int = 16, dirs:Int = 1) {
-		#if IS_3DSX
-		status = USES_3DSX;
-		trace("Warning: Saves are not supported in 3DSX mode. Use CIA.");
-		#else
-		if (FS.mountSaveData("sdmc", files, dirs).isFail()) {
-			status = FS_ERROR;
-			trace("Error: Failed to mount Save Data.");
-			return;
-		}
+		try {
+			#if IS_3DSX
+			status = USES_3DSX;
+			trace("Warning: Saves are not supported in 3DSX mode. Use CIA.");
+			#else
+			if (FS.mountSaveData("sdmc", files, dirs).isFail()) {
+				status = FS_ERROR;
+				trace("Error: Failed to mount Save Data.");
+				data = {};
+				return;
+			}
 
-		if (FileSystem.exists(savePath)) {
-			try {
-				var content = File.getContent(savePath);
-				if (content != null && content.length > 0) {
-					var cleanContent = JsonUtil.sanitizeText(content);
-					data = Json.parse(cleanContent);
+			if (FileSystem.exists(savePath)) {
+				try {
+					var content = File.getContent(savePath);
+					if (content != null && content.length > 0) {
+						data = Json.parse(content);
+						if (data == null) data = {};
+					}
+				} catch (e:Dynamic) {
+					trace("Error parsing save file, resetting: " + e);
+					try {
+						FileSystem.deleteFile(savePath);
+					} catch (e2:Dynamic) {
+						trace("Could not delete corrupted save: " + e2);
+					}
+					data = {};
 				}
-			} catch (e:Dynamic) {
-				trace("Error parsing save file, resetting: " + e);
-				FileSystem.deleteFile(savePath);
+			} else {
 				data = {};
 			}
+			status = SUCCESSFUL;
+			#end
+		} catch (e:Dynamic) {
+			trace("CitroSave constructor error: " + e);
+			data = {};
+			status = SUCCESSFUL;
 		}
-		status = SUCCESSFUL;
-		#end
 	}
 
 	public function flush():Bool {
 		if (status != SUCCESSFUL) return false;
 
 		try {
-			File.saveContent(savePath, Json.stringify(data));
-			FS.flushAndCommit();
+			var jsonStr = Json.stringify(data);
+			if (jsonStr != null && jsonStr.length > 0) {
+				File.saveContent(savePath, jsonStr);
+				FS.flushAndCommit();
+			}
 			return true;
 		} catch (e:Dynamic) {
 			trace("Failed to flush save: " + e);

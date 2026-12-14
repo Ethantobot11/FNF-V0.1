@@ -24,6 +24,7 @@ class CreditsState extends CitroState {
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
     var controls:Controls;
+    var fontPath:String = "romfs:/assets/fonts/vcr.bcfnt";
 
     override public function create():Void {
         controls = new Controls();
@@ -52,11 +53,20 @@ class CreditsState extends CitroState {
         var startY:Float = 30;
         for (i in 0...creditsStuff.length) {
             var isHeader:Bool = creditsStuff[i][1] == '';
-            var itemText = new CitroText(20, startY + (i * 22), creditsStuff[i][0]);
+            var itemText = new CitroText(0, startY + (i * 22), creditsStuff[i][0]);
             itemText.scale.set(0.4, 0.4);
             itemText.bottom = false;
-            itemText.alignment = isHeader ? CENTER : LEFT;
-            if (isHeader) itemText.screenCenter(X);
+            itemText.color = 0xFF000000;
+            itemText.loadFont(fontPath);
+            
+            if (isHeader) {
+                itemText.alignment = CENTER;
+                itemText.x = CitroG.WIDTH / 2;
+            } else {
+                itemText.alignment = LEFT;
+                itemText.x = 20;
+            }
+            
             CitroG.state.members.push(itemText);
             menuItems.push(itemText);
 
@@ -78,26 +88,27 @@ class CreditsState extends CitroState {
 
                 if (hasCEA) {
                     var icon = new CitroAnimate(ceaPath);
-                    icon.scale.set(0.3, 0.3);
+                    icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
-                    icon.x = 320;
+                    icon.x = 340;
                     icon.y = startY + (i * 22) - 5;
                     icon.play('idle');
+                    icon.looped = true;
                     CitroG.state.members.push(icon);
                     iconArray.push(icon);
                 } 
                 else if (hasT3X) {
-                    var icon = new CitroSprite(320, startY + (i * 22) - 5);
+                    var icon = new CitroSprite(340, startY + (i * 22) - 5);
                     icon.loadGraphic(t3xPath);
-                    icon.scale.set(0.3, 0.3);
+                    icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
                     CitroG.state.members.push(icon);
                     iconArray.push(icon);
                 } 
                 else if (hasFallback) {
-                    var icon = new CitroSprite(320, startY + (i * 22) - 5);
+                    var icon = new CitroSprite(340, startY + (i * 22) - 5);
                     icon.loadGraphic(fallbackPath);
-                    icon.scale.set(0.2, 0.2);
+                    icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
                     CitroG.state.members.push(icon);
                     iconArray.push(icon);
@@ -105,9 +116,12 @@ class CreditsState extends CitroState {
             }
         }
 
-        descText = new CitroText(20, 200, '');
+        descText = new CitroText(0, 200, '');
         descText.scale.set(0.35, 0.35);
         descText.bottom = false;
+        descText.color = 0xFF000000;
+        descText.loadFont(fontPath);
+        descText.screenCenter(X);
         CitroG.state.members.push(descText);
 
         changeSelection(0);
@@ -126,6 +140,27 @@ class CreditsState extends CitroState {
             CitroG.switchState(new MainMenuState());
         }
 
+        if (controls.ACCEPT && iconArray.length > 0 && curSelected < iconArray.length) {
+            var icon = iconArray[curSelected];
+            if (icon is CitroAnimate) {
+                var anim:CitroAnimate = cast icon;
+                if (anim.curAnim != 'confirm') {
+                    anim.play('confirm');
+                    anim.looped = false;
+                }
+            }
+        }
+
+        for (icon in iconArray) {
+            if (icon is CitroAnimate) {
+                var anim:CitroAnimate = cast icon;
+                if (anim.curAnim == 'confirm' && anim.finished) {
+                    anim.play('idle');
+                    anim.looped = true;
+                }
+            }
+        }
+
         super.update(delta);
     }
 
@@ -133,6 +168,7 @@ class CreditsState extends CitroState {
         curSelected += change;
         if (curSelected < 0) curSelected = creditsStuff.length - 1;
         if (curSelected >= creditsStuff.length) curSelected = 0;
+        
         while (creditsStuff[curSelected][1] == '' && curSelected < creditsStuff.length - 1) {
             curSelected++;
         }
@@ -152,6 +188,7 @@ class CreditsState extends CitroState {
         }
 
         descText.text = creditsStuff[curSelected][2];
+        descText.screenCenter(X);
         
         for (i in 0...menuItems.length) {
             menuItems[i].alpha = (i == curSelected) ? 1.0 : 0.6;
