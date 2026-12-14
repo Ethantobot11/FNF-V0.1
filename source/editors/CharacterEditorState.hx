@@ -33,12 +33,12 @@ class CharacterEditorState extends CitroState {
         super.create();
         stageBg = new CitroSprite(0, 0);
         stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
-        stageBg.scale.set(0.35, 0.35);
+        stageBg.scale.set(0.5, 0.5);
         CitroG.state.members.push(stageBg);
-        
-        stageFront = new CitroSprite(0, -120);
+            
+        stageFront = new CitroSprite(0, -140);
         stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
-        stageFront.scale.set(0.4, 0.4);
+        stageFront.scale.set(0.55, 0.55);
         CitroG.state.members.push(stageFront);
         
         loadCharacterVisuals(daAnim);

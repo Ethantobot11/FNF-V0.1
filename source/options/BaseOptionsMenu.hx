@@ -72,17 +72,19 @@ class BaseOptionsMenu extends CitroState {
             
             switch (opt.type) {
                 case 'int':
-                    var val:Int = Std.int(opt.getValue());
-                    val += Std.int(add * Std.float(opt.changeValue));
-                    if (opt.minValue != null && val < Std.int(opt.minValue)) val = Std.int(opt.minValue);
-                    if (opt.maxValue != null && val > Std.int(opt.maxValue)) val = Std.int(opt.maxValue);
+                    var val:Int = cast opt.getValue();
+                    var change:Int = cast opt.changeValue;
+                    val += Std.int(add * change);
+                    if (opt.minValue != null && val < cast opt.minValue) val = cast opt.minValue;
+                    if (opt.maxValue != null && val > cast opt.maxValue) val = cast opt.maxValue;
                     opt.setValue(val);
                     
                 case 'float', 'percent':
-                    var val:Float = Std.float(opt.getValue());
-                    val += add * Std.float(opt.changeValue);
-                    if (opt.minValue != null && val < Std.float(opt.minValue)) val = Std.float(opt.minValue);
-                    if (opt.maxValue != null && val > Std.float(opt.maxValue)) val = Std.float(opt.maxValue);
+                    var val:Float = cast opt.getValue();
+                    var change:Float = cast opt.changeValue;
+                    val += add * change;
+                    if (opt.minValue != null && val < cast opt.minValue) val = cast opt.minValue;
+                    if (opt.maxValue != null && val > cast opt.maxValue) val = cast opt.maxValue;
                     opt.setValue(val);
                     
                 case 'string':
