@@ -8,7 +8,6 @@ class StrumNote extends CitroAnimate {
     public var resetAnim:Float = 0;
     public var staticX:Float;
     public var staticY:Float;
-
     public function new(x:Float, y:Float, noteData:Int, player:Int) {
         var skin:String = 'NOTE_assets';
         super('romfs:/assets/images/' + skin + '.cea');
@@ -51,6 +50,8 @@ class StrumNote extends CitroAnimate {
 
     override public function update():Bool {
         super.update();
+        this.x = staticX;
+        this.y = staticY;
         if (resetAnim > 0) {
             resetAnim -= CitroG.deltaTime / 1000.0;
             if (resetAnim <= 0) {

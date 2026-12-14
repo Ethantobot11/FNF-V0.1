@@ -297,8 +297,8 @@ class CitroAnimate extends CitroObject {
             final frm = frames[frameKey];
             width = frm.frameWidth;
             height = frm.frameHeight;
-            atlasSprite.x = x - frm.offsetX;
-            atlasSprite.y = y - frm.offsetY;
+            atlasSprite.x = x + frm.offsetX;
+            atlasSprite.y = y + frm.offsetY;
             atlasSprite.scale.x = scale.x;
             atlasSprite.scale.y = scale.y;
             atlasSprite.alpha = alpha;
