@@ -5,19 +5,16 @@ import citro.CitroG;
 class StrumNote extends CitroAnimate {
     public var noteData:Int;
     public var player:Int;
-    public var resetAnim:Float = 0;
     public var staticX:Float;
     public var staticY:Float;
     public var nominalW:Float = 0;
     public var nominalH:Float = 0;
-
+    public var animState:String = 'static';
+    public var confirmTimer:Float = 0;
     public function new(x:Float, y:Float, noteData:Int, player:Int) {
-        this.x = x;
-        this.y = y;
-        this.staticX = x;
-        this.staticY = y;
-        this.noteData = noteData;
-        this.player = player;
+        this.x = x; this.y = y;
+        this.staticX = x; this.staticY = y;
+        this.noteData = noteData; this.player = player;
         super('romfs:/assets/images/NOTE_assets.cea');
         this.scale.set(0.5, 0.5);
         this.bottom = false;
@@ -40,7 +37,24 @@ class StrumNote extends CitroAnimate {
             default: anim;
         }
         this.play(target);
+        animState = anim;
         reCenter();
+    }
+
+    public function updateStrum(held:Bool, hit:Bool, elapsed:Float):Void {
+        if (hit) {
+            if (animState != 'confirm') playAnim('confirm', true);
+            confirmTimer = 0.3;
+        } else if (confirmTimer > 0) {
+            confirmTimer -= elapsed;
+            if (confirmTimer <= 0) {
+                playAnim(held ? 'pressed' : 'static');
+            }
+        } else if (held) {
+            if (animState != 'pressed') playAnim('pressed');
+        } else {
+            if (animState != 'static') playAnim('static');
+        }
     }
 
     inline function reCenter():Void {
@@ -52,10 +66,6 @@ class StrumNote extends CitroAnimate {
     override public function update():Bool {
         var r = super.update();
         reCenter();
-        if (resetAnim > 0) {
-            resetAnim -= CitroG.deltaTime / 1000.0;
-            if (resetAnim <= 0) { playAnim('static'); resetAnim = 0; }
-        }
         return r;
     }
 }

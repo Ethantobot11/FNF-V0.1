@@ -198,7 +198,7 @@ class PlayState extends CitroState {
         return newNote;
     }
 
-    function generateSong():Void {
+        function generateSong():Void {
         notes = [];
         unspawnNotes = [];
         var stepCrochet:Float = crochet / 4;
@@ -206,8 +206,13 @@ class PlayState extends CitroState {
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
-                var noteData:Int = Std.int(songNotes[1] % 4);
-                var mustPress:Bool = songNotes[1] > 3 ? !section.mustHitSection : section.mustHitSection;
+                var rawNoteData:Float = songNotes[1];
+                if (rawNoteData < 0) continue;
+                
+                var noteData:Int = Std.int(rawNoteData % 4);
+                if (noteData < 0 || noteData > 3) continue;
+                
+                var mustPress:Bool = rawNoteData > 3 ? !section.mustHitSection : section.mustHitSection;
                 var player:Int = mustPress ? 1 : 0;
                 var susLength:Float = songNotes[2];
                 
@@ -221,10 +226,8 @@ class PlayState extends CitroState {
                         for (susNote in 0...floorSus + 1) {
                             var sustainTime = strumTime + (stepCrochet * susNote);
                             var isEnd = (susNote == floorSus);
-                            
                             var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
                             sustainNote.isSustainEnd = isEnd;
-                            
                             swagNote.tail.push(sustainNote);
                             unspawnNotes.push(sustainNote);
                         }
@@ -393,8 +396,10 @@ class PlayState extends CitroState {
                 }
                 else if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
-                    var strum = strumLineNotes[note.noteData];
-                    if (strum != null) { strum.playAnim('confirm', true); strum.resetAnim = 0.15; }
+                    if (note.noteData >= 0 && note.noteData < 4) {
+                        var strum = strumLineNotes[note.noteData];
+                        if (strum != null) strum.updateStrum(false, true, elapsed);
+                    }
                     if (dad != null) {
                         var animToPlay = switch(note.noteData) {
                             case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
@@ -413,13 +418,15 @@ class PlayState extends CitroState {
             }
             
             for (lane in 0...4) {
-                if (checkNotePress(lane)) {
-                    var strum = strumLineNotes[lane + 4];
-                    if (strum != null && strum.curAnim != 'confirm' && strum.curAnim != 'pressed') {
-                        strum.playAnim(hitThisFrame[lane] ? 'confirm' : 'pressed', true);
-                        strum.resetAnim = 0.15;
-                    }
+                var strum = strumLineNotes[lane + 4];
+                if (strum == null) continue;
+                var held = switch(lane) {
+                    case 0: controls.NOTE_LEFT;
+                    case 1: controls.NOTE_DOWN;
+                    case 2: controls.NOTE_UP;
+                    default: controls.NOTE_RIGHT;
                 }
+                strum.updateStrum(held, hitThisFrame[lane], elapsed);
             }
         }
         
