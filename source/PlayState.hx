@@ -15,6 +15,9 @@ import Song;
 class PlayState extends CitroState {
     public static var instance:PlayState;
     public static var SONG:Song = null;
+    public var splashPool:Array<NoteSplash> = [];
+    public var splashCursor:Int = 0;
+    public var unspawnIndex:Int = 0; 
     
     public var boyfriend:Character;
     public var dad:Character;
@@ -55,16 +58,31 @@ class PlayState extends CitroState {
     public var controls:Controls;
     public var inCutscene:Bool = false;
 
+    public var sectionBoundaries:Array<Float> = [];
+    public var sectionBPMs:Array<Float> = [];
+    public var sectionMustHit:Array<Bool> = [];
+
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
     public var musicStarted:Bool = false;
 
     override public function create():Void {
+
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
         bpm = SONG.bpm;
         crochet = 60000 / bpm;
+
+        var accTime:Float = 0;
+        for (section in SONG.notes) {
+            sectionBoundaries.push(accTime);
+            sectionBPMs.push(section.bpm > 0 ? section.bpm : SONG.bpm);
+            sectionMustHit.push(section.mustHitSection);
+            var beats = section.sectionBeats > 0 ? section.sectionBeats : 4.0;
+            accTime += (60 / sectionBPMs[sectionBPMs.length-1]) * 1000 * beats;
+        }
+        sectionBoundaries.push(accTime + 10000);
         
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
         stageData = StageData.getStageFile(stageName);
@@ -119,6 +137,13 @@ class PlayState extends CitroState {
         iconP2.alpha = 1.0;
         CitroG.state.members.push(iconP1);
         CitroG.state.members.push(iconP2);
+
+        for (i in 0...8) {
+            var splash = new NoteSplash(0, 0, 0);
+            splash.visible = false;
+            splashPool.push(splash);
+            CitroG.state.members.push(splash);
+        }
 
         camCurrentX = 0;
         camCurrentY = 0;
@@ -301,6 +326,10 @@ class PlayState extends CitroState {
 
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
+
+        if (CitroG.frameCount % 60 == 0) {
+            trace("Active notes: " + notes.length + " | Pool size: " + notePool.length + " | Splashes: " + noteSplashes.length);
+        }
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
 
         if (startedCountdown && songPosition >= 0 && !musicStarted) {
@@ -356,14 +385,12 @@ class PlayState extends CitroState {
             triggerEvent(Std.string(ev[2]), ev.length > 3 ? Std.string(ev[3]) : "", ev.length > 4 ? Std.string(ev[4]) : "");
         }
 
-        var spawnWindow:Float = 500;
-        var maxActive:Int = 15;
+        var spawnWindow:Float = 800;
+        var maxActive:Int = 35;
         
         if (unspawnNotes.length > 0 && notes.length < maxActive) {
-            while (unspawnNotes.length > 0
-                && unspawnNotes[0].strumTime - songPosition < spawnWindow
-                && notes.length < maxActive) {
-                var note = unspawnNotes.shift();
+            while (unspawnIndex < unspawnNotes.length && unspawnNotes[unspawnIndex].strumTime - songPosition < spawnWindow && notes.length < maxActive) {
+                var note = unspawnNotes[unspawnIndex++];
                 notes.push(note);
                 note.visible = true;
             }
@@ -455,6 +482,16 @@ class PlayState extends CitroState {
         }
     }
 
+    function getColorName(noteData:Int):String {
+        return switch(noteData) {
+            case 0: "purple";
+            case 1: "blue";
+            case 2: "green";
+            case 3: "red";
+            default: "purple";
+        }
+    }
+
     function triggerEvent(eventName:String, value1:String, value2:String):Void {
         switch (eventName) {
             case "Hey!":
@@ -491,11 +528,15 @@ class PlayState extends CitroState {
 
     public function spawnNoteSplash(note:Note):Void {
         var strum = strumLineNotes[getStrumIndex(note)];
-        if (strum != null) {
-            var splash = new NoteSplash(strum.x, strum.y, note.noteData);
-            splash.bottom = false;
-            noteSplashes.push(splash);
-            CitroG.state.members.push(splash);
-        }
+        if (strum == null) return;
+        var splash = splashPool[splashCursor];
+        splashCursor = (splashCursor + 1) % splashPool.length;
+        
+        splash.x = strum.x;
+        splash.y = strum.y;
+        splash.noteData = note.noteData;
+        splash.visible = true;
+        splash.isDestroyed = false;
+        splash.play('note splash ' + getColorName(note.noteData) + ' -' + (note.noteData % 2 == 0 ? 0 : 4));
     }
 }
