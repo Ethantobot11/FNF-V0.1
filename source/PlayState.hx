@@ -67,8 +67,7 @@ class PlayState extends CitroState {
     public var voicesSound:CitroSound;
     public var musicStarted:Bool = false;
 
-    override public function create():Void {
-
+        override public function create():Void {
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
@@ -91,7 +90,7 @@ class PlayState extends CitroState {
         cam = new CitroCamera(false);
         cam.lerp = 0.1;
         cam.zoom = stageData.defaultZoom;
-        CitroG.state.members.push(cam);
+        add(cam);
 
         if (stageName == 'stage') {
             stageBg = new CitroSprite(0, 0);
@@ -120,30 +119,32 @@ class PlayState extends CitroState {
 
         healthBarBg = new CitroSprite(barX, barY);
         healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
-        CitroG.state.members.push(healthBarBg);
+        add(healthBarBg);
+
+        var dadColor = (dad != null) ? dad.healthColor : 0xFFAF66CE; 
+        var bfColor = (boyfriend != null) ? boyfriend.healthColor : 0xFF31B0D1;
 
         healthBarDad = new CitroSprite(barX, barY);
-        healthBarDad.makeGraphic(barWidth, barHeight, dad.healthColor);
-        CitroG.state.members.push(healthBarDad);
+        healthBarDad.makeGraphic(barWidth, barHeight, dadColor);
+        add(healthBarDad);
 
         healthBarBf = new CitroSprite(barX, barY);
-        healthBarBf.makeGraphic(barWidth, barHeight, boyfriend.healthColor);
-        CitroG.state.members.push(healthBarBf);
+        healthBarBf.makeGraphic(barWidth, barHeight, bfColor);
+        add(healthBarBf);
 
         var p1Icon = (boyfriend != null && boyfriend.healthIcon != null && boyfriend.healthIcon != "") ? boyfriend.healthIcon : SONG.player1;
         var p2Icon = (dad != null && dad.healthIcon != null && dad.healthIcon != "") ? dad.healthIcon : SONG.player2;
+        
         iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p1Icon, true);
         iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p2Icon, false);
-        iconP1.alpha = 1.0;
-        iconP2.alpha = 1.0;
-        CitroG.state.members.push(iconP1);
-        CitroG.state.members.push(iconP2);
+        add(iconP1);
+        add(iconP2);
 
         for (i in 0...8) {
             var splash = new NoteSplash(0, 0, 0);
             splash.visible = false;
             splashPool.push(splash);
-            CitroG.state.members.push(splash);
+            add(splash);
         }
 
         camCurrentX = 0;
@@ -198,7 +199,7 @@ class PlayState extends CitroState {
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
+            add(strum);
         }
 
         for (i in 0...4) {
@@ -206,7 +207,7 @@ class PlayState extends CitroState {
             strum.scale.set(0.5, 0.5);
             strum.bottom = false;
             strumLineNotes.push(strum);
-            CitroG.state.members.push(strum);
+            add(strum);
         }
     }
 
@@ -220,7 +221,7 @@ class PlayState extends CitroState {
         var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
         newNote.bottom = false;
         notePool.push(newNote);
-        CitroG.state.members.push(newNote);
+        add(newNote);
         return newNote;
     }
 
@@ -286,10 +287,10 @@ class PlayState extends CitroState {
                     readySprite.loadGraphic('romfs:/assets/images/ready.t3x');
                     readySprite.scale.set(0.3, 0.3);
                     readySprite.screenCenter();
-                    CitroG.state.members.push(readySprite);
+                    add(readySprite);
                     CitroTween.tweenObject(readySprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            CitroG.state.members.remove(readySprite);
+                            remove(readySprite);
                             readySprite.destroy();
                         }
                     });
@@ -299,10 +300,10 @@ class PlayState extends CitroState {
                     setSprite.loadGraphic('romfs:/assets/images/set.t3x');
                     setSprite.scale.set(0.3, 0.3);
                     setSprite.screenCenter();
-                    CitroG.state.members.push(setSprite);
+                    add(setSprite);
                     CitroTween.tweenObject(setSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            CitroG.state.members.remove(setSprite);
+                            remove(setSprite);
                             setSprite.destroy();
                         }
                     });
@@ -312,10 +313,10 @@ class PlayState extends CitroState {
                     goSprite.loadGraphic('romfs:/assets/images/go.t3x');
                     goSprite.scale.set(0.3, 0.3);
                     goSprite.screenCenter();
-                    CitroG.state.members.push(goSprite);
+                    add(goSprite);
                     CitroTween.tweenObject(goSprite, { alpha: 0.0 }, crochet / 1000, {
                         onComplete: function() {
-                            CitroG.state.members.remove(goSprite);
+                            remove(goSprite);
                             goSprite.destroy();
                         }
                     });
@@ -368,21 +369,30 @@ class PlayState extends CitroState {
         var percent = health / 2.0;
         if (percent < 0) percent = 0;
         if (percent > 1) percent = 1;
+        
         var barWidth:Float = 300.0;
         var barX:Float = (CitroG.WIDTH - barWidth) / 2;
         var barY:Float = 40.0;
+        
         healthBarDad.scale.x = 1.0 - percent;
         healthBarBf.x = barX + (barWidth * (1.0 - percent));
         healthBarBf.scale.x = percent;
-        var iconX = barX + (barWidth * percent) - 20;
-        iconP1.x = iconX; iconP1.y = barY - 25; iconP1.updateHealth(health);
-        iconP2.x = iconX; iconP2.y = barY - 25; iconP2.updateHealth(health);
+        
+        var iconX = barX + (barWidth * percent) - 20; 
+        iconP1.x = iconX; 
+        iconP1.y = barY - 15; 
+        iconP1.updateHealth(health);
+        
+        iconP2.x = iconX; 
+        iconP2.y = barY - 15; 
+        iconP2.updateHealth(health);
         
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
         cam.x = camCurrentX;
         cam.y = camCurrentY;
+        
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
             var ev = eventNotes.shift();
             triggerEvent(Std.string(ev[2]), ev.length > 3 ? Std.string(ev[3]) : "", ev.length > 4 ? Std.string(ev[4]) : "");
@@ -483,7 +493,7 @@ class PlayState extends CitroState {
         var j = noteSplashes.length - 1;
         while (j >= 0) {
             if (noteSplashes[j].isDestroyed) {
-                CitroG.state.members.remove(noteSplashes[j]);
+                remove(noteSplashes[j]);
                 noteSplashes.remove(noteSplashes[j]);
             }
             j--;
