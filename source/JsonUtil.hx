@@ -1,15 +1,13 @@
 package;
 
+import CJson;
+import CJson.CJsonNode;
 #if sys
 import sys.io.File;
 import sys.FileSystem;
 #end
 using StringTools;
 
-@:headerInclude("cJSON.h")
-@:headerInclude("cJSON.c")
-@:headerInclude("cJSON_Utils.h")
-@:headerInclude("cJSON_Utils.c")
 class JsonUtil {
     static inline var CJSON_FALSE:Int  = 1;
     static inline var CJSON_TRUE:Int   = 2;
