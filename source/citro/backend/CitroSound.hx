@@ -39,14 +39,13 @@ class CitroSound {
         }
 
         this.cwavPtr = cast untyped __cpp__("calloc(1, sizeof(CWAV))");
-        untyped __cpp__("cwavFileLoad({0}, {1}, 4)", this.cwavPtr, path);
+        var res:Int = untyped __cpp__("cwavFileLoad({0}, {1}, 4)", this.cwavPtr, path);
 
-        var status:Int = untyped __cpp__("((CWAV*){0})->loadStatus", this.cwavPtr);
-        if (status == 1) {
+        if (res == 0) { 
             CitroG.caches.set(path, this.cwavPtr);
             trace('Successfully cached and loaded sound: $path');
         } else {
-            trace('ERROR: Failed to load CWAV file "$path". Status code: $status');
+            trace('ERROR: Failed to load CWAV file "$path". Result code: $res');
             untyped __cpp__("free({0})", this.cwavPtr);
             this.cwavPtr = null;
         }
