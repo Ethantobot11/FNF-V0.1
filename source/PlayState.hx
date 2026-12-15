@@ -418,8 +418,17 @@ class PlayState extends CitroState {
                     health += 0.023;
                     if (boyfriend != null && boyfriend.animMap != null) {
                         var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
+                            case 0: "singLEFT"; 
+                            case 1: "singDOWN"; 
+                            case 2: "singUP"; 
+                            case 3: "singRIGHT"; 
+                            default: "idle";
                         }
+
+                        if (!boyfriend.animMap.exists(animToPlay) && animToPlay == "idle") {
+                            animToPlay = (Std.random(2) == 0) ? "danceLeft" : "danceRight";
+                        }
+                        
                         boyfriend.playAnim(animToPlay, true);
                         boyfriend.heyTimer = 0.6;
                     }
@@ -431,16 +440,25 @@ class PlayState extends CitroState {
                         var strum = strumLineNotes[note.noteData];
                         if (strum != null) strum.updateStrum(false, true, elapsed);
                     }
-                    if (dad != null && dad.animMap != null) {
+                    
+                    if (dad != null) {
                         var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle" ? "DanceRight" : "DanceLeft";
+                            case 0: "singLEFT"; 
+                            case 1: "singDOWN"; 
+                            case 2: "singUP"; 
+                            case 3: "singRIGHT"; 
+                            default: "idle";
                         }
+
+                        if (!dad.animMap.exists(animToPlay) && animToPlay == "idle") {
+                            animToPlay = (Std.random(2) == 0) ? "danceLeft" : "danceRight";
+                        }
+                        
                         dad.playAnim(animToPlay, true);
                         dad.heyTimer = 0.6;
                     }
                     note.visible = false;
                 }
-
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
                     note.visible = false;
