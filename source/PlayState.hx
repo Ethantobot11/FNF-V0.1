@@ -404,9 +404,10 @@ class PlayState extends CitroState {
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
-                if (!note.visible) {
+                if (note == null || !note.visible) {
                     notes[i] = notes[notes.length - 1];
                     notes.pop();
+                    i--;
                     continue;
                 }
 
