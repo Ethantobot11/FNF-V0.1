@@ -43,13 +43,13 @@ extern class CJson {
     public static function print(item:cpp.Pointer<CJsonNode>):cpp.ConstCharStar;
 
     @:native("cJSON_PrintUnformatted")
-    public static function printUnformatted(item:cpp.Pointer<CJsonNode>):cpp.CharStar;
+    public static function printUnformatted(item:cpp.Pointer<CJsonNode>):cpp.Pointer<cpp.Char>;
 
     @:native("cJSON_PrintBuffered")
-    public static function printBuffered(item:cpp.Pointer<CJsonNode>, prebuffer:Int, fmt:Bool):cpp.CharStar;
+    public static function printBuffered(item:cpp.Pointer<CJsonNode>, prebuffer:Int, fmt:Bool):cpp.Pointer<cpp.Char>;
 
     @:native("cJSON_PrintPreallocated")
-    public static function printPreallocated(item:cpp.Pointer<CJsonNode>, buffer:cpp.CharStar, length:Int, format:Bool):Bool;
+    public static function printPreallocated(item:cpp.Pointer<CJsonNode>, buffer:cpp.Pointer<cpp.Char>, length:Int, format:Bool):Bool;
 
     @:native("cJSON_Delete")
     public static function deleteNode(item:cpp.Pointer<CJsonNode>):Void;
@@ -79,7 +79,7 @@ extern class CJson {
     public static function getErrorPtr():cpp.ConstCharStar;
 
     @:native("cJSON_GetStringValue")
-    public static function getStringValue(item:cpp.Pointer<CJsonNode>):cpp.CharStar;
+    public static function getStringValue(item:cpp.Pointer<CJsonNode>):cpp.Pointer<cpp.Char>;
 
     @:native("cJSON_GetNumberValue")
     public static function getNumberValue(item:cpp.Pointer<CJsonNode>):Float;
@@ -220,7 +220,7 @@ extern class CJson {
     public static function compare(a:cpp.Pointer<CJsonNode>, b:cpp.Pointer<CJsonNode>, case_sensitive:Bool):Bool;
 
     @:native("cJSON_Minify")
-    public static function minify(json:cpp.CharStar):Void;
+    public static function minify(json:cpp.Pointer<cpp.Char>):Void;
 
     @:native("cJSON_AddNullToObject")
     public static function addNullToObject(object:cpp.Pointer<CJsonNode>, name:String):cpp.Pointer<CJsonNode>;
@@ -253,7 +253,7 @@ extern class CJson {
     public static function setNumberHelper(object:cpp.Pointer<CJsonNode>, number:Float):Float;
 
     @:native("cJSON_SetValuestring")
-    public static function setValuestring(object:cpp.Pointer<CJsonNode>, valuestring:String):cpp.CharStar;
+    public static function setValuestring(object:cpp.Pointer<CJsonNode>, valuestring:String):cpp.Pointer<cpp.Char>;
 
     @:native("cJSONUtils_GetPointer")
     public static function utilsGetPointer(object:cpp.Pointer<CJsonNode>, pointer:cpp.ConstCharStar):cpp.Pointer<CJsonNode>;
