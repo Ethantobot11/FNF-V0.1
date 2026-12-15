@@ -534,12 +534,11 @@ class PlayState extends CitroState {
         if (strum == null) return;
         var splash = splashPool[splashCursor];
         splashCursor = (splashCursor + 1) % splashPool.length;
-        
         splash.x = strum.x;
         splash.y = strum.y;
         splash.noteData = note.noteData;
         splash.visible = true;
-        splash.isDestroyed = false;
+        splash.isAvailable = false;
         splash.play('note splash ' + getColorName(note.noteData) + ' -' + (note.noteData % 2 == 0 ? 0 : 4));
     }
 }
