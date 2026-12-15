@@ -61,7 +61,7 @@ class CitroCache {
             case "bcfnt":
                 untyped __cpp__('C2D_FontFree((C2D_Font){0});', ptr);
             case "cwav":
-                untyped __cpp__('cwavFileFree((CWAV*){0}); free({0});', ptr);
+                untyped __cpp__('cwavFileFree((CWAV*){0});', ptr);
             default:
                 untyped __cpp__('SUPER_FREE((void**)&{0})', ptr);
         }
