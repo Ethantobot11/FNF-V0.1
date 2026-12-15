@@ -4,7 +4,7 @@ import citro.CitroG;
 
 class NoteSplash extends CitroAnimate {
     public var noteData:Int;
-    public var isDestroyed:Bool = false;
+    public var isAvailable:Bool = true;
 
     public function new(x:Float, y:Float, noteData:Int) {
         var skin:String = 'noteSplashes';
@@ -15,7 +15,7 @@ class NoteSplash extends CitroAnimate {
         this.bottom = false;
         this.noteData = noteData;
         this.visible = false;
-        this.isDestroyed = false;
+        this.isAvailable = true;
         
         var animNum:Int = (noteData % 2 == 0) ? 0 : 4;
         var colorName:String = switch(noteData) {
@@ -30,7 +30,7 @@ class NoteSplash extends CitroAnimate {
         super.update();
         if (this.finished) {
             this.visible = false;
-            this.isDestroyed = true;
+            this.isAvailable = true;
         }
         return true;
     }
