@@ -101,7 +101,7 @@ class JsonUtil {
         }
 
         var result = convertNode(root);
-        CJson.delete(root);
+        CJson.deleteNode(root);
         return result != null ? result : {};
         #else
         return {};
