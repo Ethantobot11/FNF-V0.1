@@ -3,11 +3,14 @@ package;
 @:include("cJSON.h")
 @:native("cJSON")
 extern class CJsonNode {
+    public var next:cpp.Pointer<CJsonNode>;
+    public var prev:cpp.Pointer<CJsonNode>;
+    public var child:cpp.Pointer<CJsonNode>;
+    public var type:Int;
     public var valuestring:cpp.ConstCharStar;
     public var valueint:Int;
     public var valuedouble:Float;
-    public var child:cpp.Pointer<CJsonNode>;
-    public var next:cpp.Pointer<CJsonNode>;
+    public var string:cpp.ConstCharStar;
 }
 
 @:include("cJSON.h")
