@@ -17,7 +17,8 @@ class PlayState extends CitroState {
     public static var SONG:Song = null;
     public var splashPool:Array<NoteSplash> = [];
     public var splashCursor:Int = 0;
-    public var unspawnIndex:Int = 0; 
+    public var unspawnIndex:Int = 0;
+    public var debugFrameCount:Int = 0;  
     
     public var boyfriend:Character;
     public var dad:Character;
@@ -327,9 +328,11 @@ class PlayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
 
-        if (CitroG.frameCount % 60 == 0) {
+        debugFrameCount++;
+        if (debugFrameCount % 60 == 0) {
             trace("Active notes: " + notes.length + " | Pool size: " + notePool.length + " | Splashes: " + noteSplashes.length);
         }
+        
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
 
         if (startedCountdown && songPosition >= 0 && !musicStarted) {
