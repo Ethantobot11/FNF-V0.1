@@ -229,12 +229,14 @@ def main():
                 ext = ".ogg"
             except Exception as e:
                 print(f"Error ffmpeg: {e}")
-            
+
         if ext in [".wav", ".ogg"] and os.path.normpath(file_path) not in excluded_files:
             out_path = os.path.join(root, name + ".cwav")
             try:
-                cmd = [cwavtool_path, "-i", file_path, "-o", out_path]
-                if os.path.normpath(file_path) in looped_files: cmd.extend(["-ls", "0", "-le", "end"])
+                cmd = [cwavtool_path, "-i", file_path, "-o", out_path, "-a"]
+                if os.path.normpath(file_path) in looped_files: 
+                    cmd.extend(["-ls", "0", "-le", "end"])
+                
                 subprocess.run(cmd, check=True)
                 if os.path.exists(file_path):
                     os.remove(file_path)
