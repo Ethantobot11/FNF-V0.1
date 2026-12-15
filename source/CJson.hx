@@ -40,7 +40,7 @@ extern class CJson {
     public static function parseWithLengthOpts(value:String, buffer_length:Int, return_parse_end:cpp.Pointer<cpp.ConstCharStar>, require_null_terminated:Bool):cpp.Pointer<CJsonNode>;
 
     @:native("cJSON_Print")
-    public static function print(item:cpp.Pointer<CJsonNode>):cpp.CharStar;
+    public static function print(item:cpp.Pointer<CJsonNode>):cpp.ConstCharStar;
 
     @:native("cJSON_PrintUnformatted")
     public static function printUnformatted(item:cpp.Pointer<CJsonNode>):cpp.CharStar;
@@ -52,7 +52,7 @@ extern class CJson {
     public static function printPreallocated(item:cpp.Pointer<CJsonNode>, buffer:cpp.CharStar, length:Int, format:Bool):Bool;
 
     @:native("cJSON_Delete")
-    public static function delete(item:cpp.Pointer<CJsonNode>):Void;
+    public static function deleteNode(item:cpp.Pointer<CJsonNode>):Void;
 
     @:native("cJSON_malloc")
     public static function malloc(size:Int):cpp.Pointer<cpp.Void>;
