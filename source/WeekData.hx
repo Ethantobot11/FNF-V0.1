@@ -82,33 +82,30 @@ class WeekData {
 
 		var weekNames:Array<String> = [];
 		var weekListPath = weeksDir + "weekList.txt";
+		
 		if (FileSystem.exists(weekListPath)) {
-		    var content = File.getContent(weekListPath);
-		    var lines = content.split("\n");
-		    for (line in lines) {
-		        var cleanLine = line.trim();
-		        if (cleanLine.endsWith("\r")) {
-		            cleanLine = cleanLine.substr(0, cleanLine.length - 1);
-		        }
-				
-		        var isValid = true;
-		        for (i in 0...cleanLine.length) {
-		            var c = cleanLine.charCodeAt(i);
-		            if (!((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 45 || c == 95)) {
-		                isValid = false;
-		                break;
-		            }
-		        }
-		        
-		        if (isValid && cleanLine.length > 0) {
-		            weekNames.push(cleanLine);
-		        }
-		    }
+			var content = File.getContent(weekListPath);
+			var lines = content.split("\n");
+			for (line in lines) {
+				var cleanLine = ~/[^a-zA-Z0-9_\-]/g.replace(line.trim(), "");
+				if (cleanLine.length > 0) {
+					if (FileSystem.exists(weeksDir + cleanLine + ".json")) {
+						weekNames.push(cleanLine);
+					} else {
+						trace("WARNING: weekList.txt mentions '" + cleanLine + "' but " + cleanLine + ".json does not exist! Skipping to prevent crashes.");
+					}
+				}
+			}
 		} else {
 			var files = FileSystem.readDirectory(weeksDir);
 			for (file in files) {
 				if (file.endsWith(".json")) {
-					weekNames.push(file.substr(0, file.length - 5));
+					var weekName = file.substr(0, file.length - 5);
+					if (!~/^[a-zA-Z0-9_\-]+$/.match(weekName)) {
+						trace("WARNING: Skipping invalid week file: " + file);
+						continue;
+					}
+					weekNames.push(weekName);
 				}
 			}
 		}
