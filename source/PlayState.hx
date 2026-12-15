@@ -284,7 +284,7 @@ class PlayState extends CitroState {
                     CitroG.sound.play('romfs:/assets/sounds/intro2.cwav');
                     var readySprite = new CitroSprite(0, 0);
                     readySprite.loadGraphic('romfs:/assets/images/ready.t3x');
-                    readySprite.scale.set(0.5, 0.5);
+                    readySprite.scale.set(0.3, 0.3);
                     readySprite.screenCenter();
                     CitroG.state.members.push(readySprite);
                     CitroTween.tweenObject(readySprite, { alpha: 0.0 }, crochet / 1000, {
@@ -297,7 +297,7 @@ class PlayState extends CitroState {
                     CitroG.sound.play('romfs:/assets/sounds/intro1.cwav');
                     var setSprite = new CitroSprite(0, 0);
                     setSprite.loadGraphic('romfs:/assets/images/set.t3x');
-                    setSprite.scale.set(0.5, 0.5);
+                    setSprite.scale.set(0.3, 0.3);
                     setSprite.screenCenter();
                     CitroG.state.members.push(setSprite);
                     CitroTween.tweenObject(setSprite, { alpha: 0.0 }, crochet / 1000, {
@@ -310,7 +310,7 @@ class PlayState extends CitroState {
                     CitroG.sound.play('romfs:/assets/sounds/introGo.cwav');
                     var goSprite = new CitroSprite(0, 0);
                     goSprite.loadGraphic('romfs:/assets/images/go.t3x');
-                    goSprite.scale.set(0.5, 0.5);
+                    goSprite.scale.set(0.3, 0.3);
                     goSprite.screenCenter();
                     CitroG.state.members.push(goSprite);
                     CitroTween.tweenObject(goSprite, { alpha: 0.0 }, crochet / 1000, {
@@ -411,12 +411,12 @@ class PlayState extends CitroState {
                 }
 
                 note.update();
-                                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
+                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) hitThisFrame[note.noteData] = true;
                     spawnNoteSplash(note);
                     health += 0.023;
-                    if (boyfriend != null) {
+                    if (boyfriend != null && boyfriend.animMap != null) {
                         var animToPlay = switch(note.noteData) {
                             case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
                         }
@@ -425,15 +425,15 @@ class PlayState extends CitroState {
                     }
                     note.visible = false;
                 }
-                else if (!note.mustPress && note.canBeHit(songPosition)) {
+                if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) {
                         var strum = strumLineNotes[note.noteData];
                         if (strum != null) strum.updateStrum(false, true, elapsed);
                     }
-                    if (dad != null) {
+                    if (dad != null && dad.animMap != null) {
                         var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle";
+                            case 0: "singLEFT"; case 1: "singDOWN"; case 2: "singUP"; case 3: "singRIGHT"; default: "idle" ? "DanceRight" : "DanceLeft";
                         }
                         dad.playAnim(animToPlay, true);
                         dad.heyTimer = 0.6;
