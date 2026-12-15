@@ -98,7 +98,7 @@ class PlayState extends CitroState {
             stageBg.scale.set(0.5, 0.5);
             cam.add(stageBg);
             
-            stageFront = new CitroSprite(0, -140);
+            stageFront = new CitroSprite(0, 30);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
             stageFront.scale.set(0.55, 0.55);
             cam.add(stageFront);
