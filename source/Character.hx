@@ -79,8 +79,8 @@ class Character extends CitroAnimate {
         gf.set("singUP", {name: "GF Up Note", loop: false});
         gf.set("singRIGHT", {name: "GF Right Note", loop: false});
         gf.set("sad", {name: "gf sad", loop: false});
-        gf.set("danceLeft", {name: "GF Dancing Beat", loop: false});
-        gf.set("danceRight", {name: "GF Dancing Beat", loop: false});
+        gf.set("danceLeft", {name: "GF Dancing Beat", loop: true});
+        gf.set("danceRight", {name: "GF Dancing Beat", loop: true});
         gf.set("hairBlow", {name: "GF Dancing Beat Hair blowing", loop: true});
         gf.set("hairFall", {name: "GF Dancing Beat Hair Landing", loop: false});
         gf.set("scared", {name: "GF FEAR", loop: true});
