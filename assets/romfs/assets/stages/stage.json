@@ -8,8 +8,8 @@
 	"opponent": [100, 50],
 	"hide_girlfriend": false,
 
-	"camera_boyfriend": [-60, -30],
-	"camera_opponent": [0, 0],
+	"camera_boyfriend": [-120, --700],
+	"camera_opponent": [20, 20],
 	"camera_girlfriend": [0, 0],
 	"camera_speed": 1
 }
