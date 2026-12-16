@@ -225,6 +225,7 @@ class Character extends CitroAnimate {
                 if (this.curAnim == "hey" || this.curAnim == "cheer") this.playAnim('idle');
             }
         }
+        return true;
     }
 
 }
