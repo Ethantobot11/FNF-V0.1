@@ -33,23 +33,35 @@ class CitroGame {
 	public static var _shouldQuit:Bool = false;
 
 	static function renderObjectsForScreen(state:CitroState, bottom:Bool) {
-		for (member in state.members) {
-			if (member == null) continue;
-			if (member.isDestroyed) {
-				state.members.remove(member);
-				continue;
-			}
-			if (member.bottom != bottom) continue;
-			member.update(); 
-		}
-	}
+        var i = state.members.length - 1;
+        while (i >= 0) {
+            var member = state.members[i];
+            if (member == null) {
+                state.members[i] = state.members[state.members.length - 1];
+                state.members.pop();
+                i--;
+                continue;
+            }
+            if (member.isDestroyed) {
+                member.destroy();
+                state.members[i] = state.members[state.members.length - 1];
+                state.members.pop();
+                i--;
+                continue;
+            }
+            if (member.bottom == bottom) {
+                member.update();
+            }
+            i--;
+        }
+    }
 
-	static function renderState(state:CitroState) {
-		untyped __cpp__("C2D_SceneBegin(topScreen)");
-		renderObjectsForScreen(state, false);
-		untyped __cpp__("C2D_SceneBegin(bottomScreen)");
-		renderObjectsForScreen(state, true);
-	}
+    static function renderState(state:CitroState) {
+        untyped __cpp__("C2D_SceneBegin(topScreen)");
+        renderObjectsForScreen(state, false);
+        untyped __cpp__("C2D_SceneBegin(bottomScreen)");
+        renderObjectsForScreen(state, true);
+    }
 
 	public static function start(state:CitroState) {
 		if (state == null) return;
