@@ -9,7 +9,7 @@ import haxe3ds.services.HID.HIDKey;
 import Controls;
 
 class ControlsSubState extends MusicBeatState {
-    var controls:Controls;
+    //var controls:Controls;
     var bg:CitroSprite;
     var menuItems:Array<CitroText> = [];
     var curSelected:Int = 0;

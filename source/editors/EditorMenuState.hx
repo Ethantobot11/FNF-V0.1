@@ -10,7 +10,7 @@ class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
     var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor'];
     var menuItems:Array<CitroText> = [];
-    var controls:Controls;
+    //var controls:Controls;
 
     override public function create():Void {
         setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);

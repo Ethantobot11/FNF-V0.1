@@ -20,7 +20,7 @@ class LoadingState extends CitroState {
     var funkay:CitroSprite;
     var loadBar:CitroSprite;
     var statusText:CitroText;
-    var controls:Controls;
+    //var controls:Controls;
 
     var tasks:Array<String->Void> = [];
     var taskIndex:Int = 0;

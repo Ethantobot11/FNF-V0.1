@@ -23,7 +23,7 @@ class CreditsState extends MusicBeatState {
     var descText:CitroText;
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
-    var controls:Controls;
+    //var controls:Controls;
     var fontPath:String = "romfs:/assets/fonts/vcr.bcfnt";
 
     override public function create():Void {

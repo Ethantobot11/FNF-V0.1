@@ -12,7 +12,7 @@ class OptionsState extends MusicBeatState {
     var options:Array<String> = ['Graphics', 'Gameplay', 'Controls', 'Credits'];
     var menuItems:Array<CitroText> = [];
     var curSelected:Int = 0;
-    var controls:Controls;
+    //var controls:Controls;
     var bg:CitroSprite;
 
     override public function create():Void {
