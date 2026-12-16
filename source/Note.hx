@@ -70,10 +70,12 @@ class Note extends CitroAnimate {
     }
 
     override public function update():Bool {
+        if (!visible) return false;
         var r = super.update();
         if (this.width > 0 && nominalW > 0) {
             this.x = laneX + (nominalW - this.width) * 0.5;
         }
+
         var currentSongPos:Float = 0;
         var currentSpeed:Float = 1.0;
         if (PlayState.instance != null) {
@@ -83,7 +85,6 @@ class Note extends CitroAnimate {
             currentSongPos = EditorPlayState.instance.songPosition;
             currentSpeed = EditorPlayState.instance.songSpeed;
         }
-        
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
         return r;
