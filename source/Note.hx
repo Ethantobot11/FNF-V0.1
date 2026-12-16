@@ -19,6 +19,7 @@ class Note extends CitroAnimate {
     public var laneX:Float = 0;
     public var nominalW:Float = 0;
     public var nominalH:Float = 0;
+    public var curOffX:Float = 0;
     public var spawnedToState:Bool = false;
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
@@ -31,8 +32,6 @@ class Note extends CitroAnimate {
         this.bottom = false;
         reset(strumTime, noteData, mustPress, player, isSustain);
     }
-
-        public var curOffX:Float = 0;
 
     public function reset(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Void {
         this.strumTime = strumTime;
