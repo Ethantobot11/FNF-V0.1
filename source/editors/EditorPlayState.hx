@@ -48,7 +48,7 @@ class EditorPlayState extends MusicBeatState {
     public var crochet:Float;
     public var songLength:Float = 0;
     
-    public var controls:Controls;
+    //public var controls:Controls;
     public var hitsText:CitroText;
     public var missesText:CitroText;
     public var sectionText:CitroText;

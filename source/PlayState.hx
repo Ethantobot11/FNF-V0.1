@@ -56,7 +56,7 @@ class PlayState extends MusicBeatState {
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
-    public var controls:Controls;
+    //public var controls:Controls;
     public var inCutscene:Bool = false;
 
     public var sectionBoundaries:Array<Float> = [];

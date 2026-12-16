@@ -17,7 +17,7 @@ class MusicBeatState extends CitroState {
     private var curBeat:Int = 0;
     private var curDecStep:Float = 0;
     private var curDecBeat:Float = 0;
-    private var controls:Controls;
+    public var controls:Controls;
     private var musicPath:String = '';
     private var musicVolume:Float = 1.0;
     private var musicLoop:Bool = true;
@@ -31,6 +31,7 @@ class MusicBeatState extends CitroState {
     
     override public function create():Void {
         super.create();
+        
         if (shouldPlayMusic && musicPath != '') {
             CitroG.sound.playMusic(musicPath, musicVolume, musicLoop);
         }
@@ -72,11 +73,8 @@ class MusicBeatState extends CitroState {
         if (curStep % 4 == 0) beatHit();
     }
     
-    public function beatHit():Void {
-    }
-    
-    public function sectionHit():Void {
-    }
+    public function beatHit():Void {}
+    public function sectionHit():Void {}
     
     public function setMusic(path:String, volume:Float = 1.0, loop:Bool = true):Void {
         musicPath = path;
@@ -95,7 +93,8 @@ class MusicBeatState extends CitroState {
         var curState = CitroG.state;
         if (curState != null && Std.isOfType(curState, MusicBeatState)) {
             var mbs:MusicBeatState = cast curState;
-            mbs.openSubState(new CustomFadeTransition(fadeDuration, false, nextState));
+            // FIX: openSubstate (lowercase 's')
+            mbs.openSubstate(new CustomFadeTransition(fadeDuration, false, nextState));
         } else {
             CitroG.switchState(nextState);
         }
