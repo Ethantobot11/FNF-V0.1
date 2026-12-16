@@ -475,13 +475,13 @@ class PlayState extends CitroState {
                         dad.heyTimer = 0.6;
                     }
                     note.visible = false;
-                    CitroG.state.CitroG.state.remove(note);
+                    CitroG.state.remove(note);
                 }
 
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
                     note.visible = false;
-                    CitroG.state.CitroG.state.remove(note);
+                    CitroG.state.remove(note);
                 }
                 i--;
             }
