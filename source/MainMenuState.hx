@@ -26,7 +26,7 @@ class MainMenuState extends CitroState {
         
         camGame = new CitroCamera(false);
         camGame.lerp = 0.15;
-        CitroG.state.members.push(camGame);
+        add(camGame);
 
         camFollow = new CitroSprite(0, 0);
         camFollow.makeGraphic(10, 10, 0x00000000);
