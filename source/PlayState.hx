@@ -67,7 +67,9 @@ class PlayState extends CitroState {
     public var voicesSound:CitroSound;
     public var musicStarted:Bool = false;
 
-        override public function create():Void {
+    var hitThisFrame:Array<Bool> = [false, false, false, false];
+
+    override public function create():Void {
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
@@ -215,17 +217,18 @@ class PlayState extends CitroState {
         for (n in notePool) {
             if (!n.visible) {
                 n.reset(strumTime, noteData, mustPress, player, isSustain);
+                add(n);
                 return n;
             }
         }
         var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
         newNote.bottom = false;
         notePool.push(newNote);
-        add(newNote);
+        CitroG.state.members.push(newNote);
         return newNote;
     }
 
-        function generateSong():Void {
+    function generateSong():Void {
         notes = [];
         unspawnNotes = [];
         var stepCrochet:Float = crochet / 4;
@@ -410,7 +413,11 @@ class PlayState extends CitroState {
         }
 
         if (generatedMusic) {
-            var hitThisFrame:Array<Bool> = [false, false, false, false];
+            hitThisFrame[0] = false;
+            hitThisFrame[1] = false;
+            hitThisFrame[2] = false;
+            hitThisFrame[3] = false;
+            
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
@@ -424,7 +431,7 @@ class PlayState extends CitroState {
                 note.update();
                 if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
-                    if (note.noteData >= 0 && note.noteData < 4) hitThisFrame[note.noteData] = true;
+                    hitThisFrame[note.noteData] = true;
                     spawnNoteSplash(note);
                     health += 0.023;
                     if (boyfriend != null && boyfriend.animMap != null) {
@@ -444,8 +451,9 @@ class PlayState extends CitroState {
                         boyfriend.heyTimer = 0.6;
                     }
                     note.visible = false;
+                    remove(note);
                 }
-                if (!note.mustPress && note.canBeHit(songPosition)) {
+                else if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) {
                         var strum = strumLineNotes[note.noteData];
@@ -469,10 +477,13 @@ class PlayState extends CitroState {
                         dad.heyTimer = 0.6;
                     }
                     note.visible = false;
+                    remove(note);
                 }
+
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
                     note.visible = false;
+                    remove(note);
                 }
                 i--;
             }
