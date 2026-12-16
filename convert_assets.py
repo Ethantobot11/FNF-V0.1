@@ -145,7 +145,7 @@ def main():
         
         print(f"\nProcessing image: {name} (in {root})")
         scale_x, scale_y = 1.0, 1.0
-        MAX_TEX_SIZE = 512
+        MAX_TEX_SIZE = 1024
         
         if HAS_PILLOW and os.path.exists(png_path):
             try:
