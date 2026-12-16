@@ -107,12 +107,12 @@ class PlayState extends CitroState {
             cam.add(stageFront);
         }
         
-        //gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
-        //dad = new Character(stageData.opponent[0], stageData.opponent[1], SONG.player2);
+        gf = new Character(stageData.girlfriend[0], stageData.girlfriend[1], SONG.gfVersion);
+        dad = new Character(stageData.opponent[0], stageData.opponent[1], SONG.player2);
         boyfriend = new Character(stageData.boyfriend[0], stageData.boyfriend[1], SONG.player1);
         
-        //cam.add(gf);
-        //cam.add(dad);
+        cam.add(gf);
+        cam.add(dad);
         cam.add(boyfriend);
 
         var barWidth:Float = 320.0;
