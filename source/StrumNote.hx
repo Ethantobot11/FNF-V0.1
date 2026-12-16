@@ -9,6 +9,8 @@ class StrumNote extends CitroAnimate {
     public var staticY:Float;
     public var nominalW:Float = 0;
     public var nominalH:Float = 0;
+    public var curOffX:Float = 0;
+    public var curOffY:Float = 0;
     public var animState:String = 'static';
     public var confirmTimer:Float = 0;
     public function new(x:Float, y:Float, noteData:Int, player:Int) {
@@ -38,6 +40,16 @@ class StrumNote extends CitroAnimate {
         }
         this.play(target);
         animState = anim;
+        var key = target + '-0';
+        if (frames != null && frames.exists(key)) {
+            var f = frames.get(key);
+            curOffX = f.offsetX;
+            curOffY = f.offsetY;
+        } else {
+            curOffX = 0;
+            curOffY = 0;
+        }
+
         reCenter();
     }
 
@@ -59,8 +71,8 @@ class StrumNote extends CitroAnimate {
 
     inline function reCenter():Void {
         if (nominalW <= 0) return;
-        this.x = staticX + (nominalW - this.width) * 0.5;
-        this.y = staticY + (nominalH - this.height) * 0.5;
+        this.x = staticX + (nominalW - this.width) * 0.5 - curOffX;
+        this.y = staticY + (nominalH - this.height) * 0.5 - curOffY;
     }
 
     override public function update():Bool {
