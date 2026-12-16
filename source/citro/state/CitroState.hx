@@ -9,51 +9,40 @@ class CitroState {
     public var members:Array<CitroObject> = [];
 
     public function new() {};
-
     public function create() {};
-
     public function update(delta:Int) {}
 
     public function destroy() {
         for (member in members) {
-            member.destroy();
+            if (member != null) member.destroy();
         }
-        members.splice(0, members.length);
-    }
-
-    function check(member:CitroObject):Bool {
-        if (member == null) return true;
-        if (members.indexOf(member) > -1) return true;
-        return false;
+        members = [];
     }
 
     public function add(member:CitroObject) {
-        if (check(member)) return;
-        final index:Int = members.indexOf(null);
-        if (index != -1) {
-            members[index] = member;
-            return;
-        }
+        if (member == null) return;
+        if (members.indexOf(member) > -1) return;
         members.push(member);
     }
 
     public function insert(index:Int, member:CitroObject) {
-        if (check(member)) return;
-        if (index < members.length && members[index] == null) {
-            members[index] = member;
-            return;
-        }
+        if (member == null) return;
+        if (members.indexOf(member) > -1) return;
         members.insert(index, member);
     }
 
     public function remove(member:CitroObject, once:Bool = true) {
-        while (members.remove(member) && once) {}
+        var idx = members.indexOf(member);
+        if (idx == -1) return;
+        var last = members.length - 1;
+        if (idx != last) {
+            members[idx] = members[last];
+        }
+        members.pop();
     }
 
     public function openSubstate(substate:CitroSubState) {
-        if (CitroG.substate != null) {
-            return;
-        }
+        if (CitroG.substate != null) return;
         CitroG.substate = substate;
         substate.create();
     }
