@@ -33,63 +33,44 @@ class CitroGame {
 	public static var _shouldQuit:Bool = false;
 
 	static function renderObjectsForScreen(state:CitroState, bottom:Bool) {
-        var i = state.members.length - 1;
-        while (i >= 0) {
-            var member = state.members[i];
-            if (member == null) {
-                state.members[i] = state.members[state.members.length - 1];
-                state.members.pop();
-                i--;
-                continue;
-            }
-            if (member.isDestroyed) {
-                member.destroy();
-                state.members[i] = state.members[state.members.length - 1];
-                state.members.pop();
-                i--;
-                continue;
-            }
-            if (member.bottom == bottom) {
-                member.update();
-            }
-            i--;
-        }
-    }
+		for (member in state.members) {
+			if (member == null) continue;
+			if (member.isDestroyed) {
+				state.members.remove(member);
+				continue;
+			}
+			if (member.bottom != bottom) continue;
+			member.update(); 
+		}
+	}
 
-    static function renderState(state:CitroState) {
-        untyped __cpp__("C2D_SceneBegin(topScreen)");
-        renderObjectsForScreen(state, false);
-        untyped __cpp__("C2D_SceneBegin(bottomScreen)");
-        renderObjectsForScreen(state, true);
-    }
+	static function renderState(state:CitroState) {
+		untyped __cpp__("C2D_SceneBegin(topScreen)");
+		renderObjectsForScreen(state, false);
+		untyped __cpp__("C2D_SceneBegin(bottomScreen)");
+		renderObjectsForScreen(state, true);
+	}
 
 	public static function start(state:CitroState) {
-		if (state == null) return;
+		if (state == null) {
+			return;
+		}
 
 		GFX.init();
 		RomFS.init();
 
 		untyped __cpp__('
-			C2D_Init(20000);
+			C2D_Init(20000); 
 			C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
 			C2D_Prepare();
-			topScreen = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
+
+			topScreen = C2D_CreateScreenTarget(GFX_TOP,	GFX_LEFT);
 			bottomScreen = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 		');
 
 		(CitroG.state = state).create();
-
-		var lastFrame:Int = OS.time.toInt();
-
 		while (APT.mainLoop() && !_shouldQuit) {
-			final now:Int = OS.time.toInt();
-			final target = CitroG.targetFps > 0 ? CitroG.targetFps : 60;
-			final interval = Std.int(1000 / target);
-			var frameDelta = now - lastFrame;
-			if (frameDelta < 1) frameDelta = 1;
-			if (frameDelta > 100) frameDelta = 100;
-			CitroG.deltaTime = frameDelta;
-			lastFrame = now;
+			final startTime = OS.time.toInt();
 
 			untyped __cpp__('
 				C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
@@ -103,31 +84,13 @@ class CitroGame {
 			CitroG.state.update(CitroG.deltaTime);
 
 			final sub = CitroG.substate;
-			if (sub != null) sub.update(CitroG.deltaTime);
-
-			renderState(CitroG.state);
-			if (sub != null) renderState(sub);
-
-			if (CitroG.globalOverlay != null && !CitroG.globalOverlay.isDestroyed) {
-				if (CitroG.globalOverlay.bottom) {
-					untyped __cpp__("C2D_SceneBegin(bottomScreen)");
-				} else {
-					untyped __cpp__("C2D_SceneBegin(topScreen)");
-				}
-				CitroG.globalOverlay.update();
+			if (sub != null) {
+				sub.update(CitroG.deltaTime);
 			}
 
-			if (CitroG.globalOverlay2 != null && !CitroG.globalOverlay2.isDestroyed)
-			{
-				if (CitroG.globalOverlay2.bottom)
-				{
-					untyped __cpp__("C2D_SceneBegin(bottomScreen)");
-				}
-				else
-				{
-					untyped __cpp__("C2D_SceneBegin(topScreen)");
-				}
-				CitroG.globalOverlay2.update();
+			renderState(CitroG.state);
+			if (sub != null) {
+				renderState(sub);
 			}
 
 			untyped __cpp__('
@@ -135,16 +98,19 @@ class CitroGame {
 				C3D_FrameEnd(0);
 			');
 
-			final spent = OS.time.toInt() - now;
-			if (spent < interval) {
-				Sys.sleep((interval - spent) / 1000.0);
-			}
+			var elapsed = OS.time.toInt() - startTime;
+
+			if (elapsed < 1) elapsed = 1;
+			if (elapsed > 33) elapsed = 33; 
+			
+			CitroG.deltaTime = elapsed;
 		}
 
 		untyped __cpp__('
 			C3D_Fini();
 			C2D_Fini();
 		');
+
 		RomFS.exit();
 		GFX.exit();
 	}
