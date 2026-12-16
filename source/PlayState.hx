@@ -338,10 +338,9 @@ class PlayState extends CitroState {
 
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
-
         debugFrameCount++;
-        if (debugFrameCount % 60 == 0) {
-            trace("Active notes: " + notes.length + " | Pool size: " + notePool.length + " | Splashes: " + noteSplashes.length);
+        if (debugFrameCount % 300 == 0) {
+            trace("Active notes: " + notes.length + " | Pool size: " + notePool.length);
         }
         
         if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
@@ -351,29 +350,19 @@ class PlayState extends CitroState {
             startMusic();
         }
 
-        var accumulatedTime:Float = 0;
-        for (i in 0...SONG.notes.length) {
-            var beats = SONG.notes[i].sectionBeats > 0 ? SONG.notes[i].sectionBeats : 4.0;
-            var secBpm = (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) ? SONG.notes[i].bpm : SONG.bpm;
-            var secTime = (60 / secBpm) * 1000 * beats;
-            
-            if (songPosition < accumulatedTime + secTime) {
-                if (currentSection != i) {
-                    currentSection = i;
-                    if (SONG.notes[i].changeBPM && SONG.notes[i].bpm > 0) {
-                        bpm = SONG.notes[i].bpm;
-                        crochet = 60000 / bpm;
-                    }
-                    if (SONG.notes[i].gfSection) {
-                        camTargetX = gf.x + (gf.width * gf.scale.x / 2) + stageData.camera_girlfriend[0];
-                        camTargetY = gf.y + (gf.height * gf.scale.y / 2) + stageData.camera_girlfriend[1];
-                    } else {
-                        moveCamera(!SONG.notes[i].mustHitSection);
-                    }
-                }
-                break;
+        while (currentSection < sectionBoundaries.length - 1 && songPosition >= sectionBoundaries[currentSection + 1]) {
+            currentSection++;
+            var section = SONG.notes[currentSection];
+            if (section.changeBPM && section.bpm > 0) {
+                bpm = section.bpm;
+                crochet = 60000 / bpm;
             }
-            accumulatedTime += secTime;
+            if (section.gfSection) {
+                camTargetX = gf.x + (gf.width * gf.scale.x / 2) + stageData.camera_girlfriend[0];
+                camTargetY = gf.y + (gf.height * gf.scale.y / 2) + stageData.camera_girlfriend[1];
+            } else {
+                moveCamera(!section.mustHitSection);
+            }
         }
 
         var percent = health / 2.0;
@@ -439,7 +428,6 @@ class PlayState extends CitroState {
                     continue;
                 }
 
-                note.update();
                 if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     hitThisFrame[note.noteData] = true;
@@ -594,6 +582,14 @@ class PlayState extends CitroState {
         splash.noteData = note.noteData;
         splash.visible = true;
         splash.isAvailable = false;
-        splash.play('note splash ' + getColorName(note.noteData) + ' -' + (note.noteData % 2 == 0 ? 0 : 4));
+        
+        var animName = switch(note.noteData) {
+            case 0: "note splash purple -0";
+            case 1: "note splash blue -4";
+            case 2: "note splash green -0";
+            case 3: "note splash red -4";
+            default: "note splash purple -0";
+        }
+        splash.play(animName);
     }
 }
