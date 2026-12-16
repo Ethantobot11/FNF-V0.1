@@ -113,9 +113,9 @@ class PlayState extends MusicBeatState {
         dad = new Character(stageData.opponent[0], stageData.opponent[1], SONG.player2);
         boyfriend = new Character(stageData.boyfriend[0], stageData.boyfriend[1], SONG.player1);
         
-        cam.add(gf);
-        cam.add(dad);
-        cam.add(boyfriend);
+        //cam.add(gf);
+        //cam.add(dad);
+        //cam.add(boyfriend);
 
         var barWidth:Float = 320.0;
         var barHeight:Float = 15.0;
