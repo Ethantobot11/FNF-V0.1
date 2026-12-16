@@ -19,6 +19,7 @@ class Character extends CitroAnimate {
     public var jsonScale:Float = 1.0;
 
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
+    
     public static function findCaseInsensitivePath(path:String):String {
         #if sys
         if (FileSystem.exists(path)) return path;
@@ -41,18 +42,17 @@ class Character extends CitroAnimate {
 
     static function initHardcoded() {
         if (hardcodedAnims.exists("bf")) return;
-
         var bf = new Map<String, {name: String, loop: Bool}>();
         bf.set("idle", {name: "BF idle dance", loop: false});
-        bf.set("singLEFT", {name: "BF NOTE LEFT0", loop: false});
-        bf.set("singDOWN", {name: "BF NOTE DOWN0", loop: false});
-        bf.set("singUP", {name: "BF NOTE UP0", loop: false});
-        bf.set("singRIGHT", {name: "BF NOTE RIGHT0", loop: false});
+        bf.set("singLEFT", {name: "BF NOTE LEFT", loop: false});
+        bf.set("singDOWN", {name: "BF NOTE DOWN", loop: false});
+        bf.set("singUP", {name: "BF NOTE UP", loop: false});
+        bf.set("singRIGHT", {name: "BF NOTE RIGHT", loop: false});
         bf.set("singLEFTmiss", {name: "BF NOTE LEFT MISS", loop: false});
         bf.set("singDOWNmiss", {name: "BF NOTE DOWN MISS", loop: false});
         bf.set("singUPmiss", {name: "BF NOTE UP MISS", loop: false});
         bf.set("singRIGHTmiss", {name: "BF NOTE RIGHT MISS", loop: false});
-        bf.set("hey", {name: "BF HEY", loop: false});
+        bf.set("hey", {name: "BF HEY!!", loop: false});
         bf.set("hurt", {name: "BF hit", loop: false});
         bf.set("scared", {name: "BF idle shaking", loop: true});
         bf.set("dodge", {name: "boyfriend dodge", loop: false});
@@ -159,7 +159,6 @@ class Character extends CitroAnimate {
             }
         }
 
-        // FIXED: Use case-insensitive path for the .cea image file
         var ceaPath = findCaseInsensitivePath('romfs:/assets/images/' + imagePath + '.cea');
         super(ceaPath);
 
@@ -176,8 +175,8 @@ class Character extends CitroAnimate {
         if (data != null && JsonUtil.getFieldTrimmed(data, "animations") != null) {
             var anims:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(data, "animations");
             for (animData in anims) {
-                var name:String = Std.string(JsonUtil.getFieldTrimmed(animData, "name")).trim();
-                var anim:String = Std.string(JsonUtil.getFieldTrimmed(animData, "anim")).trim();
+                var name:String = Std.string(JsonUtil.getFieldTrimmed(animData, "name"));
+                var anim:String = Std.string(JsonUtil.getFieldTrimmed(animData, "anim"));
                 var loop:Bool = JsonUtil.getFieldTrimmed(animData, "loop") == true;
                 
                 if (name != "null" && anim != "null" && name != "") {
