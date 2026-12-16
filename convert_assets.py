@@ -145,7 +145,7 @@ def main():
         
         print(f"\nProcessing image: {name} (in {root})")
         scale_x, scale_y = 1.0, 1.0
-        MAX_TEX_SIZE = 1024
+        MAX_TEX_SIZE = 512
         
         if HAS_PILLOW and os.path.exists(png_path):
             try:
@@ -162,7 +162,7 @@ def main():
 
         tex3ds_success = False
         try:
-            subprocess.run([tex3ds_path, os.path.abspath(png_path), "-o", os.path.abspath(t3x_path), "-f", "rgba8"], check=True)
+            subprocess.run([tex3ds_path, os.path.abspath(png_path), "-o", os.path.abspath(t3x_path), "-f", "rgba5551"], check=True)
             tex3ds_success = True
         except Exception as e:
             print(f"  ERROR: tex3ds failed. ({e})")
@@ -214,35 +214,33 @@ def main():
 
     for root, name, ext, file_path in other_files:
         if not os.path.exists(file_path): continue
-        if ext == ".mp3" and os.path.normpath(file_path) not in excluded_files:
-            out_path = os.path.join(root, name + ".ogg")
-            try:
-                subprocess.run([
-                    "ffmpeg", "-y", "-i", file_path,
-                    "-ar", "22050",
-                    "-ac", "1",
-                    "-q:a", "3",
-                    out_path
-                ], check=True)
-                os.remove(file_path)
-                file_path = out_path
-                ext = ".ogg"
-            except Exception as e:
-                print(f"Error ffmpeg: {e}")
+        if os.path.normpath(file_path) in excluded_files: continue
 
-        if ext in [".wav", ".ogg"] and os.path.normpath(file_path) not in excluded_files:
-            out_path = os.path.join(root, name + ".cwav")
-            try:
-                cmd = [cwavtool_path, "-i", file_path, "-o", out_path, "-a"]
-                if os.path.normpath(file_path) in looped_files: 
-                    cmd.extend(["-ls", "0", "-le", "end"])
-                
-                subprocess.run(cmd, check=True)
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                    print(f"  Deleted source: {file_path}")
-            except Exception as e: 
-                print(f"Error cwavtool: {e}")
+        temp_ogg = os.path.join(root, name + "_temp.ogg")
+        try:
+            subprocess.run([
+                "ffmpeg", "-y", "-i", file_path,
+                "-ar", "22050",
+                "-ac", "1",
+                "-q:a", "3",
+                temp_ogg
+            ], check=True)
+            os.remove(file_path)
+            file_path = temp_ogg
+        except Exception as e:
+            print(f"Error ffmpeg: {e}")
+
+        out_path = os.path.join(root, name + ".cwav")
+        try:
+            cmd = [cwavtool_path, "-i", file_path, "-o", out_path, "-a"]
+            if os.path.normpath(os.path.join(root, name + ext)) in looped_files: 
+                cmd.extend(["-ls", "0", "-le", "end"])
+            
+            subprocess.run(cmd, check=True)
+            if os.path.exists(file_path):
+                os.remove(file_path)
+        except Exception as e: 
+            print(f"Error cwavtool: {e}")
 
     picasso_path = get_tool_path("picasso")
     if picasso_path:

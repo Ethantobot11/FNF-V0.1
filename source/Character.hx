@@ -164,7 +164,7 @@ class Character extends CitroAnimate {
 
         this.x = x;
         this.y = y;
-        this.scale.set(1.2 * jsonScale, 1.2 * jsonScale);
+        this.scale.set(2.4 * jsonScale, 2.4 * jsonScale);
         this.bottom = false;
 
         characterName = charName;
@@ -202,7 +202,10 @@ class Character extends CitroAnimate {
         if (animName == null || animName.trim() == "") { this.play('idle'); return; }
         
         var atlasName = animMap.get(animName);
-        if (atlasName == null) atlasName = findFrameAnim(animName);
+        if (atlasName == null) {
+            atlasName = findFrameAnim(animName);
+            if (atlasName != null) animMap.set(animName, atlasName);
+        }
         
         this.play(atlasName != null ? atlasName : animName);
         
@@ -222,6 +225,6 @@ class Character extends CitroAnimate {
                 if (this.curAnim == "hey" || this.curAnim == "cheer") this.playAnim('idle');
             }
         }
-        return true;
     }
+
 }
