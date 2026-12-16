@@ -32,6 +32,8 @@ class Note extends CitroAnimate {
         reset(strumTime, noteData, mustPress, player, isSustain);
     }
 
+        public var curOffX:Float = 0;
+
     public function reset(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Void {
         this.strumTime = strumTime;
         this.noteData = noteData;
@@ -42,14 +44,14 @@ class Note extends CitroAnimate {
         this.wasGoodHit = false;
         this.visible = true;
         this.exists = true;
-
         var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 230.0 : 10.0;
         this.laneX = baseX + (noteData * spacing);
         this.y = strumY;
-
+        this.x = laneX;
         updateAnimation();
-        if (nominalW <= 0 && !isSustain) { nominalW = this.width; nominalH = this.height; }
+        nominalW = this.width;
+        nominalH = this.height;
         reCenter();
     }
 
@@ -62,11 +64,18 @@ class Note extends CitroAnimate {
             case 0: "purple"; case 1: "blue"; case 2: "green"; case 3: "red"; default: "purple";
         }
         this.play(anim);
+
+        var key = anim + '-0';
+        if (frames != null && frames.exists(key)) {
+            curOffX = frames.get(key).offsetX;
+        } else {
+            curOffX = 0;
+        }
     }
 
     inline function reCenter():Void {
         if (nominalW <= 0) return;
-        this.x = laneX + (nominalW - this.width) * 0.5;
+        this.x = laneX + (nominalW - this.width) * 0.5 - curOffX;
     }
 
     override public function update():Bool {
