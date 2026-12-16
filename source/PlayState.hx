@@ -68,6 +68,7 @@ class PlayState extends CitroState {
     public var musicStarted:Bool = false;
 
     var hitThisFrame:Array<Bool> = [false, false, false, false];
+    var hitDadThisFrame:Array<Bool> = [false, false, false, false];
 
     override public function create():Void {
         instance = this;
@@ -251,16 +252,22 @@ class PlayState extends CitroState {
                 unspawnNotes.push(swagNote);
                 
                 if (susLength > 0) {
-                    var floorSus:Int = Math.floor(susLength / stepCrochet);
-                    if (floorSus > 0) {
-                        for (susNote in 0...floorSus + 1) {
-                            var sustainTime = strumTime + (stepCrochet * susNote);
-                            var isEnd = (susNote == floorSus);
-                            var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
-                            sustainNote.isSustainEnd = isEnd;
-                            swagNote.tail.push(sustainNote);
-                            unspawnNotes.push(sustainNote);
-                        }
+                    var firstSus = getNote(strumTime, noteData, mustPress, player, true);
+                    firstSus.isSustainEnd = false;
+                    swagNote.tail.push(firstSus);
+                    unspawnNotes.push(firstSus);
+                    var piecePx:Float = firstSus.height * 0.5;
+                    if (piecePx <= 0) piecePx = 22;
+                    var holdStep:Float = piecePx / (0.45 * songSpeed);
+                    if (holdStep < 10) holdStep = 10;
+                    var floorSus:Int = Math.floor(susLength / holdStep);
+                    for (susNote in 1...floorSus + 1) {
+                        var sustainTime = strumTime + (holdStep * susNote);
+                        var isEnd = (susNote == floorSus);
+                        var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
+                        sustainNote.isSustainEnd = isEnd;
+                        swagNote.tail.push(sustainNote);
+                        unspawnNotes.push(sustainNote);
                     }
                 }
             }
@@ -413,10 +420,14 @@ class PlayState extends CitroState {
         }
 
         if (generatedMusic) {
-            hitThisFrame[0] = false;
-            hitThisFrame[1] = false;
-            hitThisFrame[2] = false;
+            hitThisFrame[0] = false; 
+            hitThisFrame[1] = false; 
+            hitThisFrame[2] = false; 
             hitThisFrame[3] = false;
+            hitDadThisFrame[0] = false; 
+            hitDadThisFrame[1] = false; 
+            hitDadThisFrame[2] = false; 
+            hitDadThisFrame[3] = false;
             
             var i = notes.length - 1;
             while (i >= 0) {
@@ -453,11 +464,10 @@ class PlayState extends CitroState {
                     note.visible = false;
                     remove(note);
                 }
-                else if (!note.mustPress && note.canBeHit(songPosition)) {
+                if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     if (note.noteData >= 0 && note.noteData < 4) {
-                        var strum = strumLineNotes[note.noteData];
-                        if (strum != null) strum.updateStrum(false, true, elapsed);
+                        hitDadThisFrame[note.noteData] = true;
                     }
                     
                     if (dad != null) {
@@ -488,16 +498,21 @@ class PlayState extends CitroState {
                 i--;
             }
             
-            for (lane in 0...4) {
-                var strum = strumLineNotes[lane + 4];
+            for (lane in 0...8) {
+                var strum = strumLineNotes[lane];
                 if (strum == null) continue;
-                var held = switch(lane) {
-                    case 0: controls.NOTE_LEFT;
-                    case 1: controls.NOTE_DOWN;
-                    case 2: controls.NOTE_UP;
-                    default: controls.NOTE_RIGHT;
+                if (lane >= 4) {
+                    var idx = lane - 4;
+                    var held = switch(idx) {
+                        case 0: controls.NOTE_LEFT;
+                        case 1: controls.NOTE_DOWN;
+                        case 2: controls.NOTE_UP;
+                        default: controls.NOTE_RIGHT;
+                    }
+                    strum.updateStrum(held, hitThisFrame[idx], elapsed);
+                } else {
+                    strum.updateStrum(false, hitDadThisFrame[lane], elapsed);
                 }
-                strum.updateStrum(held, hitThisFrame[lane], elapsed);
             }
         }
         
