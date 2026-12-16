@@ -48,6 +48,7 @@ jobs:
          #   artifactName: WiiUBuild
          #   artifactPath: "output/wiiuFiles/*.wuhb"
     uses: ./.github/workflows/consoles.yml
+    secrets: inherit
     with:
       name: ${{ matrix.name }}
       os: ${{ matrix.os }}
