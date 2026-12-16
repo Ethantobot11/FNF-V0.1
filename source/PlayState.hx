@@ -12,7 +12,7 @@ import haxe3ds.services.HID.HIDKey;
 import Controls;
 import Song;
 
-class PlayState extends CitroState {
+class PlayState extends MusicBeatState {
     public static var instance:PlayState;
     public static var SONG:Song = null;
     public var splashPool:Array<NoteSplash> = [];
@@ -72,7 +72,7 @@ class PlayState extends CitroState {
 
     override public function create():Void {
         CitroG.sound.stopMusic();
-        
+
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');

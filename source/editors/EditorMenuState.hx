@@ -6,7 +6,7 @@ import citro.object.CitroText;
 import citro.object.CitroSprite;
 import Controls;
 
-class EditorMenuState extends CitroState {
+class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
     var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor'];
     var menuItems:Array<CitroText> = [];

@@ -9,7 +9,7 @@ import haxe3ds.services.HID.HIDKey;
 import Controls;
 import ClientPrefs;
 
-class BaseOptionsMenu extends CitroState {
+class BaseOptionsMenu extends MusicBeatState {
     public var title:String = 'Options';
     public var optionsArray:Array<Option> = [];
     public var menuItems:Array<CitroText> = [];

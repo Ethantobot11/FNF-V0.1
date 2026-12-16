@@ -20,7 +20,7 @@ typedef DialogueLine = {
     var sound:String;
 }
 
-class DialogueEditorState extends CitroState {
+class DialogueEditorState extends MusicBeatState {
     public var dialogueLines:Array<DialogueLine> = [];
     public var curSelected:Int = 0;
     public var infoText:CitroText;

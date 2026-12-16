@@ -8,7 +8,7 @@ import citro.object.CitroSprite;
 import citro.backend.CitroTween;
 import Controls;
 
-class MusicBeatState extends CitroState {
+class MusicBeatState extends MusicBeatState {
     public static var camBeat:CitroCamera;
     
     private var curSection:Int = 0;

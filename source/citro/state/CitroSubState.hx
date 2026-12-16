@@ -8,7 +8,7 @@ import citro.object.CitroSprite;
 /**
  * Subclass for CitroState but instead creates another instance of this state.
  */
-class CitroSubState extends CitroState {
+class CitroSubState extends MusicBeatState {
 	/**
 	 * Handler for opening new substates.
 	 * @param color Color to use as it's substate (or pause), leave empty for invisible.

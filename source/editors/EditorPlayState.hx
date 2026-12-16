@@ -16,7 +16,7 @@ import StrumNote;
 import NoteSplash;
 import StageData;
 
-class EditorPlayState extends CitroState {
+class EditorPlayState extends MusicBeatState {
     public static var instance:EditorPlayState;
     public static var SONG:Song = null;
     public static var startPos:Float = 0;

@@ -14,7 +14,7 @@ import Controls;
 import sys.FileSystem;
 #end
 
-class CreditsState extends CitroState {
+class CreditsState extends MusicBeatState {
     var curSelected:Int = 0;
     var creditsStuff:Array<Array<String>> = [];
     var menuItems:Array<CitroText> = [];

@@ -8,7 +8,7 @@ import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import Controls;
 
-class OptionsState extends CitroState {
+class OptionsState extends MusicBeatState {
     var options:Array<String> = ['Graphics', 'Gameplay', 'Controls', 'Credits'];
     var menuItems:Array<CitroText> = [];
     var curSelected:Int = 0;

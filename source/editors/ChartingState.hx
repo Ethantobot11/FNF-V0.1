@@ -17,7 +17,7 @@ import JsonUtil;
 import Song;
 import Section.SwagSection;
 
-class ChartingState extends CitroState {
+class ChartingState extends MusicBeatState {
     public var _song:Song;
     public var curSec:Int = 0;
     public var strumTime:Float = 0;
@@ -35,7 +35,7 @@ class ChartingState extends CitroState {
     override public function create():Void {
         super.create();
         setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
-        
+
         if (PlayState.SONG == null) {
             _song = new Song(150, [], "bf", "dad", "gf", "stage", "NOTE_assets", true, [], "tutorial");
             _song.notes.push({
