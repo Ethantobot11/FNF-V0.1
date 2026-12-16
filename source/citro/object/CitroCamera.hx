@@ -51,51 +51,40 @@ class CitroCamera extends CitroObject {
 	}
 
 	override function update():Bool {
-        if (target != null) {
-            x = target.x - (bottomCam ? 160 : 200) + (target.width / 2);
-            y = target.y - 120 + (target.height / 2);
-        }
+		if (target != null) {
+			x = target.x - (bottomCam ? 160 : 200) + (target.width / 2);
+			y = target.y - 120 + (target.height / 2);
+		}
 
-        super.update();
+		super.update();
 
-        curX = CitroMath.lerp(curX, x, lerp);
-        curY = CitroMath.lerp(curY, y, lerp);
-        bottom = bottomCam;
+		curX = CitroMath.lerp(curX, x, lerp);
+		curY = CitroMath.lerp(curY, y, lerp);
+		bottom = bottomCam;
 
-        untyped __cpp__('
-            C3D_Mtx camMtx;
-            Mtx_Diagonal(&camMtx, 1.0f, 1.0f, 1.0f, 1.0f);
-            C2D_ViewSave(&camMtx);
-            C2D_ViewTranslate((Float){0}, 120.0f);
-            C2D_ViewScale({1}, {1});
-            C2D_ViewTranslate(-(Float){2} - (Float){0}, -(Float){3} - 120.0f);
-        ', scX, zoom, curX, curY);
+		untyped __cpp__('
+			C3D_Mtx camMtx;
+			Mtx_Diagonal(&camMtx, 1.0f, 1.0f, 1.0f, 1.0f);
+			C2D_ViewSave(&camMtx);
+			C2D_ViewTranslate((Float){0}, 120.0f);
+			C2D_ViewScale({1}, {1});
+			C2D_ViewTranslate(-(Float){2} - (Float){0}, -(Float){3} - 120.0f);
+		', scX, zoom, curX, curY);
 
-        var i = members.length - 1;
-        while (i >= 0) {
-            var spr = members[i];
-            if (spr == null) {
-                members[i] = members[members.length - 1];
-                members.pop();
-                i--;
-                continue;
-            }
-            if (spr.isDestroyed) {
-                spr.destroy();
-                members[i] = members[members.length - 1];
-                members.pop();
-                i--;
-                continue;
-            }
-            if (spr.visible && spr.alpha > 0) {
-                spr.update();
-            }
-            i--;
-        }
+		for (spr in members) {
+			if (spr == null) continue;
+			if (spr.isDestroyed) {
+				members.remove(spr);
+				continue;
+			}
+			if (!spr.visible || spr.alpha <= 0) continue;
+			spr.update();
+		}
 
-        untyped __cpp__('C2D_ViewRestore(&camMtx)');
-        return true;
-    }
+		untyped __cpp__('C2D_ViewRestore(&camMtx)');
+
+		return true;
+	}
 
 	/**
 	 * Kept for backwards compatibility; now just draws the object in world space.
