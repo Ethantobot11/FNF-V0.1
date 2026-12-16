@@ -214,7 +214,7 @@ class PlayState extends CitroState {
         }
     }
 
-    function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
+        function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
         for (n in notePool) {
             if (!n.visible) {
                 n.reset(strumTime, noteData, mustPress, player, isSustain);
@@ -225,7 +225,7 @@ class PlayState extends CitroState {
         var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
         newNote.bottom = false;
         notePool.push(newNote);
-        CitroG.state.members.push(newNote);
+        add(newNote);
         return newNote;
     }
 
@@ -450,7 +450,7 @@ class PlayState extends CitroState {
                         boyfriend.heyTimer = 0.6;
                     }
                     note.visible = false;
-                    remove(note);
+                    CitroG.state.remove(note);
                 }
                 if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
@@ -475,13 +475,13 @@ class PlayState extends CitroState {
                         dad.heyTimer = 0.6;
                     }
                     note.visible = false;
-                    remove(note);
+                    CitroG.state.CitroG.state.remove(note);
                 }
 
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
                     note.visible = false;
-                    remove(note);
+                    CitroG.state.CitroG.state.remove(note);
                 }
                 i--;
             }
