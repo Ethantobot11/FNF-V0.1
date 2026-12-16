@@ -217,23 +217,20 @@ class CitroSprite extends CitroObject {
     override function update():Bool {
         if (isDestroyed || !visible || alpha <= 0) return false;
         if (scale == null) return false;
+        super.update();
+
         untyped __cpp__('
             Float sw = this->scale->x, sh = this->scale->y;
             Float drawSw = this->flipX ? -fabs(sw) : fabs(sw);
             Float drawSh = this->flipY ? -fabs(sh) : fabs(sh);
-            C3D_Mtx matrix;
-            Mtx_Diagonal(&matrix, 1.0f, 1.0f, 1.0f, 1.0f);
-            C2D_ViewSave(&matrix);
-            C2D_ViewTranslate(this->x, this->y);
-            C2D_ViewTranslate((this->width * fabs(sw)) / 2.0, (this->height * fabs(sh)) / 2.0);
-            C2D_ViewRotateDegrees(this->angle);
-            C2D_ViewScale(drawSw, drawSh);
-            C2D_ViewTranslate(-this->width / 2.0, -this->height / 2.0);
+            Float drawX = this->x;
+            Float drawY = this->y;
+
             if (this->image.tex == NULL || this->image.subtex == NULL) {
                 CONVERT_TO_COMPATIBLE_COLOR(this->color)
-                C2D_DrawRectSolid(0, 0, 0, this->width, this->height, finalColor);
+                C2D_DrawRectSolid(drawX, drawY, 0, this->width * fabs(sw), this->height * fabs(sh), finalColor);
             } else {
-                C2D_ImageTint tint;
+                static C2D_ImageTint tint;
                 C2D_PlainImageTint(
                     &tint,
                     C2D_Color32(
@@ -244,7 +241,7 @@ class CitroSprite extends CitroObject {
                     ),
                     fabs(((Float)(this->color & 0xFFFFFF) / 16777215.0) - 1) / 2.0
                 );
-                
+
                 if (this->useSrcRect) {
                     Tex3DS_SubTexture srcSubTex;
                     srcSubTex.width = (u16)this->srcWidth;
@@ -256,15 +253,13 @@ class CitroSprite extends CitroObject {
                     srcSubTex.right = orig->left + (this->srcX + this->srcWidth) * uScale;
                     srcSubTex.top = orig->top + this->srcY * vScale;
                     srcSubTex.bottom = orig->top + (this->srcY + this->srcHeight) * vScale;
-                    
                     C2D_Image drawImg = this->image;
                     drawImg.subtex = &srcSubTex;
-                    C2D_DrawImageAt(drawImg, 0, 0, 0, &tint, 1, 1);
+                    C2D_DrawImageAt(drawImg, drawX, drawY, 0, &tint, drawSw, drawSh);
                 } else {
-                    C2D_DrawImageAt(this->image, 0, 0, 0, &tint, 1, 1);
+                    C2D_DrawImageAt(this->image, drawX, drawY, 0, &tint, drawSw, drawSh);
                 }
             }
-            C2D_ViewRestore(&matrix);
         ');
         return true;
     }
