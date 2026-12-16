@@ -1,4 +1,5 @@
 package;
+
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroText;
@@ -6,15 +7,16 @@ import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 
-class TitleState extends CitroState {
+class TitleState extends MusicBeatState {
     var text:CitroText;
     var gf:Character;
     var danceTimer:Float = 0;
     var isDanceLeft:Bool = true;
 
     override public function create():Void {
-
-        CitroG.sound.playMusic('romfs:/assets/music/freakyMenu.cwav', 1 ,true);
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        
+        super.create();
 
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
@@ -51,7 +53,10 @@ class TitleState extends CitroState {
             gf.playAnim(isDanceLeft ? "danceLeft" : "danceRight");
         }
 
-        if (HID.keyPressed(HIDKey.A)) CitroG.switchState(new MainMenuState());
+        if (HID.keyPressed(HIDKey.A)) {
+            MusicBeatState.switchState(new MainMenuState());
+        }
+        
         super.update(delta);
     }
 }

@@ -29,6 +29,7 @@ class DialogueEditorState extends CitroState {
 
     override public function create():Void {
         super.create();
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
 
         var bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');

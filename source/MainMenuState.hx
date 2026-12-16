@@ -10,19 +10,20 @@ import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import Controls;
 
-class MainMenuState extends CitroState {
+class MainMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
     var optionShit:Array<String> = ['freeplay', 'credits', 'options'];
     
     var menuItems:Array<CitroAnimate> = [];
-    var controls:Controls;
     var camGame:CitroCamera;
     var camFollow:CitroSprite;
     var bg:CitroSprite;
     var magenta:CitroSprite;
 
     override public function create():Void {
-        controls = new Controls();
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        
+        super.create();
         
         camGame = new CitroCamera(false);
         camGame.lerp = 0.15;
@@ -37,7 +38,6 @@ class MainMenuState extends CitroState {
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
         bg.scale.set(0.5, 0.5);
-        //bg.bottom = false;
         bg.screenCenter();
         camGame.add(bg);
 
@@ -68,7 +68,6 @@ class MainMenuState extends CitroState {
         camFollow.y = menuItems[0].y;
         
         changeItem(0);
-        super.create();
     }
 
     override public function update(delta:Int):Void {
@@ -77,7 +76,7 @@ class MainMenuState extends CitroState {
         magenta.y = camGame.y * 0.1;
 
         if (HID.keyPressed(HIDKey.X)) {
-            CitroG.switchState(new editors.EditorMenuState());
+            MusicBeatState.switchState(new editors.EditorMenuState());
         }
 
         if (controls.UI_UP_P) {
@@ -91,7 +90,7 @@ class MainMenuState extends CitroState {
         
         if (controls.BACK) {
             CitroG.sound.play('romfs:/assets/sounds/cancelMenu.cwav');
-            CitroG.switchState(new TitleState());
+            MusicBeatState.switchState(new TitleState());
         }
 
         if (controls.ACCEPT) {
@@ -103,9 +102,9 @@ class MainMenuState extends CitroState {
             });
 
             switch (optionShit[curSelected]) {
-                case 'freeplay': CitroG.switchState(new FreeplayState());
-                case 'credits': CitroG.switchState(new CreditsState());   
-                case 'options': CitroG.switchState(new OptionsState());                 
+                case 'freeplay': MusicBeatState.switchState(new FreeplayState());
+                case 'credits': MusicBeatState.switchState(new CreditsState());   
+                case 'options': MusicBeatState.switchState(new OptionsState());                 
             }
         }
         

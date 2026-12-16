@@ -71,6 +71,8 @@ class PlayState extends CitroState {
     var hitDadThisFrame:Array<Bool> = [false, false, false, false];
 
     override public function create():Void {
+        CitroG.sound.stopMusic();
+        
         instance = this;
         controls = new Controls();
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');

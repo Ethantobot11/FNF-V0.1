@@ -16,6 +16,7 @@ class OptionsState extends CitroState {
     var bg:CitroSprite;
 
     override public function create():Void {
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
         controls = new Controls();
         
         bg = new CitroSprite(0, 0);

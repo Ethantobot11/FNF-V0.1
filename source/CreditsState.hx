@@ -27,6 +27,7 @@ class CreditsState extends CitroState {
     var fontPath:String = "romfs:/assets/fonts/vcr.bcfnt";
 
     override public function create():Void {
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
         controls = new Controls();
         
         bg = new CitroSprite(0, 0);

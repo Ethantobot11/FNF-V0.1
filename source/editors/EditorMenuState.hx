@@ -13,6 +13,7 @@ class EditorMenuState extends CitroState {
     var controls:Controls;
 
     override public function create():Void {
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
         controls = new Controls();
 
         var bg = new CitroSprite(0, 0);

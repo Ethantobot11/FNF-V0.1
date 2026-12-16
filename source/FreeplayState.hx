@@ -12,7 +12,7 @@ import Song;
 
 using StringTools;
 
-class FreeplayState extends CitroState {
+class FreeplayState extends MusicBeatState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
     var curDifficulty:Int = 0;
@@ -30,6 +30,8 @@ class FreeplayState extends CitroState {
     var instPlaying:Int = -1;
 
     override public function create():Void {
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        
         super.create();
         
         try {
@@ -109,6 +111,7 @@ class FreeplayState extends CitroState {
         diffText.scale.set(0.4, 0.4);
         diffText.bottom = false;
         CitroG.state.members.push(diffText);
+        
         bottomBar = new CitroSprite(0, 215);
         bottomBar.makeGraphic(CitroG.WIDTH, 25, 0xFF000000);
         bottomBar.alpha = 0.6;
@@ -128,6 +131,7 @@ class FreeplayState extends CitroState {
     override public function update(delta:Int):Void {
         var elapsed:Float = delta / 1000.0;
         super.update(delta);
+        
         currentColor = lerpColor(currentColor, intendedColor, elapsed * 5.0);
         bg.color = currentColor;
 
@@ -145,7 +149,7 @@ class FreeplayState extends CitroState {
 
         if (HID.keyPressed(HIDKey.B)) {
             stopPreview();
-            CitroG.switchState(new MainMenuState());
+            MusicBeatState.switchState(new MainMenuState());
             return;
         }
 
@@ -169,6 +173,7 @@ class FreeplayState extends CitroState {
                 var selected = songs[curSelected];
                 try {
                     PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
+                    CitroG.sound.stopMusic();
                     LoadingState.loadAndSwitchState(new PlayState());
                 } catch (e:Dynamic) {
                     trace("Failed to load song: " + e);

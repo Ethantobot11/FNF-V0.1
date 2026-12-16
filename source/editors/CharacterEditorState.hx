@@ -31,6 +31,8 @@ class CharacterEditorState extends CitroState {
 
     override public function create():Void {
         super.create();
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        
         stageBg = new CitroSprite(0, 0);
         stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
         stageBg.scale.set(0.5, 0.5);

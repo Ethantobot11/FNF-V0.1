@@ -20,6 +20,7 @@ class BaseOptionsMenu extends CitroState {
 
     override public function create():Void {
         controls = new Controls();
+        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
         
         bg = new CitroSprite(0, 0);
         bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
