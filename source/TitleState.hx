@@ -36,7 +36,7 @@ class TitleState extends CitroState {
         text.loadFont("romfs:/assets/fonts/vcr.bcfnt");
         CitroG.state.members.push(text);
 
-        gf = new Character(CitroG.WIDTH / 2, 80, "gf");
+        gf = new Character(CitroG.WIDTH / 2 - 50, 40, "gf");
         gf.scale.set(3, 3);
         CitroG.state.members.push(gf);
 
