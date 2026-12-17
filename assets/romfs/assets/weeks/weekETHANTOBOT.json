@@ -1,0 +1,77 @@
+{
+	"songs": [
+		[
+			"welcoming-duo",
+			"icon-Ethantobot11",
+			[
+				255,
+				193,
+				0
+			]
+		],
+		[
+			"party-time",
+			"icon-Ethantobot11",
+			[
+				255,
+				193,
+				0
+			]
+		],
+		[
+			"sadness",
+			"icon-Artjomtobot",
+			[
+				255,
+				193,
+				0
+			]
+		],
+		[
+			"lost-duo",
+			"icon-ArtjomtobotC",
+			[
+				255,
+				193,
+				0
+			]
+		],
+		[
+			"broken-bonds",
+			"icon-ArtjomtobotC",
+			[
+				255,
+				193,
+				0
+			]
+		],
+		[
+			"after-ending",
+			"icon-ArtjomtobotC",
+			[
+				255,
+				193,
+				0
+			]
+		]
+	],
+	"hiddenUntilUnlocked": false,
+	"hideFreeplay": false,
+	"weekBackground": "stage",
+	"difficulties": "",
+	"weekCharacters": [
+		"dad",
+		"bf",
+		"gf"
+	],
+	"storyName": "bros week",
+	"weekName": "Nice Week",
+	"freeplayColor": [
+		146,
+		113,
+		253
+	],
+	"hideStoryMode": false,
+	"weekBefore": "tutorial",
+	"startUnlocked": true
+}
