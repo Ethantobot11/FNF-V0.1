@@ -12,7 +12,16 @@ import haxe3ds.services.HID.HIDKey;
 import Controls;
 import Song;
 
+typedef ChartNote = {
+    var strumTime:Float;
+    var noteData:Int;
+    var mustPress:Bool;
+    var isSustain:Bool;
+    var isSustainEnd:Bool;
+}
+
 class PlayState extends MusicBeatState {
+    static inline var MAX_ACTIVE_NOTES:Int = 35;
     public static var instance:PlayState;
     public static var SONG:Song = null;
     public var splashPool:Array<NoteSplash> = [];
@@ -24,7 +33,7 @@ class PlayState extends MusicBeatState {
     public var dad:Character;
     public var gf:Character;
     public var notes:Array<Note> = [];
-    public var unspawnNotes:Array<Note> = [];
+    public var unspawnNotes:Array<ChartNote> = [];
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
     public var eventNotes:Array<Dynamic> = [];
@@ -216,65 +225,68 @@ class PlayState extends MusicBeatState {
         }
     }
 
-        function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
-        for (n in notePool) {
-            if (!n.visible) {
-                n.reset(strumTime, noteData, mustPress, player, isSustain);
-                add(n);
-                return n;
-            }
-        }
-        var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
-        newNote.bottom = false;
-        notePool.push(newNote);
-        add(newNote);
-        return newNote;
-    }
-
-    function generateSong():Void {
+        function generateSong():Void {
         notes = [];
         unspawnNotes = [];
-        var stepCrochet:Float = crochet / 4;
-        
+        notePool = [];
+        unspawnIndex = 0;
+
+        // Only these sprites ever exist; they are reused for the whole song.
+        for (i in 0...MAX_ACTIVE_NOTES) {
+            var note = new Note(0, 0, false, 0, false);
+            note.visible = false;
+            notePool.push(note);
+            add(note);
+        }
+
+        // Same hold piece spacing as before, measured once.
+        var probe = notePool[0];
+        probe.reset(0, 0, false, 0, true);
+        var piecePx:Float = probe.height * 0.5;
+        probe.visible = false;
+        if (piecePx <= 0) piecePx = 22;
+        var holdStep:Float = piecePx / (0.45 * songSpeed);
+        if (holdStep < 10) holdStep = 10;
+
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
                 var rawNoteData:Float = songNotes[1];
                 if (rawNoteData < 0) continue;
-                
+
                 var noteData:Int = Std.int(rawNoteData % 4);
                 if (noteData < 0 || noteData > 3) continue;
-                
+
                 var mustPress:Bool = rawNoteData > 3 ? !section.mustHitSection : section.mustHitSection;
-                var player:Int = mustPress ? 1 : 0;
                 var susLength:Float = songNotes[2];
-                
-                var swagNote = getNote(strumTime, noteData, mustPress, player, false);
-                swagNote.sustainLength = susLength;
-                unspawnNotes.push(swagNote);
-                
+
+                addChartNote(strumTime, noteData, mustPress, false, false);
+
                 if (susLength > 0) {
-                    var firstSus = getNote(strumTime, noteData, mustPress, player, true);
-                    firstSus.isSustainEnd = false;
-                    swagNote.tail.push(firstSus);
-                    unspawnNotes.push(firstSus);
-                    var piecePx:Float = firstSus.height * 0.5;
-                    if (piecePx <= 0) piecePx = 22;
-                    var holdStep:Float = piecePx / (0.45 * songSpeed);
-                    if (holdStep < 10) holdStep = 10;
+                    addChartNote(strumTime, noteData, mustPress, true, false);
                     var floorSus:Int = Math.floor(susLength / holdStep);
                     for (susNote in 1...floorSus + 1) {
-                        var sustainTime = strumTime + (holdStep * susNote);
-                        var isEnd = (susNote == floorSus);
-                        var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
-                        sustainNote.isSustainEnd = isEnd;
-                        swagNote.tail.push(sustainNote);
-                        unspawnNotes.push(sustainNote);
+                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus);
                     }
                 }
             }
         }
+        // The spawn loop needs time order.
+        unspawnNotes.sort(function(a, b) {
+            return a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0);
+        });
         generatedMusic = true;
+    }
+
+    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool):Void {
+        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd});
+    }
+
+    function spawnNote(data:ChartNote):Void {
+        var note = notePool.pop();
+        note.reset(data.strumTime, data.noteData, data.mustPress, data.mustPress ? 1 : 0, data.isSustain);
+        if (data.isSustainEnd) note.setSustainEnd();
+        notes.push(note);
     }
 
     function startCountdown():Void {
@@ -400,14 +412,9 @@ class PlayState extends MusicBeatState {
         }
 
         var spawnWindow:Float = 800;
-        var maxActive:Int = 35;
-        
-        if (unspawnNotes.length > 0 && notes.length < maxActive) {
-            while (unspawnIndex < unspawnNotes.length && unspawnNotes[unspawnIndex].strumTime - songPosition < spawnWindow && notes.length < maxActive) {
-                var note = unspawnNotes[unspawnIndex++];
-                notes.push(note);
-                note.visible = true;
-            }
+
+        while (unspawnIndex < unspawnNotes.length && notePool.length > 0 && unspawnNotes[unspawnIndex].strumTime - songPosition < spawnWindow) {
+            spawnNote(unspawnNotes[unspawnIndex++]);
         }
 
         if (generatedMusic) {
@@ -423,13 +430,6 @@ class PlayState extends MusicBeatState {
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
-                if (note == null || !note.visible) {
-                    notes[i] = notes[notes.length - 1];
-                    notes.pop();
-                    i--;
-                    continue;
-                }
-
                 if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
                     hitThisFrame[note.noteData] = true;
@@ -452,7 +452,6 @@ class PlayState extends MusicBeatState {
                         boyfriend.heyTimer = 0.6;
                     }
                     note.visible = false;
-                    CitroG.state.remove(note);
                 }
                 if (!note.mustPress && note.canBeHit(songPosition)) {
                     note.wasGoodHit = true;
@@ -477,13 +476,17 @@ class PlayState extends MusicBeatState {
                         dad.heyTimer = 0.6;
                     }
                     note.visible = false;
-                    CitroG.state.remove(note);
                 }
 
                 if (note.visible && songPosition > note.strumTime + 350) {
                     if (note.mustPress) health -= 0.0475;
                     note.visible = false;
-                    CitroG.state.remove(note);
+                }
+                // Give finished notes back to the pool right away.
+                if (!note.visible) {
+                    notes[i] = notes[notes.length - 1];
+                    notes.pop();
+                    notePool.push(note);
                 }
                 i--;
             }
