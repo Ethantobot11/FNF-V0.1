@@ -16,11 +16,12 @@ class Character extends CitroAnimate {
     public var healthIcon:String = "face";
     public var cameraPosition:Array<Float> = [0.0, 0.0];
     public var positionArray:Array<Float> = [0.0, 0.0];
-    public var jsonScale:Float = 1.0;
+    public var jsonScale:Float = 0.5;
     public var singDuration:Float = 4.0;
     public var holdTimer:Float = 0;
     public var midWidth:Float = 0;
     public var midHeight:Float = 0;
+
     var animOffsets:Map<String, Array<Float>> = new Map();
     var lastAnim:String = "";
 
@@ -173,7 +174,7 @@ class Character extends CitroAnimate {
 
         this.x = x + positionArray[0] * StageData.SCALE;
         this.y = y + positionArray[1] * StageData.SCALE;
-        // Undo the atlas shrinking, then apply the same PC to 3DS factor as the stage.
+        
         var size:Float = StageData.SCALE * jsonScale / atlasScale;
         this.scale.set(size, size);
         this.bottom = false;
@@ -187,7 +188,6 @@ class Character extends CitroAnimate {
     public function dance():Void {
         holdTimer = 0;
         if (animMap.exists('danceLeft')) {
-            // This loops by itself, so only start it when something else was playing.
             if (lastAnim != 'danceLeft') playAnim('danceLeft');
         } else {
             playAnim('idle');
@@ -199,7 +199,6 @@ class Character extends CitroAnimate {
         if (animMap.exists('danceLeft') || beat % 2 == 0) dance();
     }
 
-    // restart is false for hold pieces, so the animation is not reset by each one.
     public function sing(animName:String, restart:Bool):Void {
         if (restart || lastAnim != animName || finished) playAnim(animName, true);
         var stepMs:Float = PlayState.instance != null ? PlayState.instance.crochet / 4 : 100;
@@ -245,7 +244,6 @@ class Character extends CitroAnimate {
             atlasName = findFrameAnim(animName);
             if (atlasName != null) animMap.set(animName, atlasName);
         }
-        // JSON names such as "BF NOTE LEFT0" or "BF HEY" don't match the atlas exactly.
         if (atlasName != null && !frames.exists(atlasName + '-0')) {
             var trimmed:String = atlasName;
             while (trimmed.endsWith("0")) trimmed = trimmed.substr(0, trimmed.length - 1);
@@ -282,5 +280,4 @@ class Character extends CitroAnimate {
         }
         return true;
     }
-
 }
