@@ -156,7 +156,7 @@
 		-60
 	],
 	"healthicon": "Ethantobot11",
-	"flip_x": false,
+	"flip_x": true,
 	"healthbar_colors": [
 		255,
 		155,
