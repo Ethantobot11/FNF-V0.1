@@ -23,7 +23,12 @@ typedef CitroFrame = {
 
 class CitroAnimate extends CitroObject {
     // Parsed .cea files, shared so each file is read from romfs only once.
-    static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String}> = new Map();
+    static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String, scale:Float}> = new Map();
+    // How much convert_assets.py shrank this atlas.
+    public var atlasScale:Float = 1;
+    // Extra per-animation offset, in screen pixels.
+    public var drawOffX:Float = 0;
+    public var drawOffY:Float = 0;
     var curFrames:Array<CitroFrame> = [];
     var timeLeft:Float = 0;
     public var frames:Map<String, CitroFrame>;
@@ -63,6 +68,7 @@ class CitroAnimate extends CitroObject {
             }
             atlasPath = cached.atlasPath;
             frames = cached.frames;
+            atlasScale = cached.scale;
             play(defaultAnim == "" ? cached.first : defaultAnim);
             return;
         }
@@ -76,6 +82,7 @@ class CitroAnimate extends CitroObject {
                 var firstAnimFound:String = "";
                 for (line in file.split("\n")) {
                     line = line.trim();
+                    if (line.startsWith("#scale=")) atlasScale = Std.parseFloat(line.substr(7));
                     if (line == "" || line.startsWith("#")) continue; 
                     
                     final row:Array<String> = line.split("?");
@@ -112,7 +119,7 @@ class CitroAnimate extends CitroObject {
                         offsetX: offsetX, offsetY: offsetY, frameWidth: frameWidth, frameHeight: frameHeight
                     });
                 }
-                if (atlasPath != "") ceaCache.set(ceaFile, {atlasPath: atlasPath, frames: frames, first: firstAnimFound});
+                if (atlasPath != "") ceaCache.set(ceaFile, {atlasPath: atlasPath, frames: frames, first: firstAnimFound, scale: atlasScale});
                 if (defaultAnim == "") defaultAnim = firstAnimFound;
             }
             play(defaultAnim);
@@ -272,8 +279,9 @@ class CitroAnimate extends CitroObject {
         if (frm != null) {
             width = frm.frameWidth;
             height = frm.frameHeight;
-            atlasSprite.x = x + frm.offsetX;
-            atlasSprite.y = y + frm.offsetY;
+            // frameX/frameY are subtracted, and follow the sprite's scale.
+            atlasSprite.x = x - frm.offsetX * Math.abs(scale.x) - drawOffX;
+            atlasSprite.y = y - frm.offsetY * Math.abs(scale.y) - drawOffY;
             atlasSprite.scale.x = scale.x;
             atlasSprite.scale.y = scale.y;
             atlasSprite.alpha = alpha;
