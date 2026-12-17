@@ -81,15 +81,13 @@ class Note extends CitroAnimate {
     }
 
     inline function reCenter():Void {
-        if (nominalW <= 0) return;
-        this.x = laneX + (nominalW - this.width) * 0.5 - curOffX;
+        // 38.5 is the on-screen width of a receptor arrow.
+        this.x = laneX + (38.5 - this.width * scale.x) * 0.5;
     }
 
     override public function update():Bool {
         if (!visible) return false;
-        if (this.width > 0 && nominalW > 0) {
-            this.x = laneX + (nominalW - this.width) * 0.5;
-        }
+        reCenter();
 
         var currentSongPos:Float = 0;
         var currentSpeed:Float = 1.0;

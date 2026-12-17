@@ -40,22 +40,12 @@ class StrumNote extends CitroAnimate {
         }
         this.play(target);
         animState = anim;
-        var key = target + '-0';
-        if (frames != null && frames.exists(key)) {
-            var f = frames.get(key);
-            curOffX = f.offsetX;
-            curOffY = f.offsetY;
-        } else {
-            curOffX = 0;
-            curOffY = 0;
-        }
-
         reCenter();
     }
 
     public function updateStrum(held:Bool, hit:Bool, elapsed:Float):Void {
         if (hit) {
-            if (animState != 'confirm') playAnim('confirm', true);
+            if (animState != 'confirm' || finished) playAnim('confirm', true);
             confirmTimer = 0.3;
         } else if (confirmTimer > 0) {
             confirmTimer -= elapsed;
@@ -71,13 +61,12 @@ class StrumNote extends CitroAnimate {
 
     inline function reCenter():Void {
         if (nominalW <= 0) return;
-        this.x = staticX + (nominalW - this.width) * 0.5 - curOffX;
-        this.y = staticY + (nominalH - this.height) * 0.5 - curOffY;
+        this.x = staticX + (nominalW - this.width) * scale.x * 0.5;
+        this.y = staticY + (nominalH - this.height) * scale.y * 0.5;
     }
 
     override public function update():Bool {
-        var r = super.update();
         reCenter();
-        return r;
+        return super.update();
     }
 }

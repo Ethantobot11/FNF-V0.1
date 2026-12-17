@@ -17,6 +17,12 @@ class Character extends CitroAnimate {
     public var cameraPosition:Array<Float> = [0.0, 0.0];
     public var positionArray:Array<Float> = [0.0, 0.0];
     public var jsonScale:Float = 1.0;
+    public var singDuration:Float = 4.0;
+    public var holdTimer:Float = 0;
+    public var midWidth:Float = 0;
+    public var midHeight:Float = 0;
+    var animOffsets:Map<String, Array<Float>> = new Map();
+    var lastAnim:String = "";
 
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
     
@@ -92,7 +98,7 @@ class Character extends CitroAnimate {
 
         var imagePath:String = "characters/" + charName.toUpperCase();
         var sdmcPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
-        var romfsPath = findCaseInsensitivePath("romfs:/assets/data/characters/" + charName + ".json");
+        var romfsPath = findCaseInsensitivePath("romfs:/assets/characters/" + charName + ".json");
 
         var data:Dynamic = null;
         #if sys
@@ -142,6 +148,9 @@ class Character extends CitroAnimate {
             var rawScale = JsonUtil.getFieldTrimmed(data, "scale");
             if (rawScale != null) jsonScale = Std.parseFloat(Std.string(rawScale));
 
+            var rawSing = JsonUtil.getFieldTrimmed(data, "sing_duration");
+            if (rawSing != null) singDuration = Std.parseFloat(Std.string(rawSing));
+
             loadCharacterJson(data);
         } else {
             var hardAnims = hardcodedAnims.get(charName.toLowerCase());
@@ -162,13 +171,39 @@ class Character extends CitroAnimate {
         var ceaPath = findCaseInsensitivePath('romfs:/assets/images/' + imagePath + '.cea');
         super(ceaPath);
 
-        this.x = x;
-        this.y = y;
-        this.scale.set(2.4 * jsonScale, 2.4 * jsonScale);
+        this.x = x + positionArray[0] * StageData.SCALE;
+        this.y = y + positionArray[1] * StageData.SCALE;
+        // Undo the atlas shrinking, then apply the same PC to 3DS factor as the stage.
+        var size:Float = StageData.SCALE * jsonScale / atlasScale;
+        this.scale.set(size, size);
         this.bottom = false;
 
         characterName = charName;
-        this.playAnim('idle'); 
+        dance();
+        midWidth = this.width * size;
+        midHeight = this.height * size;
+    }
+
+    public function dance():Void {
+        holdTimer = 0;
+        if (animMap.exists('danceLeft')) {
+            // This loops by itself, so only start it when something else was playing.
+            if (lastAnim != 'danceLeft') playAnim('danceLeft');
+        } else {
+            playAnim('idle');
+        }
+    }
+
+    public function onBeat(beat:Int):Void {
+        if (holdTimer > 0 || heyTimer > 0) return;
+        if (animMap.exists('danceLeft') || beat % 2 == 0) dance();
+    }
+
+    // restart is false for hold pieces, so the animation is not reset by each one.
+    public function sing(animName:String, restart:Bool):Void {
+        if (restart || lastAnim != animName || finished) playAnim(animName, true);
+        var stepMs:Float = PlayState.instance != null ? PlayState.instance.crochet / 4 : 100;
+        holdTimer = stepMs * 1.1 * singDuration;
     }
 
     function loadCharacterJson(data:Dynamic):Void {
@@ -180,6 +215,10 @@ class Character extends CitroAnimate {
                 var loop:Bool = JsonUtil.getFieldTrimmed(animData, "loop") == true;
                 
                 if (name != "null" && anim != "null" && name != "") {
+                    var off:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(animData, "offsets");
+                    if (off != null && off.length >= 2) {
+                        animOffsets.set(anim, [Std.parseFloat(Std.string(off[0])) * StageData.SCALE, Std.parseFloat(Std.string(off[1])) * StageData.SCALE]);
+                    }
                     animMap.set(anim, name);
                     animLoopMap.set(anim, loop);
                 }
@@ -206,8 +245,20 @@ class Character extends CitroAnimate {
             atlasName = findFrameAnim(animName);
             if (atlasName != null) animMap.set(animName, atlasName);
         }
-        
-        this.play(atlasName != null ? atlasName : animName);
+        // JSON names such as "BF NOTE LEFT0" or "BF HEY" don't match the atlas exactly.
+        if (atlasName != null && !frames.exists(atlasName + '-0')) {
+            var trimmed:String = atlasName;
+            while (trimmed.endsWith("0")) trimmed = trimmed.substr(0, trimmed.length - 1);
+            atlasName = frames.exists(trimmed + '-0') ? trimmed : findFrameAnim(trimmed);
+            if (atlasName != null) animMap.set(animName, atlasName);
+        }
+
+        if (this.play(atlasName != null ? atlasName : animName)) {
+            lastAnim = animName;
+            var off = animOffsets.get(animName);
+            drawOffX = off != null ? off[0] : 0;
+            drawOffY = off != null ? off[1] : 0;
+        }
         
         if (animLoopMap.exists(animName)) {
             this.looped = animLoopMap.get(animName);
@@ -218,6 +269,10 @@ class Character extends CitroAnimate {
 
     override public function update():Bool {
         super.update();
+        if (holdTimer > 0) {
+            holdTimer -= CitroG.deltaTime;
+            if (holdTimer <= 0) dance();
+        }
         if (heyTimer > 0) {
             heyTimer -= CitroG.deltaTime / 1000.0;
             if (heyTimer <= 0) {
