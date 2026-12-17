@@ -69,6 +69,10 @@ class FreeplayState extends MusicBeatState {
         
         if (!hasSongs) {
             songs.push(new SongMetadata("tutorial", "gf", 0xFFA5004D, "tutorial"));
+            songs.push(new SongMetadata("fresh", "dad", 0xFFA5004D, "fresh"));
+            songs.push(new SongMetadata("dad-battle", "dad", 0xFFA5004D, "dad-battle"));
+            songs.push(new SongMetadata("lost-duo", "ArtjomTobotC", 0xFFA5004D, "lost-duo"));
+            songs.push(new SongMetadata("party-time", "ethantobot", 0xFFA5004D, "party-time"));
         }
 
         bg = new CitroSprite(0, 0);
