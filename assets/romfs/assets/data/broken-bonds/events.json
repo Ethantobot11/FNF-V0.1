@@ -1,0 +1,73 @@
+{
+	"song": {
+		"events": [
+			[
+				176.470588235294,
+				[
+					[
+						"Alt Idle Animation",
+						"dad",
+						"-alt"
+					]
+				]
+			],
+			[
+				41470.5882352941,
+				[
+					[
+						"Play Animation",
+						"Transition",
+						"dad"
+					]
+				]
+			],
+			[
+				41558.8235294117,
+				[
+					[
+						"Alt Idle Animation",
+						"",
+						""
+					]
+				]
+
+			],
+			[
+				110588.235294118,
+				[
+					[
+						"Change Character",
+						"dad",
+						"Artjom-Opp"
+					]
+				]
+			],
+			[
+				115964.912280702,
+				[
+					[
+						"Change Character",
+						"dad",
+						"ArtjomC-Opp"
+					]
+				]
+			
+			],
+			[
+				143764.705882353,
+				[
+					[
+						"Change Character",
+						"dad",
+						"ArtjomC-Opp"
+					],
+					[
+						"Change Character",
+						"bf",
+						"ethantobot-Player"
+					]
+				]
+			]
+		]
+	}
+}
