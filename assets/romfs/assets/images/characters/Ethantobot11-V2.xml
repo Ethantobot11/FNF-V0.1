@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="Ethantobot11-V2.png">
+	<!-- Created using the Spritesheet and XML generator -->
+	<!-- https://uncertainprod.github.io/FNF-Spritesheet-XML-generator-Web -->
+	<SubTexture name="Idle40000" x="0" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle30000" x="1016" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle50000" x="1016" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle20000" x="762" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle60000" x="762" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle10000" x="0" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle70000" x="0" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Idle0000" x="1016" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Left20000" x="254" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Left10000" x="508" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Left30000" x="508" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Left0000" x="762" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Left40000" x="762" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right30000" x="0" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right20000" x="254" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right40000" x="254" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right10000" x="508" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right50000" x="508" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right0000" x="508" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Right60000" x="508" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down30000" x="762" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down20000" x="254" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down40000" x="254" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down10000" x="254" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down50000" x="254" y="508" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down0000" x="1016" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Down60000" x="1016" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Up40000" x="1270" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Up30000" x="508" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Up20000" x="1016" y="254" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Up10000" x="762" y="0" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+	<SubTexture name="Up0000" x="0" y="762" width="254" height="254" frameX="2" frameY="2" frameWidth="250" frameHeight="250"/>
+</TextureAtlas>

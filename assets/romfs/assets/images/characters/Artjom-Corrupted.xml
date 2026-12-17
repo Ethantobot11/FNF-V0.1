@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="Artjom-Corrupted.png">
+	<!-- Created with Adobe Animate version 22.0.0.93 -->
+	<!-- http://www.adobe.com/products/animate.html -->
+	<SubTexture name="Down-C0000" x="0" y="3366" width="942" height="1082"/>
+	<SubTexture name="Down-C0001" x="0" y="4448" width="942" height="1082"/>
+	<SubTexture name="Down-C0002" x="0" y="5530" width="942" height="1082"/>
+	<SubTexture name="Down-C0003" x="0" y="6612" width="942" height="1082"/>
+	<SubTexture name="Down-C0004" x="942" y="3366" width="942" height="1082"/>
+	<SubTexture name="Down-C0005" x="1115" y="0" width="942" height="1082"/>
+	<SubTexture name="Down-C0006" x="1115" y="1082" width="942" height="1082"/>
+	<SubTexture name="Idle-C0000" x="1884" y="3299" width="888" height="1104"/>
+	<SubTexture name="Idle-C0001" x="1984" y="2164" width="888" height="1104"/>
+	<SubTexture name="Idle-C0002" x="2057" y="0" width="888" height="1104"/>
+	<SubTexture name="Idle-C0003" x="1811" y="5583" width="888" height="1104"/>
+	<SubTexture name="Idle-C0004" x="2680" y="4403" width="888" height="1104"/>
+	<SubTexture name="Idle-C0005" x="2772" y="3268" width="888" height="1104"/>
+	<SubTexture name="Idle-C0006" x="1811" y="6687" width="888" height="1104"/>
+	<SubTexture name="Left-C0000" x="0" y="0" width="1115" height="1122"/>
+	<SubTexture name="Left-C0001" x="0" y="1122" width="1115" height="1122"/>
+	<SubTexture name="Left-C0002" x="0" y="2244" width="1115" height="1122"/>
+	<SubTexture name="Right-C0000" x="2872" y="1104" width="881" height="1100"/>
+	<SubTexture name="Right-C0001" x="2945" y="0" width="881" height="1100"/>
+	<SubTexture name="Right-C0002" x="2699" y="5507" width="881" height="1100"/>
+	<SubTexture name="Right-C0003" x="3568" y="4372" width="881" height="1100"/>
+	<SubTexture name="Right-C0004" x="2699" y="6607" width="881" height="1100"/>
+	<SubTexture name="Up-C0000" x="1115" y="2164" width="869" height="1135"/>
+	<SubTexture name="Up-C0001" x="942" y="4448" width="869" height="1135"/>
+	<SubTexture name="Up-C0002" x="942" y="5583" width="869" height="1135"/>
+	<SubTexture name="Up-C0003" x="942" y="6718" width="869" height="1135"/>
+	<SubTexture name="Up-C0004" x="1811" y="4448" width="869" height="1135"/>
+</TextureAtlas>

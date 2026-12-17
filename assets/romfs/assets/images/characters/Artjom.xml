@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="Artjom.png">
+	<!-- Created with Adobe Animate version 22.0.0.93 -->
+	<!-- http://www.adobe.com/products/animate.html -->
+	<SubTexture name="Down0000" x="0" y="0" width="1294" height="1457"/>
+	<SubTexture name="Down0001" x="1294" y="0" width="1294" height="1457"/>
+	<SubTexture name="Down0002" x="2588" y="0" width="1294" height="1457"/>
+	<SubTexture name="Down0003" x="3882" y="0" width="1294" height="1457"/>
+	<SubTexture name="Idle0000" x="1544" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0001" x="1544" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0002" x="1544" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0003" x="2184" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0004" x="2824" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0005" x="3464" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0006" x="4104" y="2268" width="640" height="764"/>
+	<SubTexture name="Idle0007" x="0" y="2459" width="640" height="764"/>
+	<SubTexture name="Idle-C0000" x="5176" y="0" width="893" height="1002"/>
+	<SubTexture name="Idle-C0001" x="6069" y="0" width="893" height="1002"/>
+	<SubTexture name="Idle-C0002" x="6962" y="0" width="893" height="1002"/>
+	<SubTexture name="Idle-C0003" x="5176" y="1002" width="893" height="1002"/>
+	<SubTexture name="Idle-C0004" x="6069" y="1002" width="893" height="1002"/>
+	<SubTexture name="Idle-C0005" x="6962" y="1002" width="893" height="1002"/>
+	<SubTexture name="Idle-C0006" x="0" y="1457" width="893" height="1002"/>
+	<SubTexture name="Left0000" x="6598" y="2004" width="651" height="784"/>
+	<SubTexture name="Left0001" x="7249" y="2004" width="651" height="784"/>
+	<SubTexture name="Left0002" x="7249" y="2004" width="651" height="784"/>
+	<SubTexture name="Left0003" x="893" y="2268" width="651" height="784"/>
+	<SubTexture name="Right0000" x="6598" y="2788" width="548" height="739"/>
+	<SubTexture name="Right0001" x="7146" y="2788" width="548" height="739"/>
+	<SubTexture name="Right0002" x="4744" y="2815" width="548" height="739"/>
+	<SubTexture name="Right0003" x="5292" y="2815" width="548" height="739"/>
+	<SubTexture name="Right0004" x="5840" y="2815" width="548" height="739"/>
+	<SubTexture name="Right0005" x="5840" y="2815" width="548" height="739"/>
+	<SubTexture name="Right0006" x="1544" y="3032" width="548" height="739"/>
+	<SubTexture name="Right0007" x="1544" y="3032" width="548" height="739"/>
+	<SubTexture name="Right0008" x="2092" y="3032" width="548" height="739"/>
+	<SubTexture name="Up0000" x="893" y="1457" width="815" height="811"/>
+	<SubTexture name="Up0001" x="1708" y="1457" width="815" height="811"/>
+	<SubTexture name="Up0002" x="2523" y="1457" width="815" height="811"/>
+	<SubTexture name="Up0003" x="3338" y="1457" width="815" height="811"/>
+	<SubTexture name="Up0004" x="4153" y="1457" width="815" height="811"/>
+	<SubTexture name="Up0005" x="4968" y="2004" width="815" height="811"/>
+	<SubTexture name="Up0006" x="5783" y="2004" width="815" height="811"/>
+</TextureAtlas>
