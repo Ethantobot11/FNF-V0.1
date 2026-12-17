@@ -1,0 +1,91 @@
+{
+	"animations": [
+		{
+			"loop": false,
+			"offsets": [
+				-79,
+				-204
+			],
+			"anim": "singUP",
+			"fps": 12,
+			"name": "Up",
+			"indices": []
+		},
+		{
+			"loop": false,
+			"offsets": [
+				-56,
+				-200
+			],
+			"anim": "singDOWN",
+			"fps": 13,
+			"name": "Down",
+			"indices": []
+		},
+		{
+			"offsets": [
+				-40,
+				-200
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "idle",
+			"indices": [],
+			"name": "Idle"
+		},
+		{
+			"offsets": [
+				-56,
+				-201
+			],
+			"loop": false,
+			"fps": 12,
+			"anim": "singRIGHT",
+			"indices": [],
+			"name": "Left"
+		},
+		{
+			"offsets": [
+				-42,
+				-197
+			],
+			"loop": false,
+			"fps": 24,
+			"anim": "singLEFT",
+			"indices": [],
+			"name": "Right"
+		},
+		{
+			"offsets": [
+				0,
+				0
+			],
+			"indices": [],
+			"fps": 32,
+			"anim": "",
+			"loop": true,
+			"name": ""
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/Ethantobto11-test",
+	"position": [
+		-190,
+		-60
+	],
+	"healthicon": "Ethantobot11",
+	"flip_x": false,
+	"healthbar_colors": [
+		255,
+		155,
+		40
+	],
+	"camera_position": [
+		110,
+		460
+	],
+	"sing_duration": 6.1,
+	"scale": 0.5,
+	"_editor_isPlayer": false
+}

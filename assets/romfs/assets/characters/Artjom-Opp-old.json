@@ -1,0 +1,149 @@
+{
+	"animations": [
+		{
+			"offsets": [
+				68,
+				286
+			],
+			"loop": false,
+			"fps": 24,
+			"anim": "singDOWN",
+			"indices": [],
+			"name": "Down"
+		},
+		{
+			"loop": true,
+			"offsets": [
+				1,
+				-41
+			],
+			"anim": "singUP",
+			"fps": 12,
+			"name": "Up",
+			"indices": []
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-77,
+				-47
+			],
+			"anim": "singLEFT",
+			"fps": 15,
+			"name": "Right",
+			"indices": []
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-38,
+				-41
+			],
+			"anim": "singRIGHT",
+			"fps": 24,
+			"name": "Left",
+			"indices": []
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-40,
+				-40
+			],
+			"anim": "idle",
+			"fps": 14,
+			"name": "Idle",
+			"indices": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7
+			]
+		},
+		{
+			"offsets": [
+				-1,
+				41
+			],
+			"indices": [
+				3,
+				4,
+				5,
+				6
+			],
+			"fps": 12,
+			"anim": "singUP-loop",
+			"loop": true,
+			"name": "Up"
+		},
+		{
+			"offsets": [
+				-77,
+				-47
+			],
+			"indices": [
+				4,
+				5,
+				6,
+				7,
+				8
+			],
+			"fps": 15,
+			"anim": "singLEFT-loop",
+			"loop": true,
+			"name": "Right"
+		},
+		{
+			"offsets": [
+				-38,
+				-41
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 24,
+			"anim": "singRIGHT-loop",
+			"loop": true,
+			"name": "Left"
+		},
+		{
+			"offsets": [
+				68,
+				286
+			],
+			"indices": [
+				1,
+				2
+			],
+			"fps": 24,
+			"anim": "singDOWN-loop",
+			"loop": true,
+			"name": "Down"
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/Artjom",
+	"position": [
+		-360,
+		-50
+	],
+	"healthicon": "Artjomtobot",
+	"flip_x": false,
+	"healthbar_colors": [
+		255,
+		255,
+		0
+	],
+	"camera_position": [
+		90,
+		260
+	],
+	"sing_duration": 6.1,
+	"scale": 0.5,
+	"_editor_isPlayer": false
+}

@@ -1,0 +1,36 @@
+{
+	"animations": [
+		{
+			"offsets": [
+				367,
+				325
+			],
+			"loop": false,
+			"fps": 30,
+			"anim": "idle",
+			"indices": [],
+			"name": "Negro"
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/Black",
+	"position": [
+		-230,
+		300
+	],
+	"healthicon": "nugget",
+	"flip_x": true,
+	"healthbar_colors": [
+		49,
+		176,
+		209
+	],
+	"camera_position": [
+		780,
+		-540
+	],
+	"sing_duration": 6.1,
+	"scale": 2.47,
+	"_editor_isPlayer": true
+}

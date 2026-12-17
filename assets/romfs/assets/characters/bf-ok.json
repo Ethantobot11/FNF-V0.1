@@ -1,0 +1,55 @@
+{
+	"animations": [
+		{
+			"offsets": [404, 611],
+			"indices": [],
+			"fps": 22,
+			"anim": "idle",
+			"loop": true,
+			"name": "ethan idle"
+		},
+		{
+			"offsets": [404, 611],
+			"indices": [],
+			"fps": 10,
+			"anim": "singLEFT",
+			"loop": false,
+			"name": "ethan left"
+		},
+		{
+			"offsets": [405, 612],
+			"indices": [],
+			"fps": 10,
+			"anim": "singRIGHT",
+			"loop": false,
+			"name": "ethan right"
+		},
+		{
+			"offsets": [404, 611],
+			"indices": [],
+			"fps": 10,
+			"anim": "singUP",
+			"loop": false,
+			"name": "ethan up"
+		},
+		{
+			"offsets": [404, 611],
+			"indices": [],
+			"fps": 10,
+			"anim": "singDOWN",
+			"loop": false,
+			"name": "ethan down"
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/ethan-gacha",
+	"position": [100, 450],
+	"healthicon": "Ethantobot11",
+	"flip_x": false,
+	"healthbar_colors": [49, 176, 209],
+	"camera_position": [490, -510],
+	"sing_duration": 4,
+	"scale": 0.95,
+	"_editor_isPlayer": true
+}

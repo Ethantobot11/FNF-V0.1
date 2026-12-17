@@ -1,0 +1,172 @@
+{
+	"animations": [
+		{
+			"offsets": [
+				-27,
+				-197
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "idle-alt",
+			"indices": [],
+			"name": "Idle-alt"
+		},
+		{
+			"offsets": [
+				-72,
+				-208
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "idle",
+			"indices": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9
+			],
+			"name": "Idle"
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-25,
+				-207
+			],
+			"anim": "singDOWN-hold",
+			"fps": 13,
+			"name": "Down",
+			"indices": [
+				0,
+				1
+			]
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-35,
+				-195
+			],
+			"anim": "singUP-hold",
+			"fps": 12,
+			"name": "Up",
+			"indices": [
+				0,
+				1
+			]
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-36,
+				-190
+			],
+			"anim": "singRIGHT-hold",
+			"fps": 12,
+			"name": "Right",
+			"indices": [
+				0,
+				1
+			]
+		},
+		{
+			"loop": true,
+			"offsets": [
+				6,
+				-202
+			],
+			"anim": "singLEFT-hold",
+			"fps": 12,
+			"name": "Left",
+			"indices": [
+				0,
+				1
+			]
+		},
+		{
+			"offsets": [
+				3,
+				-202
+			],
+			"loop": false,
+			"fps": 24,
+			"anim": "singLEFT",
+			"indices": [
+				0,
+				1,
+				2
+			],
+			"name": "Left"
+		},
+		{
+			"offsets": [
+				-36,
+				-192
+			],
+			"loop": false,
+			"fps": 12,
+			"anim": "singRIGHT",
+			"indices": [
+				0,
+				1,
+				2
+			],
+			"name": "Right"
+		},
+		{
+			"offsets": [
+				-33,
+				-194
+			],
+			"loop": false,
+			"fps": 12,
+			"anim": "singUP",
+			"indices": [
+				0,
+				1,
+				2
+			],
+			"name": "Up"
+		},
+		{
+			"offsets": [
+				-25,
+				-207
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 13,
+			"anim": "singDOWN",
+			"loop": false,
+			"name": "Down"
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/Ethantobto11-V4",
+	"position": [
+		-190,
+		-60
+	],
+	"healthicon": "Ethantobot11",
+	"flip_x": false,
+	"healthbar_colors": [
+		255,
+		155,
+		40
+	],
+	"camera_position": [
+		110,
+		460
+	],
+	"sing_duration": 6.1,
+	"scale": 0.5,
+	"_editor_isPlayer": false
+}

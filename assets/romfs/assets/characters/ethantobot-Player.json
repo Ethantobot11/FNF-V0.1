@@ -1,0 +1,270 @@
+{
+	"animations": [
+		{
+			"loop": true,
+			"offsets": [
+				-27,
+				-200
+			],
+			"anim": "idle-alt",
+			"fps": 24,
+			"name": "Idle-alt",
+			"indices": []
+		},
+		{
+			"loop": true,
+			"offsets": [
+				-35,
+				-211
+			],
+			"anim": "idle",
+			"fps": 24,
+			"name": "Idle",
+			"indices": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9
+			]
+		},
+		{
+			"offsets": [
+				-41,
+				-195
+			],
+			"loop": false,
+			"fps": 12,
+			"anim": "singUP",
+			"indices": [
+				0,
+				1,
+				2
+			],
+			"name": "Up"
+		},
+		{
+			"offsets": [
+				-67,
+				-202
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "singRIGHT-hold",
+			"indices": [
+				0,
+				1
+			],
+			"name": "Right-Player"
+		},
+		{
+			"offsets": [
+				26,
+				-192
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "singLEFT-hold",
+			"indices": [
+				0,
+				1
+			],
+			"name": "Left-Player"
+		},
+		{
+			"offsets": [
+				-24,
+				-208
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "singDOWN-hold",
+			"indices": [
+				0,
+				1
+			],
+			"name": "Down"
+		},
+		{
+			"offsets": [
+				-42,
+				-195
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "singUP-hold",
+			"indices": [
+				0,
+				1
+			],
+			"name": "Up"
+		},
+		{
+			"offsets": [
+				-42,
+				-195
+			],
+			"loop": true,
+			"fps": 24,
+			"anim": "singUP-alt",
+			"indices": [
+				0,
+				1
+			],
+			"name": "Up"
+		},
+		{
+			"loop": false,
+			"offsets": [
+				-19,
+				-207
+			],
+			"anim": "singDOWNmiss",
+			"fps": 12,
+			"name": "Down-Miss",
+			"indices": []
+		},
+		{
+			"loop": false,
+			"offsets": [
+				23,
+				-190
+			],
+			"anim": "singLEFTmiss",
+			"fps": 12,
+			"name": "Left-Miss",
+			"indices": []
+		},
+		{
+			"loop": false,
+			"offsets": [
+				-62,
+				-200
+			],
+			"anim": "singRIGHTmiss",
+			"fps": 12,
+			"name": "Right-Miss",
+			"indices": []
+		},
+		{
+			"offsets": [
+				-10,
+				-174
+			],
+			"indices": [],
+			"fps": 12,
+			"anim": "singUPmiss",
+			"loop": false,
+			"name": "Up-Miss"
+		},
+		{
+			"offsets": [
+				-24,
+				-207
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 13,
+			"anim": "singDOWN",
+			"loop": false,
+			"name": "Down"
+		},
+		{
+			"offsets": [
+				-24,
+				-207
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 13,
+			"anim": "singDOWN-alt",
+			"loop": false,
+			"name": "Down"
+		},
+		{
+			"offsets": [
+				-65,
+				-202
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 12,
+			"anim": "singRIGHT",
+			"loop": false,
+			"name": "Right-Player"
+		},
+		{
+			"offsets": [
+				-65,
+				-202
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 12,
+			"anim": "singRIGHT-alt",
+			"loop": false,
+			"name": "Right-Player"
+		},
+		{
+			"offsets": [
+				27,
+				-189
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 24,
+			"anim": "singLEFT",
+			"loop": false,
+			"name": "Left-Player"
+		},
+		{
+			"offsets": [
+				27,
+				-189
+			],
+			"indices": [
+				0,
+				1
+			],
+			"fps": 24,
+			"anim": "singLEFT-alt",
+			"loop": false,
+			"name": "Left-Player"
+		}
+	],
+	"vocals_file": "",
+	"no_antialiasing": false,
+	"image": "characters/Ethantobto11-V4",
+	"position": [
+		-130,
+		-60
+	],
+	"healthicon": "Ethantobot11",
+	"flip_x": false,
+	"healthbar_colors": [
+		255,
+		155,
+		40
+	],
+	"camera_position": [
+		-250,
+		460
+	],
+	"sing_duration": 6.1,
+	"scale": 0.5,
+	"_editor_isPlayer": true
+}
