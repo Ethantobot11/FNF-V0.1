@@ -15,7 +15,7 @@ using StringTools;
 class FreeplayState extends MusicBeatState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
-    var curDifficulty:Int = 0;
+    var curDifficulty:Int = 1; // 0 = Easy, 1 = Normal, 2 = Hard
     var bg:CitroSprite;
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
@@ -72,8 +72,9 @@ class FreeplayState extends MusicBeatState {
         }
 
         bg = new CitroSprite(0, 0);
-        bg.makeGraphic(CitroG.WIDTH, CitroG.HEIGHT, 0xFF000000);
-        bg.bottom = false;
+        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.scale.set(0.5, 0.5);
+        bg.screenCenter();
         CitroG.state.members.push(bg);
 
         for (i in 0...songs.length) {
@@ -103,15 +104,21 @@ class FreeplayState extends MusicBeatState {
         scoreText = new CitroText(390, 10, "PERSONAL BEST: 0 (0.00%)");
         scoreText.alignment = RIGHT;
         scoreText.scale.set(0.4, 0.4);
+        scoreText.borderStyle = OUTLINE;
+        scoreText.borderColor = 0xFFFFFFFF;
+        scoreText.borderSize = 1;
         scoreText.bottom = false;
         CitroG.state.members.push(scoreText);
 
         diffText = new CitroText(390, 35, "< NORMAL >");
         diffText.alignment = RIGHT;
         diffText.scale.set(0.4, 0.4);
+        diffText.borderStyle = OUTLINE;
+        diffText.borderColor = 0xFFFFFFFF;
+        diffText.borderSize = 1;
         diffText.bottom = false;
         CitroG.state.members.push(diffText);
-        
+
         bottomBar = new CitroSprite(0, 215);
         bottomBar.makeGraphic(CitroG.WIDTH, 25, 0xFF000000);
         bottomBar.alpha = 0.6;
@@ -122,6 +129,9 @@ class FreeplayState extends MusicBeatState {
         bottomText.alignment = CENTER;
         bottomText.screenCenter(X);
         bottomText.scale.set(0.35, 0.35);
+        bottomText.borderStyle = OUTLINE;
+        bottomText.borderColor = 0xFFFFFFFF;
+        bottomText.borderSize = 1;
         bottomText.bottom = false;
         CitroG.state.members.push(bottomText);
 
@@ -153,30 +163,34 @@ class FreeplayState extends MusicBeatState {
             return;
         }
 
-        if (HID.keyPressed(HIDKey.UP)) {
-            changeSelection(-1);
-        }
-        if (HID.keyPressed(HIDKey.DOWN)) {
-            changeSelection(1);
-        }
-
-        if (HID.keyPressed(HIDKey.LEFT)) {
-            changeDiff(-1);
-        }
-        if (HID.keyPressed(HIDKey.RIGHT)) {
-            changeDiff(1);
-        }
-
+        if (HID.keyPressed(HIDKey.UP)) changeSelection(-1);
+        if (HID.keyPressed(HIDKey.DOWN)) changeSelection(1);
+        if (HID.keyPressed(HIDKey.LEFT)) changeDiff(-1);
+        if (HID.keyPressed(HIDKey.RIGHT)) changeDiff(1);
         if (HID.keyPressed(HIDKey.A)) {
             stopPreview();
             if (songs.length > 0) {
                 var selected = songs[curSelected];
                 try {
-                    PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
+                    var diffSuffix = "";
+                    if (curDifficulty == 0) diffSuffix = "-easy";
+                    else if (curDifficulty == 2) diffSuffix = "-hard";
+                    var songId = selected.songName.toLowerCase() + diffSuffix;
+                    var loadedSong = Song.loadFromJson(songId, selected.songName.toLowerCase());
+                    if (loadedSong == null) {
+                        trace("Difficulty file not found, loading Normal chart.");
+                        loadedSong = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
+                    }
+                    
+                    PlayState.SONG = loadedSong;
                     CitroG.sound.stopMusic();
                     LoadingState.loadAndSwitchState(new PlayState());
                 } catch (e:Dynamic) {
                     trace("Failed to load song: " + e);
+                    // Emergency fallback
+                    PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
+                    CitroG.sound.stopMusic();
+                    LoadingState.loadAndSwitchState(new PlayState());
                 }
             }
         }
@@ -197,12 +211,9 @@ class FreeplayState extends MusicBeatState {
         }
 
         intendedColor = songs[curSelected].color;
-        var diffs:Array<String> = ["EASY", "NORMAL", "HARD"];
-        diffText.text = "< " + diffs[curDifficulty] + " >";
+        updateDiffText();
         
-        if (playSound) {
-            CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
-        }
+        if (playSound) CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
     }
 
     function changeDiff(change:Int = 0):Void {
@@ -210,9 +221,13 @@ class FreeplayState extends MusicBeatState {
         if (curDifficulty < 0) curDifficulty = 2;
         if (curDifficulty > 2) curDifficulty = 0;
         
+        updateDiffText();
+        CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+    }
+
+    function updateDiffText():Void {
         var diffs:Array<String> = ["EASY", "NORMAL", "HARD"];
         diffText.text = "< " + diffs[curDifficulty] + " >";
-        CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
     }
 
     function playPreview():Void {
