@@ -21,6 +21,7 @@ class Character extends CitroAnimate {
     public var holdTimer:Float = 0;
     public var midWidth:Float = 0;
     public var midHeight:Float = 0;
+    public var flipX:Bool = false;
 
     var animOffsets:Map<String, Array<Float>> = new Map();
     var lastAnim:String = "";
@@ -151,6 +152,10 @@ class Character extends CitroAnimate {
 
             var rawSing = JsonUtil.getFieldTrimmed(data, "sing_duration");
             if (rawSing != null) singDuration = Std.parseFloat(Std.string(rawSing));
+            var rawFlipX = JsonUtil.getFieldTrimmed(data, "flip_x");
+            if (rawFlipX != null) {
+                flipX = (rawFlipX == true);
+            }
 
             loadCharacterJson(data);
         } else {
@@ -171,6 +176,9 @@ class Character extends CitroAnimate {
 
         var ceaPath = findCaseInsensitivePath('romfs:/assets/images/' + imagePath + '.cea');
         super(ceaPath);
+        if (flipX && atlasSprite != null) {
+            atlasSprite.flipX = true;
+        }
 
         this.x = x + positionArray[0] * StageData.SCALE;
         this.y = y + positionArray[1] * StageData.SCALE;
