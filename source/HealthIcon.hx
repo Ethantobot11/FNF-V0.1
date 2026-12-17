@@ -10,6 +10,7 @@ class HealthIcon extends CitroSprite {
     public var framesPerRow:Int = 2;
     public var useCEA:Bool = false;
     public var ceaAnim:CitroAnimate = null;
+    var lastLosing:Bool = false;
 
     public function new(x:Float, y:Float, char:String, isPlayer:Bool) {
         super(x, y);
@@ -58,7 +59,11 @@ class HealthIcon extends CitroSprite {
 
     public function updateHealth(health:Float):Void {
         if (useCEA && ceaAnim != null) {
-            ceaAnim.play(health < 1.0 ? 'lose' : 'idle');
+            var losing = health < 1.0;
+            if (losing != lastLosing) {
+                lastLosing = losing;
+                ceaAnim.play(losing ? 'lose' : 'idle');
+            }
         } else {
             setFrameIndex(health < 1.0 ? 1 : 0);
         }

@@ -16,9 +16,15 @@ typedef StageFile = {
 }
 
 class StageData {
-	static var scaleX:Float = 400.0 / 1280.0;
-	static var scaleY:Float = 240.0 / 720.0;
+	// Stage and character JSON files use PC (1280x720) coordinates.
+	public static inline var SCALE:Float = 0.3125;
 	
+	static function pair(data:Dynamic, key:String):Array<Float> {
+		var arr:Array<Dynamic> = cast JsonUtil.getFieldTrimmed(data, key);
+		if (arr == null || arr.length < 2) return [0.0, 0.0];
+		return [Std.parseFloat(Std.string(arr[0])) * SCALE, Std.parseFloat(Std.string(arr[1])) * SCALE];
+	}
+
 	public static function getStageFile(stage:String):StageFile {
 		var path = 'romfs:/assets/stages/' + stage + '.json';
 		var data = JsonUtil.loadJson(path);
@@ -29,12 +35,12 @@ class StageData {
 			var rawOpponent = JsonUtil.getFieldTrimmed(data, "opponent");
 			var rawZoom = JsonUtil.getFieldTrimmed(data, "defaultZoom");
 			var rawCamSpeed = JsonUtil.getFieldTrimmed(data, "camera_speed");
-			var bfX:Float = 240.0;
+			var bfX:Float = 770.0;
 			var bfY:Float = 100.0;
-			var gfX:Float = 125.0;
-			var gfY:Float = 40.0;
-			var opX:Float = 30.0;
-			var opY:Float = 40.0;
+			var gfX:Float = 400.0;
+			var gfY:Float = 130.0;
+			var opX:Float = 100.0;
+			var opY:Float = 100.0;
 			if (rawBoyfriend != null) {
 				var arr:Array<Dynamic> = cast rawBoyfriend;
 				if (arr != null && arr.length >= 2) {
@@ -57,9 +63,9 @@ class StageData {
 				}
 			}
 
-			if (bfX > 500) { bfX *= scaleX; bfY *= scaleY; }
-			if (gfX > 500) { gfX *= scaleX; gfY *= scaleY; }
-			if (opX > 500) { opX *= scaleX; opY *= scaleY; }
+			bfX *= SCALE; bfY *= SCALE;
+			gfX *= SCALE; gfY *= SCALE;
+			opX *= SCALE; opY *= SCALE;
 			var zoom = rawZoom != null ? Std.parseFloat(Std.string(rawZoom)) : 0.9;
 			var camSpeed = rawCamSpeed != null ? Std.parseFloat(Std.string(rawCamSpeed)) : 1.0;
 			return {
@@ -70,15 +76,15 @@ class StageData {
 				girlfriend: [gfX, gfY],
 				opponent: [opX, opY],
 				hide_girlfriend: JsonUtil.getFieldTrimmed(data, "hide_girlfriend") == true,
-				camera_boyfriend: [0.0, 0.0],
-				camera_opponent: [0.0, 0.0],
-				camera_girlfriend: [0.0, 0.0],
+				camera_boyfriend: pair(data, "camera_boyfriend"),
+				camera_opponent: pair(data, "camera_opponent"),
+				camera_girlfriend: pair(data, "camera_girlfriend"),
 				camera_speed: camSpeed
 			};
 		}
 		return {
 			directory: "", defaultZoom: 0.9, isPixelStage: false,
-			boyfriend: [240.0, 100.0], girlfriend: [125.0, 40.0], opponent: [30.0, 40.0],
+			boyfriend: [770.0 * SCALE, 100.0 * SCALE], girlfriend: [400.0 * SCALE, 130.0 * SCALE], opponent: [100.0 * SCALE, 100.0 * SCALE],
 			hide_girlfriend: false,
 			camera_boyfriend: [0.0, 0.0], camera_opponent: [0.0, 0.0], camera_girlfriend: [0.0, 0.0],
 			camera_speed: 1.0

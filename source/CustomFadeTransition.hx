@@ -37,6 +37,11 @@ class CustomFadeTransition extends CitroSubState {
         transBlack.alpha = isTransIn ? 1.0 : 0.0;
         add(transBlack);
         
+    }
+
+    // Tweens created before the substate is open never run, so start it here.
+    override public function create():Void {
+        super.create();
         if (isTransIn) {
             CitroTween.tweenObject(transBlack, {alpha: 0.0}, duration, {
                 onComplete: function() {
@@ -46,13 +51,10 @@ class CustomFadeTransition extends CitroSubState {
         } else {
             CitroTween.tweenObject(transBlack, {alpha: 1.0}, duration, {
                 onComplete: function() {
-                    if (finishCallback != null) {
-                        finishCallback();
-                    }
-                    if (nextState != null) {
-                        CitroG.switchState(nextState);
-                    }
+                    var next = nextState;
                     close();
+                    if (finishCallback != null) finishCallback();
+                    if (next != null) CitroG.switchState(next);
                 }
             });
         }

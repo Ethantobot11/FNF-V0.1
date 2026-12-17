@@ -12,7 +12,16 @@ import haxe3ds.services.HID.HIDKey;
 import Controls;
 import Song;
 
+typedef ChartNote = {
+    var strumTime:Float;
+    var noteData:Int;
+    var mustPress:Bool;
+    var isSustain:Bool;
+    var isSustainEnd:Bool;
+}
+
 class PlayState extends MusicBeatState {
+    static inline var MAX_ACTIVE_NOTES:Int = 35;
     public static var instance:PlayState;
     public static var SONG:Song = null;
     public var splashPool:Array<NoteSplash> = [];
@@ -24,7 +33,7 @@ class PlayState extends MusicBeatState {
     public var dad:Character;
     public var gf:Character;
     public var notes:Array<Note> = [];
-    public var unspawnNotes:Array<Note> = [];
+    public var unspawnNotes:Array<ChartNote> = [];
     public var strumLineNotes:Array<StrumNote> = [];
     public var noteSplashes:Array<NoteSplash> = [];
     public var eventNotes:Array<Dynamic> = [];
@@ -37,6 +46,7 @@ class PlayState extends MusicBeatState {
     public var camCurrentX:Float = 0;
     public var camCurrentY:Float = 0;
     public var currentSection:Int = 0;
+    var lastBeat:Int = -100;
     public var songSpeed:Float = 1.0;
     public var playbackRate:Float = 1.0;
 
@@ -98,14 +108,16 @@ class PlayState extends MusicBeatState {
         add(cam);
 
         if (stageName == 'stage') {
-            stageBg = new CitroSprite(0, 0);
+            stageBg = new CitroSprite(-600 * StageData.SCALE, -200 * StageData.SCALE);
             stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
-            stageBg.scale.set(0.5, 0.5);
+            var bgScale:Float = StageData.SCALE * 2560 / stageBg.sheetWidth;
+            stageBg.scale.set(bgScale, bgScale);
             cam.add(stageBg);
             
-            stageFront = new CitroSprite(0, 20);
+            stageFront = new CitroSprite(-650 * StageData.SCALE, 600 * StageData.SCALE);
             stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
-            stageFront.scale.set(0.55, 0.55);
+            var frontScale:Float = StageData.SCALE * 1.1 * 2560 / stageFront.sheetWidth;
+            stageFront.scale.set(frontScale, frontScale);
             cam.add(stageFront);
         }
         
@@ -113,9 +125,9 @@ class PlayState extends MusicBeatState {
         dad = new Character(stageData.opponent[0], stageData.opponent[1], SONG.player2);
         boyfriend = new Character(stageData.boyfriend[0], stageData.boyfriend[1], SONG.player1);
         
-        //cam.add(gf);
-        //cam.add(dad);
-        //cam.add(boyfriend);
+        cam.add(gf);
+        cam.add(dad);
+        cam.add(boyfriend);
 
         var barWidth:Float = 320.0;
         var barHeight:Float = 15.0;
@@ -152,8 +164,11 @@ class PlayState extends MusicBeatState {
             add(splash);
         }
 
-        camCurrentX = 0;
-        camCurrentY = 0;
+        moveCamera(SONG.notes.length > 0 && !SONG.notes[0].mustHitSection);
+        camCurrentX = camTargetX;
+        camCurrentY = camTargetY;
+        cam.x = camCurrentX;
+        cam.y = camCurrentY;
         
         parseEvents();
         generateSong();
@@ -216,65 +231,68 @@ class PlayState extends MusicBeatState {
         }
     }
 
-        function getNote(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool):Note {
-        for (n in notePool) {
-            if (!n.visible) {
-                n.reset(strumTime, noteData, mustPress, player, isSustain);
-                add(n);
-                return n;
-            }
-        }
-        var newNote = new Note(strumTime, noteData, mustPress, player, isSustain);
-        newNote.bottom = false;
-        notePool.push(newNote);
-        add(newNote);
-        return newNote;
-    }
-
-    function generateSong():Void {
+        function generateSong():Void {
         notes = [];
         unspawnNotes = [];
-        var stepCrochet:Float = crochet / 4;
-        
+        notePool = [];
+        unspawnIndex = 0;
+
+        // Only these sprites ever exist; they are reused for the whole song.
+        for (i in 0...MAX_ACTIVE_NOTES) {
+            var note = new Note(0, 0, false, 0, false);
+            note.visible = false;
+            notePool.push(note);
+            add(note);
+        }
+
+        // Same hold piece spacing as before, measured once.
+        var probe = notePool[0];
+        probe.reset(0, 0, false, 0, true);
+        var piecePx:Float = probe.height * 0.5;
+        probe.visible = false;
+        if (piecePx <= 0) piecePx = 22;
+        var holdStep:Float = piecePx / (0.45 * songSpeed);
+        if (holdStep < 10) holdStep = 10;
+
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
                 var strumTime:Float = songNotes[0];
                 var rawNoteData:Float = songNotes[1];
                 if (rawNoteData < 0) continue;
-                
+
                 var noteData:Int = Std.int(rawNoteData % 4);
                 if (noteData < 0 || noteData > 3) continue;
-                
+
                 var mustPress:Bool = rawNoteData > 3 ? !section.mustHitSection : section.mustHitSection;
-                var player:Int = mustPress ? 1 : 0;
                 var susLength:Float = songNotes[2];
-                
-                var swagNote = getNote(strumTime, noteData, mustPress, player, false);
-                swagNote.sustainLength = susLength;
-                unspawnNotes.push(swagNote);
-                
+
+                addChartNote(strumTime, noteData, mustPress, false, false);
+
                 if (susLength > 0) {
-                    var firstSus = getNote(strumTime, noteData, mustPress, player, true);
-                    firstSus.isSustainEnd = false;
-                    swagNote.tail.push(firstSus);
-                    unspawnNotes.push(firstSus);
-                    var piecePx:Float = firstSus.height * 0.5;
-                    if (piecePx <= 0) piecePx = 22;
-                    var holdStep:Float = piecePx / (0.45 * songSpeed);
-                    if (holdStep < 10) holdStep = 10;
+                    addChartNote(strumTime, noteData, mustPress, true, false);
                     var floorSus:Int = Math.floor(susLength / holdStep);
                     for (susNote in 1...floorSus + 1) {
-                        var sustainTime = strumTime + (holdStep * susNote);
-                        var isEnd = (susNote == floorSus);
-                        var sustainNote = getNote(sustainTime, noteData, mustPress, player, true);
-                        sustainNote.isSustainEnd = isEnd;
-                        swagNote.tail.push(sustainNote);
-                        unspawnNotes.push(sustainNote);
+                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus);
                     }
                 }
             }
         }
+        // The spawn loop needs time order.
+        unspawnNotes.sort(function(a, b) {
+            return a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0);
+        });
         generatedMusic = true;
+    }
+
+    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool):Void {
+        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd});
+    }
+
+    function spawnNote(data:ChartNote):Void {
+        var note = notePool.pop();
+        note.reset(data.strumTime, data.noteData, data.mustPress, data.mustPress ? 1 : 0, data.isSustain);
+        if (data.isSustainEnd) note.setSustainEnd();
+        notes.push(note);
     }
 
     function startCountdown():Void {
@@ -286,9 +304,9 @@ class PlayState extends MusicBeatState {
         
         var swagCounter:Int = 0;
         CitroTimer.start(crochet / 1000 / playbackRate, function() {
-            if (gf != null && swagCounter % 2 == 0) gf.playAnim('idle');
-            if (boyfriend != null && swagCounter % 2 == 0) boyfriend.playAnim('idle');
-            if (dad != null && swagCounter % 2 == 0) dad.playAnim('idle');
+            if (gf != null && swagCounter % 2 == 0) gf.dance();
+            if (boyfriend != null && swagCounter % 2 == 0) boyfriend.dance();
+            if (dad != null && swagCounter % 2 == 0) dad.dance();
 
             switch (swagCounter) {
                 case 0:
@@ -360,11 +378,19 @@ class PlayState extends MusicBeatState {
                 crochet = 60000 / bpm;
             }
             if (section.gfSection) {
-                camTargetX = gf.x + (gf.width * gf.scale.x / 2) + stageData.camera_girlfriend[0];
-                camTargetY = gf.y + (gf.height * gf.scale.y / 2) + stageData.camera_girlfriend[1];
+                camTargetX = gf.x + gf.midWidth / 2 + gf.cameraPosition[0] * StageData.SCALE + stageData.camera_girlfriend[0] - 200;
+                camTargetY = gf.y + gf.midHeight / 2 + gf.cameraPosition[1] * StageData.SCALE + stageData.camera_girlfriend[1] - 120;
             } else {
                 moveCamera(!section.mustHitSection);
             }
+        }
+
+        var beat:Int = Math.floor(songPosition / crochet);
+        if (startedCountdown && beat != lastBeat) {
+            lastBeat = beat;
+            if (gf != null) gf.onBeat(beat);
+            if (dad != null) dad.onBeat(beat);
+            if (boyfriend != null) boyfriend.onBeat(beat);
         }
 
         var percent = health / 2.0;
@@ -400,14 +426,9 @@ class PlayState extends MusicBeatState {
         }
 
         var spawnWindow:Float = 800;
-        var maxActive:Int = 35;
-        
-        if (unspawnNotes.length > 0 && notes.length < maxActive) {
-            while (unspawnIndex < unspawnNotes.length && unspawnNotes[unspawnIndex].strumTime - songPosition < spawnWindow && notes.length < maxActive) {
-                var note = unspawnNotes[unspawnIndex++];
-                notes.push(note);
-                note.visible = true;
-            }
+
+        while (unspawnIndex < unspawnNotes.length && notePool.length > 0 && unspawnNotes[unspawnIndex].strumTime - songPosition < spawnWindow) {
+            spawnNote(unspawnNotes[unspawnIndex++]);
         }
 
         if (generatedMusic) {
@@ -423,67 +444,45 @@ class PlayState extends MusicBeatState {
             var i = notes.length - 1;
             while (i >= 0) {
                 var note = notes[i];
-                if (note == null || !note.visible) {
-                    notes[i] = notes[notes.length - 1];
-                    notes.pop();
-                    i--;
-                    continue;
+                var hit:Bool = false;
+                if (note.mustPress) {
+                    // Hold pieces count while the button is held down.
+                    hit = note.isSustainNote
+                        ? songPosition >= note.strumTime && checkNoteHeld(note.noteData)
+                        : checkNotePress(note.noteData) && note.canBeHit(songPosition);
+                } else {
+                    hit = songPosition >= note.strumTime;
                 }
 
-                if (note.mustPress && checkNotePress(note.noteData) && note.canBeHit(songPosition)) {
+                if (hit) {
                     note.wasGoodHit = true;
-                    hitThisFrame[note.noteData] = true;
-                    spawnNoteSplash(note);
-                    health += 0.023;
-                    if (boyfriend != null && boyfriend.animMap != null) {
-                        var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT"; 
-                            case 1: "singDOWN"; 
-                            case 2: "singUP"; 
-                            case 3: "singRIGHT"; 
-                            default: "idle";
-                        }
-
-                        if (!boyfriend.animMap.exists(animToPlay) && animToPlay == "idle") {
-                            animToPlay = (Std.random(2) == 0) ? "danceLeft" : "danceRight";
-                        }
-                        
-                        boyfriend.playAnim(animToPlay, true);
-                        boyfriend.heyTimer = 0.6;
+                    var anim:String = switch(note.noteData) {
+                        case 0: "singLEFT";
+                        case 1: "singDOWN";
+                        case 2: "singUP";
+                        default: "singRIGHT";
                     }
-                    note.visible = false;
-                    CitroG.state.remove(note);
-                }
-                if (!note.mustPress && note.canBeHit(songPosition)) {
-                    note.wasGoodHit = true;
-                    if (note.noteData >= 0 && note.noteData < 4) {
+                    if (note.mustPress) {
+                        hitThisFrame[note.noteData] = true;
+                        if (!note.isSustainNote) spawnNoteSplash(note);
+                        health = Math.min(2.0, health + (note.isSustainNote ? 0.004 : 0.023));
+                        if (boyfriend != null) boyfriend.sing(anim, !note.isSustainNote);
+                    } else {
                         hitDadThisFrame[note.noteData] = true;
-                    }
-                    
-                    if (dad != null) {
-                        var animToPlay = switch(note.noteData) {
-                            case 0: "singLEFT"; 
-                            case 1: "singDOWN"; 
-                            case 2: "singUP"; 
-                            case 3: "singRIGHT"; 
-                            default: "idle";
-                        }
-
-                        if (!dad.animMap.exists(animToPlay) && animToPlay == "idle") {
-                            animToPlay = (Std.random(2) == 0) ? "danceLeft" : "danceRight";
-                        }
-                        
-                        dad.playAnim(animToPlay, true);
-                        dad.heyTimer = 0.6;
+                        if (dad != null) dad.sing(anim, !note.isSustainNote);
                     }
                     note.visible = false;
-                    CitroG.state.remove(note);
                 }
 
                 if (note.visible && songPosition > note.strumTime + 350) {
-                    if (note.mustPress) health -= 0.0475;
+                    if (note.mustPress) health -= note.isSustainNote ? 0.008 : 0.0475;
                     note.visible = false;
-                    CitroG.state.remove(note);
+                }
+                // Give finished notes back to the pool right away.
+                if (!note.visible) {
+                    notes[i] = notes[notes.length - 1];
+                    notes.pop();
+                    notePool.push(note);
                 }
                 i--;
             }
@@ -530,6 +529,16 @@ class PlayState extends MusicBeatState {
         }
     }
 
+    function checkNoteHeld(noteData:Int):Bool {
+        return switch(noteData) {
+            case 0: controls.NOTE_LEFT;
+            case 1: controls.NOTE_DOWN;
+            case 2: controls.NOTE_UP;
+            case 3: controls.NOTE_RIGHT;
+            default: false;
+        }
+    }
+
     function getColorName(noteData:Int):String {
         return switch(noteData) {
             case 0: "purple";
@@ -562,16 +571,15 @@ class PlayState extends MusicBeatState {
 
     public function getStrumIndex(note:Note):Int { return note.mustPress ? (note.noteData + 4) : note.noteData; }
 
+    // Same framing rules as Psych Engine, scaled to the top screen (400x240).
     public function moveCamera(isDad:Bool):Void {
-        if (isDad) {
-            var camOff = (dad != null) ? dad.cameraPosition : [0.0, 0.0];
-            camTargetX = dad.x + (dad.width * dad.scale.x / 2) + stageData.camera_opponent[0] + camOff[0];
-            camTargetY = dad.y + (dad.height * dad.scale.y / 2) + stageData.camera_opponent[1] + camOff[1];
-        } else {
-            var camOff = (boyfriend != null) ? boyfriend.cameraPosition : [0.0, 0.0];
-            camTargetX = boyfriend.x + (boyfriend.width * boyfriend.scale.x / 2) + stageData.camera_boyfriend[0] + camOff[0];
-            camTargetY = boyfriend.y + (boyfriend.height * boyfriend.scale.y / 2) + stageData.camera_boyfriend[1] + camOff[1];
-        }
+        var c = isDad ? dad : boyfriend;
+        if (c == null) return;
+        var off = isDad ? stageData.camera_opponent : stageData.camera_boyfriend;
+        var shiftX:Float = isDad ? 150 + c.cameraPosition[0] : -100 - c.cameraPosition[0];
+        var shiftY:Float = -100 + c.cameraPosition[1];
+        camTargetX = c.x + c.midWidth / 2 + shiftX * StageData.SCALE + off[0] - 200;
+        camTargetY = c.y + c.midHeight / 2 + shiftY * StageData.SCALE + off[1] - 120;
     }
 
     public function spawnNoteSplash(note:Note):Void {

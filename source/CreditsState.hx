@@ -18,6 +18,7 @@ class CreditsState extends MusicBeatState {
     var curSelected:Int = 0;
     var creditsStuff:Array<Array<String>> = [];
     var menuItems:Array<CitroText> = [];
+    // One entry per row, null for headers, so it lines up with curSelected.
     var iconArray:Array<CitroObject> = [];
     var bg:CitroSprite;
     var descText:CitroText;
@@ -62,7 +63,7 @@ class CreditsState extends MusicBeatState {
             
             if (isHeader) {
                 itemText.alignment = CENTER;
-                itemText.x = CitroG.WIDTH / 2;
+                itemText.x = 0;
             } else {
                 itemText.alignment = LEFT;
                 itemText.x = 20;
@@ -70,6 +71,7 @@ class CreditsState extends MusicBeatState {
             
             CitroG.state.members.push(itemText);
             menuItems.push(itemText);
+            var rowIcon:CitroObject = null;
 
             if (!isHeader && creditsStuff[i][1] != '') {
                 var iconName = creditsStuff[i][1];
@@ -91,38 +93,39 @@ class CreditsState extends MusicBeatState {
                     var icon = new CitroAnimate(ceaPath);
                     icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
-                    icon.x = 340;
+                    icon.x = 300;
                     icon.y = startY + (i * 22) - 5;
                     icon.play('idle');
                     icon.looped = true;
                     CitroG.state.members.push(icon);
-                    iconArray.push(icon);
+                    rowIcon = icon;
                 } 
                 else if (hasT3X) {
-                    var icon = new CitroSprite(340, startY + (i * 22) - 5);
+                    var icon = new CitroSprite(300, startY + (i * 22) - 5);
                     icon.loadGraphic(t3xPath);
                     icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
                     CitroG.state.members.push(icon);
-                    iconArray.push(icon);
+                    rowIcon = icon;
                 } 
                 else if (hasFallback) {
-                    var icon = new CitroSprite(340, startY + (i * 22) - 5);
+                    var icon = new CitroSprite(300, startY + (i * 22) - 5);
                     icon.loadGraphic(fallbackPath);
                     icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
                     CitroG.state.members.push(icon);
-                    iconArray.push(icon);
+                    rowIcon = icon;
                 }
             }
+            iconArray.push(rowIcon);
         }
 
         descText = new CitroText(0, 200, '');
         descText.scale.set(0.35, 0.35);
         descText.bottom = false;
         descText.color = 0xFF000000;
+        descText.alignment = CENTER;
         descText.loadFont(fontPath);
-        descText.screenCenter(X);
         CitroG.state.members.push(descText);
 
         changeSelection(0);
@@ -170,8 +173,10 @@ class CreditsState extends MusicBeatState {
         if (curSelected < 0) curSelected = creditsStuff.length - 1;
         if (curSelected >= creditsStuff.length) curSelected = 0;
         
-        while (creditsStuff[curSelected][1] == '' && curSelected < creditsStuff.length - 1) {
-            curSelected++;
+        // Skip headers in the direction of travel, so Up can wrap around.
+        var step:Int = change < 0 ? -1 : 1;
+        while (creditsStuff[curSelected][1] == '') {
+            curSelected = (curSelected + step + creditsStuff.length) % creditsStuff.length;
         }
 
         if (creditsStuff[curSelected][1] == '') {
@@ -189,7 +194,6 @@ class CreditsState extends MusicBeatState {
         }
 
         descText.text = creditsStuff[curSelected][2];
-        descText.screenCenter(X);
         
         for (i in 0...menuItems.length) {
             menuItems[i].alpha = (i == curSelected) ? 1.0 : 0.6;

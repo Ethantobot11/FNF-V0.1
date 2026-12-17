@@ -72,17 +72,22 @@ class Note extends CitroAnimate {
         }
     }
 
+    public function setSustainEnd():Void {
+        isSustainEnd = true;
+        updateAnimation();
+        nominalW = this.width;
+        nominalH = this.height;
+        reCenter();
+    }
+
     inline function reCenter():Void {
-        if (nominalW <= 0) return;
-        this.x = laneX + (nominalW - this.width) * 0.5 - curOffX;
+        // 38.5 is the on-screen width of a receptor arrow.
+        this.x = laneX + (38.5 - this.width * scale.x) * 0.5;
     }
 
     override public function update():Bool {
         if (!visible) return false;
-        var r = super.update();
-        if (this.width > 0 && nominalW > 0) {
-            this.x = laneX + (nominalW - this.width) * 0.5;
-        }
+        reCenter();
 
         var currentSongPos:Float = 0;
         var currentSpeed:Float = 1.0;
@@ -95,7 +100,8 @@ class Note extends CitroAnimate {
         }
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
-        return r;
+        // Move first, then draw, so a reused note never flashes at its old spot.
+        return super.update();
     }
 
     public function canBeHit(songPosition:Float):Bool {

@@ -192,6 +192,7 @@ def main():
                     else:
                         cea_lines.append(f"{t3x_name}?{int(x)}?{int(y)}?{int(w)}?{int(h)}?{int(fx)}?{int(fy)}?{int(fw)}?{int(fh)}?{frame_name}-0")
                 
+                cea_lines.append(f"#scale={scale_x}")
                 with open(cea_path, "w", encoding="utf-8") as f: f.write("\n".join(cea_lines) + "\n")
                 cea_generated = True
             except Exception as e:
