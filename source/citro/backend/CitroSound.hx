@@ -3,6 +3,7 @@ package citro.backend;
 #if (!wiiu || !cafe)
 import citro.CitroG;
 import citro.CitroG.VoidPtr;
+import haxe3ds.OS;
 
 @:headerInclude("3ds.h")
 @:headerInclude("cwav.h")
@@ -15,6 +16,11 @@ class CitroSound {
     private var cwavPtr:VoidPtr;
     private static var initialized:Bool = false;
     private var wasPlaying:Bool = false;
+    private var channel:Int = -1;
+    private var startMs:Float = 0;
+    private var pausedMs:Float = 0;
+    private var pausedAt:Float = 0;
+    public var isPaused(default, null):Bool = false;
 
     public function new(path:String) {
         this.path = path;
@@ -60,7 +66,11 @@ class CitroSound {
         }
         if (cwavPtr != null) {
             untyped __cpp__("((CWAV*){0})->volume = {1}", this.cwavPtr, this.volume);
-            untyped __cpp__("cwavPlay({0}, 0, -1)", this.cwavPtr);
+            // Keep the DSP channel, so pause() can hold the sound where it is.
+            this.channel = untyped __cpp__("([&]() -> int { cwavPlayResult r = cwavPlay({0}, 0, -1); return r.playStatus == CWAV_SUCCESS ? (int)r.monoLeftChannel : -1; })()", this.cwavPtr);
+            this.startMs = OS.time.toInt();
+            this.pausedMs = 0;
+            this.isPaused = false;
             this.isPlaying = true;
             this.wasPlaying = true;
         }
@@ -69,17 +79,35 @@ class CitroSound {
     public function stop():Void {
         if (cwavPtr != null) {
             untyped __cpp__("cwavStop({0}, -1, -1)", this.cwavPtr);
+            this.isPaused = false;
             this.isPlaying = false;
             this.wasPlaying = false;
         }
     }
     
     public function pause():Void {
-        stop();
+        if (!isPlaying || isPaused) return;
+        if (channel < 0) { stop(); return; }
+        untyped __cpp__("ndspChnSetPaused({0}, true)", this.channel);
+        isPaused = true;
+        pausedAt = OS.time.toInt();
     }
     
     public function resume():Void {
-        play();
+        if (isPaused) {
+            untyped __cpp__("ndspChnSetPaused({0}, false)", this.channel);
+            pausedMs += OS.time.toInt() - pausedAt;
+            isPaused = false;
+        } else {
+            play();
+        }
+    }
+
+    /** Milliseconds of audio played so far, not counting time spent paused. */
+    public function getTime():Float {
+        if (!isPlaying) return 0;
+        var end:Float = isPaused ? pausedAt : OS.time.toInt();
+        return end - startMs - pausedMs;
     }
 
     public function update():Void {

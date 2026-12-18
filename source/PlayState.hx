@@ -76,6 +76,14 @@ class PlayState extends MusicBeatState {
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
     public var musicStarted:Bool = false;
+    public var paused:Bool = false;
+    var resumeInstIn:Float = 0;
+    var resumeVoicesIn:Float = 0;
+    var hbX:Float = 40;
+    var hbY:Float = 30;
+    var hbW:Float = 320;
+    static inline var ICON_W:Float = 52.5;
+    static inline var ICON_GAP:Float = 6;
 
     var hitThisFrame:Array<Bool> = [false, false, false, false];
     var hitDadThisFrame:Array<Bool> = [false, false, false, false];
@@ -133,6 +141,7 @@ class PlayState extends MusicBeatState {
         var barHeight:Float = 15.0;
         var barX:Float = (CitroG.WIDTH - barWidth) / 2;
         var barY:Float = 30.0;
+        hbX = barX; hbY = barY; hbW = barWidth;
 
         healthBarBg = new CitroSprite(barX, barY);
         healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
@@ -187,19 +196,26 @@ class PlayState extends MusicBeatState {
         });
     }
 
-    function startMusic():Void {        
+    function startMusic():Void {
         var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        try { instSound = CitroG.sound.play(songFolder + 'Inst.cwav'); }
+        // Load everything first, so both tracks start in the same frame.
+        try { instSound = CitroG.sound.load(songFolder + 'Inst.cwav'); instSound.load(); }
         catch (e:Dynamic) { trace("Inst load failed: " + e); instSound = null; }
 
         if (SONG.needsVoices) {
             var voicesPath = songFolder + 'Voices.cwav';
             #if sys
             if (sys.FileSystem.exists(voicesPath)) {
-                try voicesSound = CitroG.sound.play(voicesPath) catch (e:Dynamic) voicesSound = null;
+                try { voicesSound = CitroG.sound.load(voicesPath); voicesSound.load(); }
+                catch (e:Dynamic) voicesSound = null;
             }
             #end
         }
+
+        if (instSound != null) instSound.play();
+        if (voicesSound != null) voicesSound.play();
+        // Audio time zero is chart time zero.
+        songPosition = 0;
 
         var lastNoteTime:Float = 0;
         for (section in SONG.notes) {
@@ -363,11 +379,28 @@ class PlayState extends MusicBeatState {
             trace("Active notes: " + notes.length + " | Pool size: " + notePool.length);
         }
         
-        if (startedCountdown) songPosition += elapsed * 1000 * playbackRate;
+        if (paused) return;
+
+        if (resumeInstIn > 0) {
+            resumeInstIn -= delta;
+            if (resumeInstIn <= 0 && instSound != null) instSound.resume();
+        }
+        if (resumeVoicesIn > 0) {
+            resumeVoicesIn -= delta;
+            if (resumeVoicesIn <= 0 && voicesSound != null) voicesSound.resume();
+        }
+
+        if (startedCountdown && resumeInstIn <= 0) songPosition += elapsed * 1000 * playbackRate;
 
         if (startedCountdown && songPosition >= 0 && !musicStarted) {
             musicStarted = true;
             startMusic();
+        }
+
+        // Frame time is capped, so lag makes the chart fall behind the music. Follow the audio.
+        if (musicStarted && instSound != null && resumeInstIn <= 0) {
+            var audioTime:Float = instSound.getTime();
+            if (Math.abs(songPosition - audioTime) > 40) songPosition = audioTime;
         }
 
         while (currentSection < sectionBoundaries.length - 1 && songPosition >= sectionBoundaries[currentSection + 1]) {
@@ -397,22 +430,19 @@ class PlayState extends MusicBeatState {
         if (percent < 0) percent = 0;
         if (percent > 1) percent = 1;
         
-        var barWidth:Float = 300.0;
-        var barX:Float = (CitroG.WIDTH - barWidth) / 2;
-        var barY:Float = 40.0;
-        
+        var boundary:Float = hbX + (hbW * (1.0 - percent));
         healthBarDad.scale.x = 1.0 - percent;
-        healthBarBf.x = barX + (barWidth * (1.0 - percent));
+        healthBarBf.x = boundary;
         healthBarBf.scale.x = percent;
         
-        var iconX = barX + (barWidth * percent) - 20; 
-        iconP1.x = iconX; 
-        iconP1.y = barY - 15; 
-        iconP1.updateHealth(health);
+        // The icons ride the edge between the two bars: BF on the right, Dad on the left.
+        iconP1.x = Math.min(boundary + ICON_GAP, CitroG.WIDTH - ICON_W);
+        iconP1.y = hbY - 15;
+        iconP1.setLosing(percent <= 0.2);
         
-        iconP2.x = iconX; 
-        iconP2.y = barY - 15; 
-        iconP2.updateHealth(health);
+        iconP2.x = Math.max(boundary - ICON_W - ICON_GAP, 0);
+        iconP2.y = hbY - 15;
+        iconP2.setLosing(percent >= 0.8);
         
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
@@ -516,6 +546,7 @@ class PlayState extends MusicBeatState {
 
         if (startedCountdown && songPosition >= songLength) { endSong(); return; }
         if (HID.keyPressed(HIDKey.SELECT)) CitroG.switchState(new FreeplayState());
+        if (HID.keyPressed(HIDKey.START)) openPause();
         super.update(delta);
     }
 
@@ -561,6 +592,40 @@ class PlayState extends MusicBeatState {
                     if (boyfriend.animMap.exists("hey")) { boyfriend.playAnim("hey", true); boyfriend.heyTimer = duration; }
                 }
         }
+    }
+
+    function openPause():Void {
+        if (paused || CitroG.substate != null || !startedCountdown) return;
+        paused = true;
+        if (instSound != null) instSound.pause();
+        if (voicesSound != null) voicesSound.pause();
+        openSubstate(new PauseSubState());
+    }
+
+    // resync lines the chart up with the music, then lines the vocals up with the music.
+    public function closePause(resync:Bool):Void {
+        paused = false;
+        resumeInstIn = 0;
+        resumeVoicesIn = 0;
+        if (resync && instSound != null) {
+            var audioTime:Float = instSound.getTime();
+            songPosition = audioTime;
+            if (voicesSound != null) {
+                var diff:Float = audioTime - voicesSound.getTime();
+                if (diff > 15) resumeInstIn = diff;
+                else if (diff < -15) resumeVoicesIn = -diff;
+            }
+        }
+        if (voicesSound != null && resumeVoicesIn <= 0) voicesSound.resume();
+        if (instSound != null && resumeInstIn <= 0) instSound.resume();
+    }
+
+    public function quitSong(restart:Bool):Void {
+        paused = false;
+        if (instSound != null) instSound.stop();
+        if (voicesSound != null) voicesSound.stop();
+        if (restart) CitroG.switchState(new PlayState());
+        else CitroG.switchState(new FreeplayState());
     }
 
     function endSong():Void {
