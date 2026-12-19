@@ -22,7 +22,7 @@ class PauseSubState extends CitroSubState {
         title.alignment = CENTER;
         title.scale.set(0.8, 0.8);
         title.bottom = false;
-        title.loadFont('romfs:/assets/fonts/vcr.bcfnt');
+        title.loadFont(Paths.font('vcr.bcfnt'));
         add(title);
 
         for (i in 0...items.length) {
@@ -30,7 +30,7 @@ class PauseSubState extends CitroSubState {
             t.alignment = CENTER;
             t.scale.set(0.6, 0.6);
             t.bottom = false;
-            t.loadFont('romfs:/assets/fonts/vcr.bcfnt');
+            t.loadFont(Paths.font('vcr.bcfnt'));
             add(t);
             texts.push(t);
         }

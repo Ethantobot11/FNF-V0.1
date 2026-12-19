@@ -77,12 +77,12 @@ class EditorPlayState extends MusicBeatState {
 
         if (stageName == 'stage') {
             stageBg = new CitroSprite(0, 0);
-            stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
+            stageBg.loadGraphic(Paths.image('stageback'));
             stageBg.scale.set(0.5, 0.5);
             cam.add(stageBg);
             
             stageFront = new CitroSprite(0, -140);
-            stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
+            stageFront.loadGraphic(Paths.image('stagefront'));
             stageFront.scale.set(0.55, 0.55);
             cam.add(stageFront);
         }
@@ -141,11 +141,10 @@ class EditorPlayState extends MusicBeatState {
     }
 
     function startMusic():Void {
-        var songFolder = 'romfs:/assets/songs/' + SONG.songNameLower + '/';
-        instSound = CitroG.sound.play(songFolder + 'Inst.cwav');
+        instSound = CitroG.sound.play(Paths.inst(SONG.songNameLower));
         
         if (SONG.needsVoices) {
-            var voicesPath = songFolder + 'Voices.cwav';
+            var voicesPath = Paths.voices(SONG.songNameLower);
             #if sys
             if (sys.FileSystem.exists(voicesPath)) {
                 voicesSound = CitroG.sound.play(voicesPath);

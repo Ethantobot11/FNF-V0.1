@@ -29,7 +29,7 @@ class ControlsSubState extends MusicBeatState {
         controls = new Controls();
         
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
+        bg.loadGraphic(Paths.image('menuDesat'));
         bg.scale.set(0.5, 0.5);
         bg.screenCenter();
         CitroG.state.members.push(bg);
@@ -39,7 +39,7 @@ class ControlsSubState extends MusicBeatState {
         titleText.bottom = false;
         titleText.color = 0xFF000000;
         titleText.screenCenter(X);
-        titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+        titleText.loadFont(Paths.font("vcr.bcfnt"));
         CitroG.state.members.push(titleText);
 
         for (i in 0...keybinds.length) {
@@ -48,7 +48,7 @@ class ControlsSubState extends MusicBeatState {
             item.bottom = false;
             item.color = 0xFF000000;
             item.screenCenter(X);
-            item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+            item.loadFont(Paths.font("vcr.bcfnt"));
             CitroG.state.members.push(item);
             menuItems.push(item);
         }

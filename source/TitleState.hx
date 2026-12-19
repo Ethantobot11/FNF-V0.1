@@ -14,18 +14,18 @@ class TitleState extends MusicBeatState {
     var isDanceLeft:Bool = true;
 
     override public function create():Void {
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         
         super.create();
 
         var bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.loadGraphic(Paths.image('menuBG'));
         bg.scale.set(0.5, 0.5);
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
         var bgbottom = new CitroSprite(0, 0);
-        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.loadGraphic(Paths.image('menuBG'));
         bgbottom.scale.set(0.5, 0.5);
         bgbottom.bottom = true;
         bgbottom.screenCenter();
@@ -35,7 +35,7 @@ class TitleState extends MusicBeatState {
         text.alignment = LEFT;
         text.screenCenter(X);
         text.scale.set(0.6, 0.6);
-        text.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+        text.loadFont(Paths.font("vcr.bcfnt"));
         CitroG.state.members.push(text);
 
         gf = new Character(CitroG.WIDTH / 2 - 50, 40, "gf");

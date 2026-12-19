@@ -8,7 +8,7 @@ class NoteSplash extends CitroAnimate {
 
     public function new(x:Float, y:Float, noteData:Int) {
         var skin:String = 'noteSplashes';
-        super('romfs:/assets/images/' + skin + '.cea');
+        super(Paths.cea(skin));
         this.x = x;
         this.y = y;
         this.scale.set(0.35, 0.35);

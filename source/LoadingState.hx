@@ -41,7 +41,7 @@ class LoadingState extends CitroState {
         bg.bottom = false;
         CitroG.state.members.push(bg);
         funkay = new CitroSprite(0, 0);
-        try funkay.loadGraphic('romfs:/assets/images/funkay.t3x') catch (e:Dynamic) {}
+        try funkay.loadGraphic(Paths.image('funkay')) catch (e:Dynamic) {}
         funkay.scale.set(0.5, 0.5);
         funkay.screenCenter();
         CitroG.state.members.push(funkay);
@@ -56,18 +56,17 @@ class LoadingState extends CitroState {
         statusText.bottom = false;
         CitroG.state.members.push(statusText);
         var songName = (PlayState.SONG != null) ? PlayState.SONG.songNameLower : "tutorial";
-        var folder = 'romfs:/assets/songs/' + songName + '/';
-        tasks.push(function(label) warmSound(folder + "Inst.cwav", "Inst"));
+        tasks.push(function(label) warmSound(Paths.inst(songName), "Inst"));
         if (PlayState.SONG != null && PlayState.SONG.needsVoices)
-            tasks.push(function(label) warmSound(folder + "Voices.cwav", "Voices"));
-        tasks.push(function(label) warmT3X('romfs:/assets/images/stageback.t3x'));
-        tasks.push(function(label) warmT3X('romfs:/assets/images/stagefront.t3x'));
-        tasks.push(function(label) warmCEA('romfs:/assets/images/NOTE_assets.cea'));
-        tasks.push(function(label) warmCEA('romfs:/assets/images/noteSplashes.cea'));
+            tasks.push(function(label) warmSound(Paths.voices(songName), "Voices"));
+        tasks.push(function(label) warmT3X(Paths.image('stageback')));
+        tasks.push(function(label) warmT3X(Paths.image('stagefront')));
+        tasks.push(function(label) warmCEA(Paths.cea('NOTE_assets')));
+        tasks.push(function(label) warmCEA(Paths.cea('noteSplashes')));
         if (PlayState.SONG != null) {
-            tasks.push(function(label) warmCEA('romfs:/assets/images/characters/BOYFRIEND.cea'));
-            tasks.push(function(label) warmCEA('romfs:/assets/images/characters/DADDY_DEAREST.cea'));
-            tasks.push(function(label) warmCEA('romfs:/assets/images/characters/GF_assets.cea'));
+            tasks.push(function(label) warmCEA(Paths.cea('characters/BOYFRIEND')));
+            tasks.push(function(label) warmCEA(Paths.cea('characters/DADDY_DEAREST')));
+            tasks.push(function(label) warmCEA(Paths.cea('characters/GF_assets')));
         }
 
         super.create();

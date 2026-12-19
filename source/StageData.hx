@@ -26,7 +26,7 @@ class StageData {
 	}
 
 	public static function getStageFile(stage:String):StageFile {
-		var path = 'romfs:/assets/stages/' + stage + '.json';
+		var path = Paths.getPath('stages/' + stage + '.json');
 		var data = JsonUtil.loadJson(path);
 		
 		if (data != null) {

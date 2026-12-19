@@ -4,7 +4,7 @@ package llua;
 
 /**
  * Minimal Lua 5.4 C API bindings (only what FunkinLua needs).
- * Needs liblua.a + lua_hx.h in the 3DS portlibs (the GitHub workflow builds and installs both), and "-llua" in haxe3ds.json.
+ * Needs liblua.a from the 3DS portlibs (the GitHub workflow builds and installs it) and "-llua" in haxe3ds.json.
  * Macros of the Lua API are called through __cpp__ so no extern name has to be a macro.
  */
 @:include('lua_hx.h')
@@ -17,11 +17,11 @@ typedef State = cpp.RawPointer<LuaStateStruct>;
 extern class Lua {
 	@:native('luaL_newstate') static function newstate():State;
 	@:native('lua_close') static function close(l:State):Void;
-	@:native('luaL_loadstring') static function loadstring(l:State, code:String):Int;
-	@:native('lua_getglobal') static function getglobal(l:State, name:String):Int;
-	@:native('lua_setglobal') static function setglobal(l:State, name:String):Void;
+	@:native('luaL_loadstring') static function loadstring(l:State, code:cpp.ConstCharStar):Int;
+	@:native('lua_getglobal') static function getglobal(l:State, name:cpp.ConstCharStar):Int;
+	@:native('lua_setglobal') static function setglobal(l:State, name:cpp.ConstCharStar):Void;
 	@:native('lua_pushnumber') static function pushnumber(l:State, n:Float):Void;
-	@:native('lua_pushstring') static function pushstring(l:State, s:String):Void;
+	@:native('lua_pushstring') static function pushstring(l:State, s:cpp.ConstCharStar):Void;
 	@:native('lua_pushboolean') static function pushboolean(l:State, b:Int):Void;
 	@:native('lua_pushnil') static function pushnil(l:State):Void;
 	@:native('lua_pushcclosure') static function pushcclosure(l:State, fn:cpp.Callable<State->Int>, upvalues:Int):Void;
@@ -34,7 +34,7 @@ extern class Lua {
 	}
 
 	public static inline function pop(l:State, n:Int):Void {
-		untyped __cpp__('lua_settop({0}, -({1}) - 1)', l, n);
+		untyped __cpp__('lua_settop({0}, -({1}) - 1);', l, n);
 	}
 
 	public static inline function tonumber(l:State, index:Int):Float {
@@ -42,7 +42,7 @@ extern class Lua {
 	}
 
 	public static inline function tostring(l:State, index:Int):String {
-		return untyped __cpp__('::String(lua_tolstring({0}, {1}, NULL))', l, index);
+		return untyped __cpp__('::String(lua_hx_tolstring({0}, {1}))', l, index);
 	}
 
 	public static inline function upvalueIndex1():Int {

@@ -5,6 +5,7 @@ import citro.object.CitroText;
 import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
+import ModManager.InstallResult;
 #if sys
 import sys.FileSystem;
 #end

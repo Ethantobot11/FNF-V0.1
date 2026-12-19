@@ -21,7 +21,7 @@ class MainMenuState extends MusicBeatState {
     var magenta:CitroSprite;
 
     override public function create():Void {
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         
         super.create();
         
@@ -36,13 +36,13 @@ class MainMenuState extends MusicBeatState {
         camGame.target = camFollow;
 
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.loadGraphic(Paths.image('menuBG'));
         bg.scale.set(0.5, 0.5);
         bg.screenCenter();
         camGame.add(bg);
 
         magenta = new CitroSprite(0, 0);
-        magenta.loadGraphic('romfs:/assets/images/menuDesat.t3x');
+        magenta.loadGraphic(Paths.image('menuDesat'));
         magenta.scale.set(0.5, 0.5);
         magenta.bottom = false;
         magenta.screenCenter();
@@ -54,7 +54,7 @@ class MainMenuState extends MusicBeatState {
         
         for (i in 0...optionShit.length) {
             var animName = optionShit[i];
-            var menuItem = new CitroAnimate('romfs:/assets/images/mainmenu/menu_' + animName + '.cea');
+            var menuItem = new CitroAnimate(Paths.cea('mainmenu/menu_' + animName));
             menuItem.scale.set(0.4, 0.4);
             menuItem.bottom = false;
             menuItem.y = (i * 50) + offset;
@@ -85,21 +85,21 @@ class MainMenuState extends MusicBeatState {
         }
 
         if (controls.UI_UP_P) {
-            CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+            CitroG.sound.play(Paths.sound('scrollMenu'));
             changeItem(-1);
         }
         if (controls.UI_DOWN_P) {
-            CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+            CitroG.sound.play(Paths.sound('scrollMenu'));
             changeItem(1);
         }
         
         if (controls.BACK) {
-            CitroG.sound.play('romfs:/assets/sounds/cancelMenu.cwav');
+            CitroG.sound.play(Paths.sound('cancelMenu'));
             MusicBeatState.switchState(new TitleState());
         }
 
         if (controls.ACCEPT) {
-            CitroG.sound.play('romfs:/assets/sounds/confirmMenu.cwav');
+            CitroG.sound.play(Paths.sound('confirmMenu'));
             magenta.visible = true;
             magenta.alpha = 1.0;
             CitroTween.tweenObject(magenta, {alpha: 0.0}, 0.4, {

@@ -5,6 +5,7 @@ import citro.object.CitroText;
 import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
+import ModManager.ModInfo;
 
 using StringTools;
 
@@ -31,7 +32,7 @@ class ModsState extends MusicBeatState {
 	}
 
 	override public function create():Void {
-		setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+		setMusic(Paths.music('freakyMenu'), 1.0, true);
 		super.create();
 
 		ModManager.reload();
@@ -103,7 +104,7 @@ class ModsState extends MusicBeatState {
 		}
 		if (count > 0 && HID.keyPressed(HIDKey.A)) {
 			ModManager.setEnabled(cur, !ModManager.mods[cur].enabled);
-			CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+			CitroG.sound.play(Paths.sound('scrollMenu'));
 			refresh();
 		}
 		if (count > 0 && HID.keyPressed(HIDKey.LEFT)) {
@@ -122,7 +123,7 @@ class ModsState extends MusicBeatState {
 			MusicBeatState.switchState(new FileBrowserState());
 		}
 		if (HID.keyPressed(HIDKey.B)) {
-			CitroG.sound.play('romfs:/assets/sounds/cancelMenu.cwav');
+			CitroG.sound.play(Paths.sound('cancelMenu'));
 			MusicBeatState.switchState(new MainMenuState());
 		}
 	}

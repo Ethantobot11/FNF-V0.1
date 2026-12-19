@@ -34,7 +34,7 @@ class ChartingState extends MusicBeatState {
 
     override public function create():Void {
         super.create();
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
 
         if (PlayState.SONG == null) {
             _song = new Song(150, [], "bf", "dad", "gf", "stage", "NOTE_assets", true, [], "tutorial");

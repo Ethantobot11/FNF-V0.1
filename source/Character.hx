@@ -113,7 +113,7 @@ class Character extends CitroAnimate {
         var legacyPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
         var jsonPath:String = FileSystem.exists(legacyPath) ? legacyPath : Paths.resolve('characters/' + charName + '.json');
         if (jsonPath == null) {
-            var romfsPath = findCaseInsensitivePath("romfs:/assets/characters/" + charName + ".json");
+            var romfsPath = findCaseInsensitivePath(Paths.BASE + "characters/" + charName + ".json");
             if (FileSystem.exists(romfsPath)) jsonPath = romfsPath;
         }
         if (jsonPath != null) data = JsonUtil.loadJson(jsonPath);

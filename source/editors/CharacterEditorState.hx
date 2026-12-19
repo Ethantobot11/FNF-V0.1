@@ -31,15 +31,15 @@ class CharacterEditorState extends MusicBeatState {
 
     override public function create():Void {
         super.create();
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
 
         stageBg = new CitroSprite(0, 0);
-        stageBg.loadGraphic('romfs:/assets/images/stageback.t3x');
+        stageBg.loadGraphic(Paths.image('stageback'));
         stageBg.scale.set(0.5, 0.5);
         CitroG.state.members.push(stageBg);
             
         stageFront = new CitroSprite(0, -140);
-        stageFront.loadGraphic('romfs:/assets/images/stagefront.t3x');
+        stageFront.loadGraphic(Paths.image('stagefront'));
         stageFront.scale.set(0.55, 0.55);
         CitroG.state.members.push(stageFront);
         
@@ -87,15 +87,15 @@ class CharacterEditorState extends MusicBeatState {
         
         infoText.text = "Character: " + daAnim;
         var sdmcPath = "sdmc:/FNF/characters/" + daAnim + ".json";
-        var romfsPath = "romfs:/assets/data/characters/" + daAnim + ".json";
+        var modPath = Paths.resolve('characters/' + daAnim + '.json');
         
         animOffsets = new Map();
         #if sys
         var data:Dynamic = null;
         if (FileSystem.exists(sdmcPath)) {
             data = JsonUtil.loadJson(sdmcPath);
-        } else if (FileSystem.exists(romfsPath)) {
-            data = JsonUtil.loadJson(romfsPath);
+        } else if (modPath != null) {
+            data = JsonUtil.loadJson(modPath);
         }
         
         if (data != null) {

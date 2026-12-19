@@ -17,7 +17,7 @@ class StrumNote extends CitroAnimate {
         this.x = x; this.y = y;
         this.staticX = x; this.staticY = y;
         this.noteData = noteData; this.player = player;
-        super('romfs:/assets/images/NOTE_assets.cea');
+        super(Paths.cea('NOTE_assets'));
         this.scale.set(0.5, 0.5);
         this.bottom = false;
         playAnim('static');

@@ -45,6 +45,11 @@ class FunkinLua {
 		if (callbacks == null) initCallbacks();
 
 		lua = Lua.newstate();
+		if (lua == null) {
+			trace('[lua ' + path + '] could not create Lua state');
+			closed = true;
+			return;
+		}
 		Lua.openSafeLibs(lua);
 
 		for (name in callbacks.keys()) registerCallback(lua, name);
@@ -65,17 +70,21 @@ class FunkinLua {
 		setVar('downscroll', ClientPrefs.data.downScroll);
 		setVar('middlescroll', ClientPrefs.data.middleScroll);
 
+		final prev:FunkinLua = current;
+		current = this;
 		try {
-			current = this;
 			final status:Int = Lua.loadstring(lua, File.getContent(path));
 			if (status != 0 || Lua.pcall(lua, 0, 0, 0) != 0) {
 				trace('[lua ' + path + '] ' + Lua.tostring(lua, -1));
+				close();
+			} else if (closed) {
 				close();
 			}
 		} catch (e:Dynamic) {
 			trace('[lua ' + path + '] could not load: ' + e);
 			close();
 		}
+		current = prev;
 	}
 
 	public function close():Void {
@@ -86,7 +95,7 @@ class FunkinLua {
 			spr.destroy();
 		}
 		sprites = new Map();
-		Lua.close(lua);
+		if (lua != null) Lua.close(lua);
 		lua = null;
 	}
 
@@ -100,21 +109,25 @@ class FunkinLua {
 
 	public function call(func:String, ?args:Array<Dynamic>):Dynamic {
 		if (closed || lua == null) return Function_Continue;
-		current = this;
 		Lua.getglobal(lua, func);
 		if (Lua.type(lua, -1) != 6) { // LUA_TFUNCTION
 			Lua.pop(lua, 1);
 			return Function_Continue;
 		}
 		if (args == null) args = [];
+		final prev:FunkinLua = current;
+		current = this;
 		for (a in args) toLua(lua, a);
 		if (Lua.pcall(lua, args.length, 1, 0) != 0) {
 			trace('[lua ' + scriptName + '] ' + Lua.tostring(lua, -1));
 			Lua.pop(lua, 1);
+			current = prev;
 			return Function_Continue;
 		}
 		final r:Dynamic = fromLua(lua, -1);
 		Lua.pop(lua, 1);
+		if (closed) close(); // the script called the Lua close() function
+		current = prev;
 		return r == null ? Function_Continue : r;
 	}
 
@@ -122,7 +135,7 @@ class FunkinLua {
 		switch (Type.typeof(v)) {
 			case TBool: Lua.pushboolean(l, v == true ? 1 : 0);
 			case TInt, TFloat: Lua.pushnumber(l, v);
-			case TClass(String): Lua.pushstring(l, v);
+			case TClass(String): Lua.pushstring(l, cast(v, String));
 			default: Lua.pushnil(l);
 		}
 	}

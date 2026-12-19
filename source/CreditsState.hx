@@ -25,14 +25,14 @@ class CreditsState extends MusicBeatState {
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
     //var controls:Controls;
-    var fontPath:String = "romfs:/assets/fonts/vcr.bcfnt";
+    var fontPath:String = Paths.font("vcr.bcfnt");
 
     override public function create():Void {
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         controls = new Controls();
         
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
+        bg.loadGraphic(Paths.image('menuDesat'));
         bg.scale.set(0.5, 0.5);
         bg.bottom = false;
         bg.screenCenter();
@@ -75,21 +75,11 @@ class CreditsState extends MusicBeatState {
 
             if (!isHeader && creditsStuff[i][1] != '') {
                 var iconName = creditsStuff[i][1];
-                var ceaPath = 'romfs:/assets/images/credits/' + iconName + '.cea';
-                var t3xPath = 'romfs:/assets/images/credits/' + iconName + '.t3x';
-                var fallbackPath = 'romfs:/assets/images/icons/icon-face.t3x';
-                
-                var hasCEA = false;
-                var hasT3X = false;
-                var hasFallback = false;
-                
-                #if sys
-                hasCEA = FileSystem.exists(ceaPath);
-                hasT3X = FileSystem.exists(t3xPath);
-                hasFallback = FileSystem.exists(fallbackPath);
-                #end
+                var ceaPath = Paths.resolve('images/credits/' + iconName + '.cea');
+                var t3xPath = Paths.resolve('images/credits/' + iconName + '.t3x');
+                var fallbackPath = Paths.resolve('images/icons/icon-face.t3x');
 
-                if (hasCEA) {
+                if (ceaPath != null) {
                     var icon = new CitroAnimate(ceaPath);
                     icon.scale.set(0.6, 0.6);
                     icon.bottom = false;
@@ -100,7 +90,7 @@ class CreditsState extends MusicBeatState {
                     CitroG.state.members.push(icon);
                     rowIcon = icon;
                 } 
-                else if (hasT3X) {
+                else if (t3xPath != null) {
                     var icon = new CitroSprite(300, startY + (i * 22) - 5);
                     icon.loadGraphic(t3xPath);
                     icon.scale.set(0.6, 0.6);
@@ -108,7 +98,7 @@ class CreditsState extends MusicBeatState {
                     CitroG.state.members.push(icon);
                     rowIcon = icon;
                 } 
-                else if (hasFallback) {
+                else if (fallbackPath != null) {
                     var icon = new CitroSprite(300, startY + (i * 22) - 5);
                     icon.loadGraphic(fallbackPath);
                     icon.scale.set(0.6, 0.6);

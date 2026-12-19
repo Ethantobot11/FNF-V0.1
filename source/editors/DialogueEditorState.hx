@@ -29,16 +29,16 @@ class DialogueEditorState extends MusicBeatState {
 
     override public function create():Void {
         super.create();
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
 
         var bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.loadGraphic(Paths.image('menuBG'));
         bg.scale.set(0.5, 0.5);
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
         var bgbottom = new CitroSprite(0, 0);
-        bgbottom.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bgbottom.loadGraphic(Paths.image('menuBG'));
         bgbottom.scale.set(0.5, 0.5);
         bgbottom.bottom = true;
         bgbottom.screenCenter();

@@ -5,6 +5,7 @@
 		"-lcitro3d",
 		"-lcitro2d",
         "-lctru",
-        "-lm"
+        "-lm",
+        "-llua"
 	]
 }

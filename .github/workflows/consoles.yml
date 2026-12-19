@@ -154,6 +154,25 @@ jobs:
             echo "✓ Banner audio format matches the working haxe3ds reference!"
           fi
 
+      - name: Build and Install Lua 5.4 (3DS)
+        if: inputs.name == 'Nintendo 3DS'
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=${DEVKITPRO}/devkitARM
+          export PATH=${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:$PATH
+
+          wget -q https://www.lua.org/ftp/lua-5.4.6.tar.gz
+          tar xf lua-5.4.6.tar.gz
+          cd lua-5.4.6
+          make -C src liblua.a CC=arm-none-eabi-gcc AR="arm-none-eabi-ar rcu" RANLIB=arm-none-eabi-ranlib \
+            MYCFLAGS="-O2 -DLUA_USE_LONGJMP" MYLDFLAGS=""
+          mkdir -p /opt/devkitpro/portlibs/3ds/lib /opt/devkitpro/portlibs/3ds/include
+          cp src/liblua.a /opt/devkitpro/portlibs/3ds/lib/liblua.a
+          cp src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h /opt/devkitpro/portlibs/3ds/include/
+          cd ..
+          cp include/lua_hx.h /opt/devkitpro/portlibs/3ds/include/
+          rm -rf lua-5.4.6 lua-5.4.6.tar.gz
+
       - name: Build and Install 3DS Audio Libraries (3DS)
         if: inputs.name == 'Nintendo 3DS'
         run: |
@@ -168,10 +187,30 @@ jobs:
           haxelib git libcwav https://github.com/PabloMK7/libcwav.git --quiet
           haxelib git libncsnd https://github.com/PabloMK7/libncsnd.git --quiet
           haxelib git haxe3ds https://github.com/Ethantobot11/Haxe3DS.git --quiet
+          python3 - <<'PY'
+          import json
+          path = '.haxelib/haxe3ds/git/haxe3ds.json'
+          with open(path) as f:
+              cfg = json.load(f)
+          flags = cfg.setdefault('[HAXE3DS_FLAGS]', [])
+          if '-llua' not in flags:
+              flags.append('-llua')
+          with open(path, 'w') as f:
+              json.dump(cfg, f, indent=4)
+          # Haxe3DS appends project defines directly after "-cpp export"; add a newline
+          # so defines from 3dsSettings.json end up as compiler options instead of the output path.
+          tool = '.haxelib/haxe3ds/git/Haxe3DS_Tool.hx'
+          with open(tool) as f:
+              src = f.read()
+          src = src.replace('-cpp export";', '-cpp export\\n";', 1)
+          with open(tool, 'w') as f:
+              f.write(src)
+          PY
           haxelib git ellawy https://github.com/AliAlafandy/ellawy linc-test --quiet
           haxelib install format --quiet
 
-          haxelib run haxe3ds -c -Dnx -Dno_pch -D LUA_ALLOWED
+          # LUA_ALLOWED is set in 3dsSettings.json (haxe3ds ignores extra -D arguments)
+          haxelib run haxe3ds -c
 
       - name: Verify RomFS Inside Built CIA (3DS)
         if: always() && inputs.name == 'Nintendo 3DS'

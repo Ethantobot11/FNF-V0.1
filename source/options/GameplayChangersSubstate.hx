@@ -103,7 +103,7 @@ class GameplayChangersSubstate extends CitroSubState {
 		cur = (cur + by + opts.length) % opts.length;
 		for (i in 0...opts.length) refreshRow(i);
 		refreshDesc();
-		CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+		CitroG.sound.play(Paths.sound('scrollMenu'));
 	}
 
 	function change(dir:Int):Void {
@@ -128,7 +128,7 @@ class GameplayChangersSubstate extends CitroSubState {
 				set(o.key, Math.round(v * 100) / 100);
 		}
 		for (i in 0...opts.length) refreshRow(i);
-		CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+		CitroG.sound.play(Paths.sound('scrollMenu'));
 	}
 
 	override public function update(delta:Int):Void {
@@ -147,7 +147,7 @@ class GameplayChangersSubstate extends CitroSubState {
 
 		if (controls.BACK) {
 			ClientPrefs.saveSettings();
-			CitroG.sound.play('romfs:/assets/sounds/cancelMenu.cwav');
+			CitroG.sound.play(Paths.sound('cancelMenu'));
 			close();
 		}
 	}

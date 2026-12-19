@@ -31,7 +31,7 @@ class FreeplayState extends MusicBeatState {
     var instPlaying:Int = -1;
 
     override public function create():Void {
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         
         super.create();
         
@@ -77,7 +77,7 @@ class FreeplayState extends MusicBeatState {
         }
 
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuBG.t3x');
+        bg.loadGraphic(Paths.image('menuBG'));
         bg.scale.set(0.5, 0.5);
         bg.screenCenter();
         CitroG.state.members.push(bg);
@@ -226,7 +226,7 @@ class FreeplayState extends MusicBeatState {
         intendedColor = songs[curSelected].color;
         updateDiffText();
         
-        if (playSound) CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+        if (playSound) CitroG.sound.play(Paths.sound('scrollMenu'));
     }
 
     function changeDiff(change:Int = 0):Void {
@@ -235,7 +235,7 @@ class FreeplayState extends MusicBeatState {
         if (curDifficulty > 2) curDifficulty = 0;
         
         updateDiffText();
-        CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
+        CitroG.sound.play(Paths.sound('scrollMenu'));
     }
 
     function updateDiffText():Void {

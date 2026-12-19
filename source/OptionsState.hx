@@ -16,11 +16,11 @@ class OptionsState extends MusicBeatState {
     var bg:CitroSprite;
 
     override public function create():Void {
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         controls = new Controls();
         
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
+        bg.loadGraphic(Paths.image('menuDesat'));
         bg.scale.set(0.5, 0.5);
         bg.color = 0xFFFFCC00;
         //bg.bottom = false;
@@ -32,7 +32,7 @@ class OptionsState extends MusicBeatState {
         titleText.bottom = false;
         titleText.screenCenter(X);
         titleText.color = 0xFF000000;
-        titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+        titleText.loadFont(Paths.font("vcr.bcfnt"));
         CitroG.state.members.push(titleText);
 
         for (i in 0...options.length) {
@@ -41,7 +41,7 @@ class OptionsState extends MusicBeatState {
             item.bottom = false;
             item.screenCenter(X);
             item.color = 0xFF000000;
-            item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+            item.loadFont(Paths.font("vcr.bcfnt"));
             CitroG.state.members.push(item);
             menuItems.push(item);
         }

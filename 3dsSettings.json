@@ -10,7 +10,9 @@
 			"libcwav",
 			"libncsnd"
 		],
-		"defines": [],
+		"defines": [
+			"-D LUA_ALLOWED"
+		],
 		"compileAsCIA": true,
 		"optimizations": {
 			"o2Flag": false,

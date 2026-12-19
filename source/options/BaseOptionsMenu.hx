@@ -20,10 +20,10 @@ class BaseOptionsMenu extends MusicBeatState {
 
     override public function create():Void {
         controls = new Controls();
-        setMusic('romfs:/assets/music/freakyMenu.cwav', 1.0, true);
+        setMusic(Paths.music('freakyMenu'), 1.0, true);
         
         bg = new CitroSprite(0, 0);
-        bg.loadGraphic('romfs:/assets/images/menuDesat.t3x');
+        bg.loadGraphic(Paths.image('menuDesat'));
         bg.scale.set(0.5, 0.5);
         bg.color = 0xFFFFCC00;
         bg.screenCenter();
@@ -34,14 +34,14 @@ class BaseOptionsMenu extends MusicBeatState {
         titleText.bottom = false;
         titleText.screenCenter(X);
         titleText.color = 0xFF000000;
-        titleText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+        titleText.loadFont(Paths.font("vcr.bcfnt"));
         CitroG.state.members.push(titleText);
 
         descText = new CitroText(20, 200, '');
         descText.scale.set(0.35, 0.35);
         descText.bottom = false;
         descText.color = 0xFF000000;
-        descText.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+        descText.loadFont(Paths.font("vcr.bcfnt"));
         CitroG.state.members.push(descText);
 
         for (i in 0...optionsArray.length) {
@@ -49,7 +49,7 @@ class BaseOptionsMenu extends MusicBeatState {
             item.scale.set(0.4, 0.4);
             item.bottom = false;
             item.color = 0xFF000000;
-            item.loadFont("romfs:/assets/fonts/vcr.bcfnt");
+            item.loadFont(Paths.font("vcr.bcfnt"));
             CitroG.state.members.push(item);
             menuItems.push(item);
         }
