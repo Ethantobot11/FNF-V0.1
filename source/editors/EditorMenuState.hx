@@ -8,7 +8,7 @@ import Controls;
 
 class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
-    var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor', 'Lua Editor'];
+    var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor', 'Lua Editor', 'Noteskin Editor', 'Note Splash Editor'];
     var menuItems:Array<CitroText> = [];
     
 
@@ -36,7 +36,7 @@ class EditorMenuState extends MusicBeatState {
         CitroG.state.members.push(title);
 
         for (i in 0...options.length) {
-            var item = new CitroText(0, 100 + (i * 40), options[i]);
+            var item = new CitroText(0, 70 + (i * 32), options[i]);
             item.alignment = LEFT;
             item.screenCenter(X);
             item.scale.set(0.6, 0.6);
@@ -62,6 +62,8 @@ class EditorMenuState extends MusicBeatState {
                         CitroG.switchState(new LuaEditorState(path));
                     };
                     CitroG.switchState(new FileBrowserState());
+                case 4: CitroG.switchState(new AssetEditorState(0));
+                case 5: CitroG.switchState(new AssetEditorState(1));
             }
         }
         if (controls.BACK) CitroG.switchState(new MainMenuState());
