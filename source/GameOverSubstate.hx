@@ -57,6 +57,31 @@ class GameOverSubstate extends MusicBeatSubstate {
 		var ps = PlayState.instance;
 		if (ps != null) ps.callOnLuas('onUpdate', [elapsed]);
 
+		if (ps != null && ps.pendingLuaAction != null) {
+			var action:String = ps.pendingLuaAction;
+			ps.pendingLuaAction = null;
+			switch (action) {
+				case 'restart':
+					close();
+					CitroG.switchState(new PlayState());
+					return;
+				case 'exit':
+					exitToMenu();
+					return;
+				case 'loadsong':
+					var songName:String = ps.pendingLuaSong;
+					ps.pendingLuaSong = null;
+					try {
+						PlayState.SONG = Song.loadFromJson(songName, songName);
+					} catch (e:Dynamic) {
+						return;
+					}
+					close();
+					CitroG.switchState(new PlayState());
+					return;
+			}
+		}
+
 		if (!ready) {
 			ready = true;
 		} else if (!isEnding) {
