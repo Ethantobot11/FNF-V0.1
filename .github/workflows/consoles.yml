@@ -171,7 +171,7 @@ jobs:
           haxelib git ellawy https://github.com/AliAlafandy/ellawy linc-test --quiet
           haxelib install format --quiet
 
-          haxelib run haxe3ds -c -Dnx -Dno_pch
+          haxelib run haxe3ds -c -Dnx -Dno_pch -D LUA_ALLOWED
 
       - name: Verify RomFS Inside Built CIA (3DS)
         if: always() && inputs.name == 'Nintendo 3DS'
