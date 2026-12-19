@@ -12,7 +12,7 @@ import Controls;
 
 class MainMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
-    var optionShit:Array<String> = ['freeplay', 'credits', 'options'];
+    var optionShit:Array<String> = ['freeplay', 'mods' ,'credits', 'options'];
     
     var menuItems:Array<CitroAnimate> = [];
     var camGame:CitroCamera;
@@ -111,6 +111,7 @@ class MainMenuState extends MusicBeatState {
 
             switch (optionShit[curSelected]) {
                 case 'freeplay': MusicBeatState.switchState(new FreeplayState());
+                case 'mods': MusicBeatState.switchState(new ModsState());   
                 case 'credits': MusicBeatState.switchState(new CreditsState());   
                 case 'options': MusicBeatState.switchState(new OptionsState());                 
             }
