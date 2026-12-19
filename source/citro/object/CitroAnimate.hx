@@ -25,13 +25,13 @@ class CitroAnimate extends CitroObject {
     // Parsed .cea files, shared so each file is read from romfs only once.
     static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String, scale:Float}> = new Map();
     /**
-     * citro2d flips an image by giving it a negative width. This says where that mirrored quad ends up:
-     * true  = it extends to the LEFT of the x you give it (plain vertex math, what citro2d does as far as I know),
-     * false = it stays in place and only the texture is mirrored.
+     * Where a mirrored (flipX) image is drawn, relative to the x it is given:
+     * false = it stays in place and only the texture is mirrored (what the icon placement in PlayState assumes),
+     * true  = it extends to the LEFT of x (plain negative-width vertex math).
      * If flipped characters appear shifted by their own width, flip this value.
      */
-    public static var NEG_SCALE_DRAWS_LEFT:Bool = true;
-    // Mirrors the whole animation horizontally (used by Character for flip_x / playable characters).
+    public static var NEG_SCALE_DRAWS_LEFT:Bool = false;
+    // Mirrors the whole animation horizontally (used by Character for flip_x / playable characters, and by BF's icon).
     public var flipX:Bool = false;
     // How much convert_assets.py shrank this atlas.
     public var atlasScale:Float = 1;
