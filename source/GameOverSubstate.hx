@@ -1,0 +1,108 @@
+package;
+
+import citro.CitroG;
+import citro.backend.CitroTimer;
+import citro.backend.CitroTween;
+
+/**
+ * Psych Engine 0.6.3's GameOverSubstate, adapted to the Citro engine (3DS).
+ * Shows the dead character, plays the death sound, loops the game over music
+ * and lets the player retry (A) or go back to Freeplay (B).
+ */
+class GameOverSubstate extends MusicBeatSubstate {
+	public static var instance:GameOverSubstate = null;
+
+	public static var characterName:String = 'bf-dead';
+	public static var deathSoundName:String = 'fnf_loss_sfx';
+	public static var loopSoundName:String = 'gameOver';
+	public static var endSoundName:String = 'gameOverEnd';
+
+	public var boyfriend:Character;
+	var isEnding:Bool = false;
+	var endingDone:Bool = false;
+	var deathLoopStarted:Bool = false;
+	var ready:Bool = false;
+
+	public static function resetVariables():Void {
+		characterName = 'bf-dead';
+		deathSoundName = 'fnf_loss_sfx';
+		loopSoundName = 'gameOver';
+		endSoundName = 'gameOverEnd';
+	}
+
+	public function new() {
+		super(0xFF000000);
+		instance = this;
+
+		var ps = PlayState.instance;
+		if (ps != null) {
+			ps.isDead = true;
+			ps.setOnLuas('inGameOver', true);
+			ps.callOnLuas('onGameOverStart', []);
+		}
+
+		var bx:Float = ps != null && ps.boyfriend != null ? ps.boyfriend.x : 120;
+		var by:Float = ps != null && ps.boyfriend != null ? ps.boyfriend.y : 40;
+		boyfriend = new Character(bx, by, characterName, true);
+		boyfriend.bottom = false;
+		add(boyfriend);
+		boyfriend.playAnim('firstDeath', true);
+
+		CitroG.sound.play(Paths.sound(deathSoundName));
+	}
+
+	override function update(delta:Int):Void {
+		super.update(delta);
+		var elapsed:Float = delta / 1000.0;
+		var ps = PlayState.instance;
+		if (ps != null) ps.callOnLuas('onUpdate', [elapsed]);
+
+		if (!ready) {
+			ready = true;
+		} else if (!isEnding) {
+			if (controls.ACCEPT) {
+				endBullshit();
+			} else if (controls.BACK) {
+				exitToMenu();
+			}
+		}
+
+		if (!deathLoopStarted && boyfriend != null && boyfriend.finished) {
+			deathLoopStarted = true;
+			CitroG.sound.playMusic(Paths.music(loopSoundName), 1, true);
+			if (boyfriend.animMap.exists('deathLoop')) boyfriend.playAnim('deathLoop', true);
+		}
+
+		if (ps != null) ps.callOnLuas('onUpdatePost', [elapsed]);
+	}
+
+	override function beatHit():Void {
+		super.beatHit();
+		if (PlayState.instance != null) PlayState.instance.callOnLuas('onBeatHit', []);
+	}
+
+	function exitToMenu():Void {
+		if (isEnding) return;
+		isEnding = true;
+		if (PlayState.instance != null) PlayState.instance.callOnLuas('onGameOverConfirm', [false]);
+		CitroG.sound.stopMusic();
+		close();
+		CitroG.switchState(new FreeplayState());
+	}
+
+	function endBullshit():Void {
+		if (isEnding) return;
+		isEnding = true;
+		if (boyfriend != null && boyfriend.animMap.exists('deathConfirm')) boyfriend.playAnim('deathConfirm', true);
+		CitroG.sound.stopMusic();
+		CitroG.sound.play(Paths.music(endSoundName));
+		if (PlayState.instance != null) PlayState.instance.callOnLuas('onGameOverConfirm', [true]);
+
+		CitroTimer.start(0.7, function() {
+			if (endingDone) return;
+			endingDone = true;
+			close();
+			CitroG.switchState(new PlayState());
+		}, 1);
+	}
+}

@@ -72,6 +72,17 @@ class PlayState extends MusicBeatState {
     public var iconP1:HealthIcon;
     public var iconP2:HealthIcon;
     public var health:Float = 1.0;
+
+    public var isDead:Bool = false;
+    public var songScore:Int = 0;
+    public var songMisses:Int = 0;
+    public var songHits:Int = 0;
+    public var combo:Int = 0;
+    public var ratingName:String = '';
+    public var ratingFC:String = '';
+    public var ratingPercent:Float = 1.0;
+    public var pendingLuaAction:String = null;
+    public var pendingLuaSong:String = null;
     
     public var songPosition:Float = 0;
     public var startedCountdown:Bool = false;
@@ -300,7 +311,7 @@ class PlayState extends MusicBeatState {
 
     // ------------------------------------------------------------------ characters
 
-    static function charTypeFromString(v:String):Int {
+    public static function charTypeFromString(v:String):Int {
         return switch (v.toLowerCase().trim()) {
             case 'gf', 'girlfriend', '2': 2;
             case 'dad', 'opponent', '1': 1;
@@ -503,7 +514,7 @@ class PlayState extends MusicBeatState {
         notes.push(note);
     }
 
-    function startCountdown():Void {
+    public function startCountdown():Void {
         if (startedCountdown) return;
         
         inCutscene = false;
@@ -584,6 +595,30 @@ class PlayState extends MusicBeatState {
         }
 
         callOnLuas('onUpdate', [elapsed]);
+
+        if (pendingLuaAction != null) {
+            var action:String = pendingLuaAction;
+            pendingLuaAction = null;
+            switch (action) {
+                case 'restart':
+                    quitSong(true);
+                    return;
+                case 'exit':
+                    quitSong(false);
+                    return;
+                case 'loadsong':
+                    var songName:String = pendingLuaSong;
+                    pendingLuaSong = null;
+                    try {
+                        PlayState.SONG = Song.loadFromJson(songName, songName);
+                    } catch (e:Dynamic) {
+                        trace('loadSong failed: ' + e);
+                        return;
+                    }
+                    quitSong(true);
+                    return;
+            }
+        }
         
         if (startedCountdown && resumeInstIn <= 0) songPosition += elapsed * 1000 * playbackRate;
 
@@ -702,6 +737,10 @@ class PlayState extends MusicBeatState {
                         if (!note.isSustainNote) spawnNoteSplash(note);
                         health = Math.min(2.0, health + (note.isSustainNote ? 0.004 : 0.023) * healthGain);
                         if (singer != null) singer.sing(anim, !note.isSustainNote);
+                        songHits++;
+                        combo++;
+                        addScore(note.isSustainNote ? 10 : 350);
+                        updateRating();
                         callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
@@ -715,6 +754,9 @@ class PlayState extends MusicBeatState {
                     if (note.mustPress) {
                         health -= (note.isSustainNote ? 0.008 : 0.0475) * healthLoss;
                         if (instakill) health = -1;
+                        songMisses++;
+                        combo = 0;
+                        updateRating();
                         callOnLuas('noteMiss', [i, note.noteData, '', note.isSustainNote]);
                     }
                     note.visible = false;
@@ -850,7 +892,7 @@ class PlayState extends MusicBeatState {
         if (voicesSound != null) voicesSound.stop();
     }
 
-    function endSong():Void {
+    public function endSong():Void {
         leaving = true;
         callOnLuas('onEndSong');
         stopSongAudio();
@@ -865,13 +907,66 @@ class PlayState extends MusicBeatState {
         CitroG.switchState(new FreeplayState());
     }
 
-    /** Health ran out (there is no game over screen yet: back to Freeplay). */
+    /** Health ran out: show the game over screen (Psych's GameOverSubstate). */
     function failSong():Void {
+        if (isDead) return;
+        isDead = true;
         leaving = true;
         callOnLuas('onGameOver');
         stopSongAudio();
-        closeLuas();
-        CitroG.switchState(new FreeplayState());
+        openSubstate(new GameOverSubstate());
+    }
+
+    override public function destroy():Void {
+        #if LUA_ALLOWED
+        if (luaArray != null && luaArray.length > 0) closeLuas();
+        #end
+        stopSongAudio();
+        super.destroy();
+    }
+
+    public function addScore(value:Int):Void {
+        songScore += value;
+        setOnLuas('score', songScore);
+    }
+
+    public function updateRating():Void {
+        var total:Int = songHits + songMisses;
+        ratingPercent = total <= 0 ? 1.0 : songHits / total;
+        ratingName = ratingPercent >= 1 ? 'Perfect!!' : (ratingPercent >= 0.9 ? 'Sick!' : (ratingPercent >= 0.8 ? 'Good' : (ratingPercent >= 0.7 ? 'Bad' : 'Shit')));
+        ratingFC = songMisses == 0 ? (songHits > 0 ? 'FC' : '') : '';
+        setOnLuas('misses', songMisses);
+        setOnLuas('hits', songHits);
+        setOnLuas('combo', combo);
+        setOnLuas('rating', ratingPercent);
+        setOnLuas('ratingName', ratingName);
+        setOnLuas('ratingFC', ratingFC);
+    }
+
+    public function setOnLuas(variable:String, value:Dynamic):Void {
+        #if LUA_ALLOWED
+        if (luaArray == null) return;
+        for (script in luaArray) {
+            if (script != null && !script.closed) script.set(variable, value);
+        }
+        #end
+    }
+
+    /** Loads a character and its health icon (hidden) so Change Character / addCharacterToList can swap instantly. */
+    public function addCharacterToList(name:String, type:Int):Void {
+        if (name == null || name.length == 0 || charMaps[type].exists(name)) return;
+        var c:Character = makeCharacter(type, name);
+        c.visible = false;
+        charMaps[type].set(name, c);
+        cam.add(c);
+
+        var iconName:String = c.healthIcon;
+        if (!iconMaps[type].exists(iconName)) {
+            var icon:HealthIcon = new HealthIcon(iconP1.x, iconP1.y, iconName, type == 0);
+            icon.setShown(false);
+            iconMaps[type].set(iconName, icon);
+            add(icon);
+        }
     }
 
     public function getStrumIndex(note:Note):Int { return note.mustPress ? (note.noteData + 4) : note.noteData; }

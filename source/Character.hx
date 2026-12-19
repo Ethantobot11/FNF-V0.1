@@ -271,6 +271,10 @@ class Character extends CitroAnimate {
         return null;
     }
 
+    public function addOffset(name:String, x:Float = 0, y:Float = 0):Void {
+        animOffsets.set(name, [x, y]);
+    }
+
     public function playAnim(animName:String, ?force:Bool = false):Void {
         if (animName == null || animName.trim() == "") { this.play('idle'); return; }
         
