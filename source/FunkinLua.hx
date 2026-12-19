@@ -256,8 +256,14 @@ class FunkinLua {
 		if (obj == null) return null;
 		if (Std.isOfType(obj, Array)) {
 			var arr:Array<Dynamic> = cast obj;
+			if (field == 'length') return arr.length;
 			var idx:Null<Int> = Std.parseInt(field);
 			if (idx != null && idx >= 0 && idx < arr.length) return arr[idx];
+			return null;
+		}
+		if (Std.isOfType(obj, String)) {
+			var s:String = cast obj;
+			if (field == 'length') return s.length;
 			return null;
 		}
 		if (isMapLike(obj)) {
@@ -284,8 +290,12 @@ class FunkinLua {
 			map.set(field, value);
 			return true;
 		}
-		Reflect.setProperty(obj, field, value);
-		return true;
+		try {
+			Reflect.setProperty(obj, field, value);
+			return true;
+		} catch (e:Dynamic) {
+			return false;
+		}
 	}
 
 	static function getOne(obj:Dynamic, part:String):Dynamic {
