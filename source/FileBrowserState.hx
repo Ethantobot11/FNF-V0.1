@@ -20,6 +20,11 @@ class FileBrowserState extends MusicBeatState {
 	static inline var ROOT_DIR:String = 'sdmc:/';
 	static var lastDir:String = ROOT_DIR;
 
+	/** Set before opening to use the browser as a file picker instead of a mod installer. */
+	public static var pickExtensions:Array<String> = null;
+	/** Called with the full path when a matching file is picked. */
+	public static var onFilePicked:String->Void = null;
+
 	var dir:String = ROOT_DIR;
 	var entries:Array<BrowserEntry> = [];
 	var cur:Int = 0;
@@ -28,6 +33,10 @@ class FileBrowserState extends MusicBeatState {
 	var pathText:CitroText;
 	var statusLines:Array<CitroText> = [];
 	var pending:Void->Void = null;
+
+	function pickMode():Bool {
+		return onFilePicked != null;
+	}
 
 	function label(x:Float, y:Float, text:String, scale:Float, bottomScreen:Bool):CitroText {
 		final t:CitroText = new CitroText(x, y, text);
@@ -46,14 +55,20 @@ class FileBrowserState extends MusicBeatState {
 		bg.bottom = false;
 		add(bg);
 
-		label(10, 6, 'ADD A MOD  (.zip or folder)', 0.45, false);
+		label(10, 6, pickMode() ? 'PICK A FILE' : 'ADD A MOD  (.zip or folder)', 0.45, false);
 		pathText = label(10, 26, '', 0.35, false);
 		for (i in 0...ROWS) rows.push(label(14, 48 + i * 20, '', 0.4, false));
 
-		label(10, 10, 'UP/DOWN  move      LEFT/RIGHT  page', 0.35, true);
-		label(10, 28, 'A  open folder / install the .zip', 0.35, true);
-		label(10, 46, 'X  use this folder as a mod (no copy)', 0.35, true);
-		label(10, 64, 'B  parent folder      Y  back to Mods', 0.35, true);
+		if (pickMode()) {
+			label(10, 10, 'UP/DOWN  move      LEFT/RIGHT  page', 0.35, true);
+			label(10, 28, 'A  pick this file', 0.35, true);
+			label(10, 46, 'B  parent folder      Y  cancel', 0.35, true);
+		} else {
+			label(10, 10, 'UP/DOWN  move      LEFT/RIGHT  page', 0.35, true);
+			label(10, 28, 'A  open folder / install the .zip', 0.35, true);
+			label(10, 46, 'X  use this folder as a mod (no copy)', 0.35, true);
+			label(10, 64, 'B  parent folder      Y  back to Mods', 0.35, true);
+		}
 		for (i in 0...3) statusLines.push(label(10, 110 + i * 18, '', 0.38, true));
 
 		loadDir(lastDir);
@@ -82,7 +97,16 @@ class FileBrowserState extends MusicBeatState {
 		try {
 			for (f in FileSystem.readDirectory(d)) {
 				if (FileSystem.isDirectory(d + f)) dirs.push(f);
-				else if (f.toLowerCase().endsWith('.zip')) files.push(f);
+				else {
+					final lower:String = f.toLowerCase();
+					if (pickExtensions == null) {
+						if (lower.endsWith('.zip')) files.push(f);
+					} else {
+						for (ext in pickExtensions) {
+							if (lower.endsWith(ext.toLowerCase())) { files.push(f); break; }
+						}
+					}
+				}
 			}
 		} catch (e:Dynamic) {
 			setStatus('Cannot read this folder.');
@@ -145,7 +169,15 @@ class FileBrowserState extends MusicBeatState {
 		} else if (e.isDir) {
 			loadDir(dir + e.name + '/');
 		} else {
-			final zip:String = dir + e.name;
+			final file:String = dir + e.name;
+			if (pickMode()) {
+				final cb:String->Void = onFilePicked;
+				onFilePicked = null;
+				pickExtensions = null;
+				cb(file);
+				return;
+			}
+			final zip:String = file;
 			setStatus('Installing ' + clip(e.name, 30) + ' ...', 'Please wait, do not close the game.');
 			
 			pending = function() {
@@ -157,6 +189,7 @@ class FileBrowserState extends MusicBeatState {
 	}
 
 	function useFolder():Void {
+		if (pickMode()) return;
 		var target:String = dir;
 		if (cur < entries.length) {
 			final e:BrowserEntry = entries[cur];
@@ -188,9 +221,16 @@ class FileBrowserState extends MusicBeatState {
 		if (HID.keyPressed(HIDKey.A)) accept();
 		if (HID.keyPressed(HIDKey.X)) useFolder();
 		if (HID.keyPressed(HIDKey.B)) {
-			if (dir == ROOT_DIR) MusicBeatState.switchState(new ModsState());
+			if (dir == ROOT_DIR) leave();
 			else loadDir(parentOf(dir));
 		}
-		if (HID.keyPressed(HIDKey.Y)) MusicBeatState.switchState(new ModsState());
+		if (HID.keyPressed(HIDKey.Y)) leave();
+	}
+
+	function leave():Void {
+		final wasPick:Bool = pickMode();
+		onFilePicked = null;
+		pickExtensions = null;
+		MusicBeatState.switchState(wasPick ? new editors.EditorMenuState() : new ModsState());
 	}
 }

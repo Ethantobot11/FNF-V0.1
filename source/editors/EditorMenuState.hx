@@ -8,7 +8,7 @@ import Controls;
 
 class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
-    var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor'];
+    var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor', 'Lua Editor'];
     var menuItems:Array<CitroText> = [];
     
 
@@ -56,6 +56,12 @@ class EditorMenuState extends MusicBeatState {
                 case 0: CitroG.switchState(new CharacterEditorState());
                 case 1: CitroG.switchState(new ChartingState());
                 case 2: CitroG.switchState(new DialogueEditorState());
+                case 3:
+                    FileBrowserState.pickExtensions = ['.lua'];
+                    FileBrowserState.onFilePicked = function(path:String) {
+                        CitroG.switchState(new LuaEditorState(path));
+                    };
+                    CitroG.switchState(new FileBrowserState());
             }
         }
         if (controls.BACK) CitroG.switchState(new MainMenuState());

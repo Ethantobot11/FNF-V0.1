@@ -174,6 +174,8 @@ class ChartingState extends MusicBeatState {
     
     function addNote():Void {
         if (curSec >= _song.notes.length) return;
+        var step:Float = 60000 / (_song.bpm > 0 ? _song.bpm : 150) / 4;
+        strumTime = Math.round(strumTime / step) * step;
         if (curLane < 4) {
             _song.notes[curSec].sectionNotes.push([strumTime, curLane, 0.0, ""]);
         } else {
