@@ -89,6 +89,14 @@ jobs:
           name: "DevBuild ${{ steps.build_number.outputs.NUMBER }}"
           tag_name: ${{ steps.build_number.outputs.TAG }}
           make_latest: true
+          body: |
+            ## Install on your 3DS
+
+            Scan this QR code with **FBI -> Remote Install -> Scan QR Code**:
+
+            ![Install QR](https://github.com/${{ github.repository }}/releases/download/${{ steps.build_number.outputs.TAG }}/QR.png)
+
+            Or download `FNF-V0.1.cia` below and install it with FBI.
           files: |
             buildFiles/*cia
             QR.png
