@@ -20,10 +20,6 @@ class HealthIcon extends CitroSprite {
         this.char = char;
         this.scale.set(0.35, 0.35);
         this.bottom = false;
-        
-        if (!isPlayer) {
-            this.scale.x = -0.35;
-        }
 
         // Mods first, then the base game; unknown icons fall back to "face" like Psych.
         var ceaPath:String = null;
@@ -39,13 +35,15 @@ class HealthIcon extends CitroSprite {
             useCEA = true;
             ceaAnim = new CitroAnimate(ceaPath);
             ceaAnim.scale.set(0.35, 0.35);
-            if (!isPlayer) ceaAnim.scale.x = -0.35;
             ceaAnim.bottom = false;
             ceaAnim.play('idle');
+            // BF's icon is mirrored.
+            ceaAnim.flipX = isPlayer;
             this.visible = false;
         } else if (t3xPath != null) {
             useCEA = false;
             this.loadGraphic(t3xPath);
+            this.flipX = isPlayer;
             if (sheetWidth > 0 && frameW > 0) {
                 framesPerRow = Std.int(sheetWidth / frameW);
                 if (framesPerRow < 1) framesPerRow = 1;
@@ -72,6 +70,17 @@ class HealthIcon extends CitroSprite {
         setSourceRect(col * frameW, row * frameH, frameW, frameH);
     }
 
+    public function setLosing(losing:Bool):Void {
+        if (useCEA && ceaAnim != null) {
+            if (losing != lastLosing) {
+                lastLosing = losing;
+                ceaAnim.play(losing ? 'lose' : 'idle');
+            }
+        } else {
+            setFrameIndex(losing ? 1 : 0);
+        }
+    }
+
     public function updateHealth(health:Float):Void {
         if (useCEA && ceaAnim != null) {
             var losing = health < 1.0;
@@ -89,11 +98,6 @@ class HealthIcon extends CitroSprite {
         if (useCEA && ceaAnim != null) {
             ceaAnim.x = this.x;
             ceaAnim.y = this.y;
-            if (!this.isPlayer) {
-                ceaAnim.scale.x = -0.35;
-            } else {
-                ceaAnim.scale.x = 0.35;
-            }
             ceaAnim.update();
         }
         return super.update();

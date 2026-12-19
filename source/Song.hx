@@ -14,6 +14,7 @@ class Song {
     public var needsVoices:Bool;
     /** Flat list: [time, -1, eventName, value1, value2]. */
     public var events:Array<Dynamic>;
+    /** Song folder name, never with a difficulty suffix (songs/<this>/Inst.cwav, data/<this>/). */
     public var songNameLower:String;
 
     public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>, lowerName:String) {
@@ -33,14 +34,25 @@ class Song {
         return v == null ? "" : Std.string(v);
     }
 
+    /** "tutorial-hard" -> "tutorial". The difficulty only picks the chart file, never the song folder. */
+    public static function stripDifficulty(name:String):String {
+        for (suffix in ["-easy", "-hard"]) {
+            if (name.length > suffix.length && StringTools.endsWith(name, suffix)) return name.substr(0, name.length - suffix.length);
+        }
+        return name;
+    }
+
     /**
      * @param jsonInput chart file name without .json, e.g. "tutorial" or "tutorial-hard"
-     * @param folder    song folder inside data/ (defaults to jsonInput). Charts are looked up in mods first, then romfs:/assets/data/<folder>/
+     * @param folder    song folder inside data/ (defaults to jsonInput). A -easy / -hard suffix is always removed from it,
+     *                  so loading "tutorial-hard" loads the song folder "tutorial" (data/tutorial/, songs/tutorial/).
+     *                  Charts are looked up in mods first, then romfs:/assets/data/<folder>/
      */
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
         var chartName = Paths.formatSong(jsonInput);
-        var folderName = Paths.formatSong(folder != null ? folder : jsonInput);
+        var folderName = stripDifficulty(Paths.formatSong(folder != null ? folder : jsonInput));
 
+        // data/<song>/<song>-hard.json, or data/<song>/<song>.json when that difficulty has no chart.
         var chartKey = Paths.chartKey(folderName, chartName);
         if (!Paths.exists(chartKey)) chartKey = Paths.chartKey(folderName, folderName);
         var data = JsonUtil.loadJson(Paths.getPath(chartKey));
