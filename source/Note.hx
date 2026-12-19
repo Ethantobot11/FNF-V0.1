@@ -2,7 +2,6 @@ package;
 import citro.object.CitroAnimate;
 import citro.CitroG;
 import PlayState;
-import editors.EditorPlayState;
 
 class Note extends CitroAnimate {
     public var strumTime:Float;
@@ -98,9 +97,6 @@ class Note extends CitroAnimate {
         if (PlayState.instance != null) {
             currentSongPos = PlayState.instance.songPosition;
             currentSpeed = PlayState.instance.songSpeed;
-        } else if (EditorPlayState.instance != null) {
-            currentSongPos = EditorPlayState.instance.songPosition;
-            currentSpeed = EditorPlayState.instance.songSpeed;
         }
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);

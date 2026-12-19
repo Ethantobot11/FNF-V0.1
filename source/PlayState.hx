@@ -28,6 +28,8 @@ class PlayState extends MusicBeatState {
     static inline var MAX_ACTIVE_NOTES:Int = 35;
     public static var instance:PlayState;
     public static var SONG:Song = null;
+    /** Playtesting from the chart editor: exits go back to the editor instead of Freeplay. */
+    public static var editorMode:Bool = false;
     public var splashPool:Array<NoteSplash> = [];
     public var splashCursor:Int = 0;
     public var unspawnIndex:Int = 0;
@@ -935,6 +937,11 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
+        if (editorMode) {
+            editorMode = false;
+            CitroG.switchState(new editors.ChartingState());
+            return;
+        }
         if (restart) CitroG.switchState(new PlayState());
         else CitroG.switchState(new FreeplayState());
     }
@@ -949,6 +956,11 @@ class PlayState extends MusicBeatState {
         callOnLuas('onEndSong');
         stopSongAudio();
         closeLuas();
+        if (editorMode) {
+            editorMode = false;
+            CitroG.switchState(new editors.ChartingState());
+            return;
+        }
         CitroG.switchState(new FreeplayState());
     }
 
@@ -956,12 +968,21 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
+        if (editorMode) {
+            editorMode = false;
+            CitroG.switchState(new editors.ChartingState());
+            return;
+        }
         CitroG.switchState(new FreeplayState());
     }
 
     
     function failSong():Void {
         if (isDead) return;
+        if (editorMode) {
+            quitSong(false);
+            return;
+        }
         isDead = true;
         leaving = true;
         callOnLuas('onGameOver');
