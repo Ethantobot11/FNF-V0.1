@@ -26,6 +26,13 @@ class CharacterEditorState extends MusicBeatState {
     public var curAnim:Int = 0;
     public var daAnim:String = "bf";
     public var animOffsets:Map<String, Array<Int>> = new Map();
+    public var currentAnimName:String = "idle";
+    public var editMode:Int = 0;
+    public var modeText:CitroText;
+    static inline var MODE_OFFSET:Int = 0;
+    static inline var MODE_SCALE:Int = 1;
+    static inline var MODE_POSITION:Int = 2;
+    static inline var MODE_FLIP:Int = 3;
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
 
@@ -60,8 +67,12 @@ class CharacterEditorState extends MusicBeatState {
         offsetText = new CitroText(20, 80, "Offset: [0, 0]");
         offsetText.scale.set(0.5, 0.5);
         CitroG.state.members.push(offsetText);
+
+        modeText = new CitroText(20, 110, "Mode: Offset");
+        modeText.scale.set(0.5, 0.5);
+        CitroG.state.members.push(modeText);
         
-        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "L/R: Anim | D-Pad: Offset | Select: 10x | Y: Save | X: Load | B: Back");
+        var helpText = new CitroText(0, CitroG.HEIGHT - 25, "L/R: Anim | D-Pad: Edit | START: Mode | A: Reset | Select: 10x | Y: Save | X: Load | B: Back");
         helpText.alignment = LEFT;
         helpText.screenCenter(X);
         helpText.scale.set(0.4, 0.4);
@@ -132,7 +143,10 @@ class CharacterEditorState extends MusicBeatState {
         if (curAnim >= keys.length) curAnim = 0;
         if (curAnim < 0) curAnim = keys.length - 1;
         var animName = keys[curAnim];
+        currentAnimName = animName;
         animText.text = "Anim: " + animName + " (" + (curAnim + 1) + "/" + keys.length + ")";
+        var offset = getOffset(animName);
+        char.addOffset(animName, offset[0], offset[1]);
         char.playAnim(animName, true);
         char.looped = true;
         ghostChar.playAnim(animName, true);
@@ -150,17 +164,48 @@ class CharacterEditorState extends MusicBeatState {
         if (HID.keyPressed(HIDKey.L)) { curAnim--; playCurrentAnim(); }
         if (HID.keyPressed(HIDKey.R)) { curAnim++; playCurrentAnim(); }
         
-        var currentAnimName = animText.text.split(": ")[1].split(" (")[0];
+        if (HID.keyPressed(HIDKey.START)) {
+            editMode = (editMode + 1) % 4;
+            modeText.text = "Mode: " + ["Offset", "Scale", "Position", "Flip"][editMode];
+        }
+
         var offset = getOffset(currentAnimName);
         var moveSpeed = HID.keyHeld(HIDKey.SELECT) ? 10 : 1;
-        
-        if (HID.keyHeld(HIDKey.LEFT)) offset[0] -= moveSpeed;
-        if (HID.keyHeld(HIDKey.RIGHT)) offset[0] += moveSpeed;
-        if (HID.keyHeld(HIDKey.UP)) offset[1] -= moveSpeed;
-        if (HID.keyHeld(HIDKey.DOWN)) offset[1] += moveSpeed;
-        
-        animOffsets.set(currentAnimName, offset);
-        offsetText.text = "Offset: [" + offset[0] + ", " + offset[1] + "]";
+
+        switch (editMode) {
+            case MODE_OFFSET:
+                if (HID.keyHeld(HIDKey.LEFT)) offset[0] -= moveSpeed;
+                if (HID.keyHeld(HIDKey.RIGHT)) offset[0] += moveSpeed;
+                if (HID.keyHeld(HIDKey.UP)) offset[1] -= moveSpeed;
+                if (HID.keyHeld(HIDKey.DOWN)) offset[1] += moveSpeed;
+                animOffsets.set(currentAnimName, offset);
+                char.addOffset(currentAnimName, offset[0], offset[1]);
+                char.playAnim(currentAnimName, true);
+                char.looped = true;
+                offsetText.text = "Offset: [" + offset[0] + ", " + offset[1] + "]";
+            case MODE_SCALE:
+                var s:Float = char.scale.x;
+                if (HID.keyHeld(HIDKey.LEFT)) s -= 0.01 * moveSpeed;
+                if (HID.keyHeld(HIDKey.RIGHT)) s += 0.01 * moveSpeed;
+                s = Math.max(0.1, s);
+                char.scale.set(s, s);
+                ghostChar.scale.set(s, s);
+                offsetText.text = "Scale: " + Std.int(s * 100) / 100;
+            case MODE_POSITION:
+                if (HID.keyHeld(HIDKey.LEFT)) char.x -= moveSpeed;
+                if (HID.keyHeld(HIDKey.RIGHT)) char.x += moveSpeed;
+                if (HID.keyHeld(HIDKey.UP)) char.y -= moveSpeed;
+                if (HID.keyHeld(HIDKey.DOWN)) char.y += moveSpeed;
+                offsetText.text = "Pos: [" + Math.round(char.x) + ", " + Math.round(char.y) + "]";
+            case MODE_FLIP:
+                if (HID.keyPressed(HIDKey.LEFT) || HID.keyPressed(HIDKey.RIGHT)) {
+                    char.flipX = !char.flipX;
+                    ghostChar.flipX = !ghostChar.flipX;
+                }
+                offsetText.text = "Flip X: " + char.flipX;
+        }
+
+        if (HID.keyPressed(HIDKey.A)) resetMode();
         
         if (HID.keyPressed(HIDKey.Y)) saveCharacter();
         if (HID.keyPressed(HIDKey.X)) loadCharacter();
@@ -170,6 +215,25 @@ class CharacterEditorState extends MusicBeatState {
         ghostChar.y = char.y;
     }
     
+    function resetMode():Void {
+        switch (editMode) {
+            case MODE_OFFSET:
+                animOffsets.set(currentAnimName, [0, 0]);
+                char.addOffset(currentAnimName, 0, 0);
+                char.playAnim(currentAnimName, true);
+                char.looped = true;
+            case MODE_SCALE:
+                char.scale.set(0.6, 0.6);
+                ghostChar.scale.set(0.6, 0.6);
+            case MODE_POSITION:
+                char.x = CitroG.WIDTH / 2;
+                char.y = 160;
+            case MODE_FLIP:
+                char.flipX = false;
+                ghostChar.flipX = false;
+        }
+    }
+
     function saveCharacter():Void {
         var kb = new SWKBDHandler(SWKBDType.QWERTY, 1, 64);
         kb.hintText = "Enter filename (without .json)";
@@ -187,12 +251,12 @@ class CharacterEditorState extends MusicBeatState {
             var json = {
                 animations: anims, 
                 image: "characters/" + daAnim, 
-                scale: 1, 
+                scale: char.scale.x, 
                 sing_duration: 4, 
                 healthicon: daAnim, 
-                position: [0, 0], 
+                position: [Math.round(char.x - CitroG.WIDTH / 2), Math.round(char.y - 160)], 
                 camera_position: [0, 0], 
-                flip_x: false, 
+                flip_x: char.flipX, 
                 no_antialiasing: false, 
                 healthbar_colors: [255, 255, 255]
             };
