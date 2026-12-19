@@ -165,7 +165,7 @@ jobs:
           tar xf lua-5.4.6.tar.gz
           cd lua-5.4.6
           make -C src liblua.a CC=arm-none-eabi-gcc AR="arm-none-eabi-ar rcu" RANLIB=arm-none-eabi-ranlib \
-            MYCFLAGS="-O2 -DLUA_USE_LONGJMP" MYLDFLAGS=""
+            MYCFLAGS="-O2 -DLUA_USE_LONGJMP -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft" MYLDFLAGS=""
           mkdir -p /opt/devkitpro/portlibs/3ds/lib /opt/devkitpro/portlibs/3ds/include
           cp src/liblua.a /opt/devkitpro/portlibs/3ds/lib/liblua.a
           cp src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h /opt/devkitpro/portlibs/3ds/include/
