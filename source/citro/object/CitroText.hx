@@ -5,42 +5,28 @@ import citro.backend.CitroColor;
 using StringTools;
 
 enum abstract Align(Int) {
-	/**
-	 * Sets the text's alignment to the left screen.
-	 */
+	
 	var LEFT;
 
-	/**
-	 * Sets the text's alignment to the center screen.
-	 */
+	
 	var CENTER;
 
-	/**
-	 * Sets the text's alignment to the right screen.
-	 */
+	
 	var RIGHT;
 }
 
 enum abstract BorderStyle(Int) {
-	/**
-	 * Do not display any border to it.
-	 */
+	
 	var NONE;
 
-	/**
-	 * Displays border in all direction even diagonal.
-	 */
+	
 	var OUTLINE;
 
-	/**
-	 * Displays a shadowy text (`y++` then `x--`);
-	 */
+	
 	var SHADOW;
 }
 
-/**
- * Text Class for making, styling, and Making some useful modification for this text.
- */
+
 @:cppFileCode('
 #include "haxe3ds_Utils.h"
 
@@ -69,41 +55,22 @@ void createText(citro::object::CitroText_obj* value) {
 ')
 @:headerClassCode('C2D_Font defaultFont;')
 class CitroText extends CitroObject {
-	/**
-	 * The current text being displayed in screen.
-	 */
+	
 	public var text:String = "";
 
-	/**
-	 * Current alignment usage.
-	 * 
-	 * ### Warning:
-	 * If added to camera and not in state, it will mess up! Leave it as `LEFT`.
-	 */
+	
 	public var alignment:Align = LEFT;
 
-	/**
-	 * Current color for this border
-	 */
+	
 	public var borderColor:CitroColor = 0xFF000000;
 
-	/**
-	 * Current size of this border.
-	 */
+	
 	public var borderSize:Float = 1;
 
-	/**
-	 * Style to use as.
-	 * @see borderStyle enum
-	 */
+	
 	public var borderStyle:BorderStyle = NONE;
 
-	/**
-	 * Creates a new object text that can display whetever text you wanna use, or have fun with it.
-	 * @param x The X position to use.
-	 * @param y The Y position to use.
-	 * @param Text The current text string to use.
-	 */
+	
 	public function new(x:Float = 0, y:Float = 0, Text:String = "") {
 		super();
 
@@ -119,9 +86,7 @@ class CitroText extends CitroObject {
 		', this.scale);
 	}
 
-		/**
-	 * Updates and draws the text.
-	 */
+		
 	override function update():Bool {
 		if (text.length == 0 || !super.update()) {
 			return false;
@@ -169,10 +134,7 @@ class CitroText extends CitroObject {
 		return true;
 	}
 
-	/**
-	 * Loads a font path provided.
-	 * @param path The file path to use, also make sure it's converted to BCFNT.
-	 */
+	
 	public function loadFont(path:String):Bool {
 		var success = false;
 		if (CitroG.caches.cache.exists(path)) {
@@ -192,13 +154,7 @@ class CitroText extends CitroObject {
 		return success;
 	}
 
-	/**
-	 * Sets all of border related variables to whatever you like, returns the same variable if you want to chain it.
-	 * @param color The Border Color to use, Defaults to Black.
-	 * @param size The Size for the Border to use, Defaults to 1.
-	 * @param style The Style for the Border to use, Defaults to OUTLINE.
-	 * @return The same variable if you want to chain them.
-	 */
+	
 	inline public function setBorderStyle(color:CitroColor = 0xFF000000, size:Float = 1, style:BorderStyle = OUTLINE):CitroText {
 		borderColor = color;
 		borderSize = size;

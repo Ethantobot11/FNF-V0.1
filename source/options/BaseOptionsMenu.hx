@@ -15,7 +15,7 @@ class BaseOptionsMenu extends MusicBeatState {
     public var menuItems:Array<CitroText> = [];
     public var descText:CitroText;
     public var curSelected:Int = 0;
-    //public var controls:Controls;
+    
     public var bg:CitroSprite;
 
     override public function create():Void {

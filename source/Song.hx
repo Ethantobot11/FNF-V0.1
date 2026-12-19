@@ -12,9 +12,9 @@ class Song {
     public var stage:String;
     public var arrowSkin:String;
     public var needsVoices:Bool;
-    /** Flat list: [time, -1, eventName, value1, value2]. */
+    
     public var events:Array<Dynamic>;
-    /** Song folder name, never with a difficulty suffix (songs/<this>/Inst.cwav, data/<this>/). */
+    
     public var songNameLower:String;
 
     public function new(bpm:Float, notes:Array<SwagSection>, p1:String, p2:String, gf:String, stg:String, skin:String, needsVocals:Bool, evts:Array<Dynamic>, lowerName:String) {
@@ -34,7 +34,7 @@ class Song {
         return v == null ? "" : Std.string(v);
     }
 
-    /** "tutorial-hard" -> "tutorial". The difficulty only picks the chart file, never the song folder. */
+    
     public static function stripDifficulty(name:String):String {
         for (suffix in ["-easy", "-hard"]) {
             if (name.length > suffix.length && StringTools.endsWith(name, suffix)) return name.substr(0, name.length - suffix.length);
@@ -42,17 +42,12 @@ class Song {
         return name;
     }
 
-    /**
-     * @param jsonInput chart file name without .json, e.g. "tutorial" or "tutorial-hard"
-     * @param folder    song folder inside data/ (defaults to jsonInput). A -easy / -hard suffix is always removed from it,
-     *                  so loading "tutorial-hard" loads the song folder "tutorial" (data/tutorial/, songs/tutorial/).
-     *                  Charts are looked up in mods first, then romfs:/assets/data/<folder>/
-     */
+    
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
         var chartName = Paths.formatSong(jsonInput);
         var folderName = stripDifficulty(Paths.formatSong(folder != null ? folder : jsonInput));
 
-        // data/<song>/<song>-hard.json, or data/<song>/<song>.json when that difficulty has no chart.
+        
         var chartKey = Paths.chartKey(folderName, chartName);
         if (!Paths.exists(chartKey)) chartKey = Paths.chartKey(folderName, folderName);
         var data = JsonUtil.loadJson(Paths.getPath(chartKey));
@@ -84,7 +79,7 @@ class Song {
                         var changeBpm = JsonUtil.getFieldTrimmed(sec, "changeBPM");
                         var altAnim = JsonUtil.getFieldTrimmed(sec, "altAnim");
 
-                        // Old charts keep their events inside the notes as lane -1.
+                        
                         if (secNotes != null) {
                             var oldNotes:Array<Dynamic> = cast secNotes;
                             for (n in oldNotes) {
@@ -111,13 +106,13 @@ class Song {
                 var rawStg = JsonUtil.getFieldTrimmed(songData, "stage"); if (rawStg != null) stg = Std.string(rawStg);
                 var rawSkin = JsonUtil.getFieldTrimmed(songData, "arrowSkin"); if (rawSkin != null) skin = Std.string(rawSkin);
 
-                // Psych 0.6 format: "events": [[time, [[name, value1, value2], ...]], ...]
+                
                 var rawEvts = JsonUtil.getFieldTrimmed(songData, "events");
                 if (rawEvts != null) addPsychEvents(evts, cast rawEvts);
             }
         }
 
-        // Separate events file (same format as a chart, or the Psych 0.6 "events" list).
+        
         var eventsKey = Paths.chartKey(folderName, 'events');
         if (Paths.exists(eventsKey)) {
             var eventsData = JsonUtil.loadJson(Paths.getPath(eventsKey));

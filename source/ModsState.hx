@@ -9,10 +9,7 @@ import ModManager.ModInfo;
 
 using StringTools;
 
-/**
- * Mods menu: enable / disable mods, change their priority, and add new ones (zip or folder).
- * Opened from the main menu with Y.
- */
+
 class ModsState extends MusicBeatState {
 	static inline var ROWS:Int = 9;
 

@@ -11,37 +11,23 @@ enum abstract CitroAxes(Int) {
 }
 
 typedef CitroAcceleration = {
-	/**
-	 * The current X's acceleration.
-	 */
+	
 	var x:Float;
 
-	/**
-	 * The current Y's acceleration.
-	 */
+	
 	var y:Float;
 
-	/**
-	 * The current Angular's acceleration.
-	 */
+	
 	var angle:Float;
 }
 class CitroVector2D {
-	/**
-	 * X in vector.
-	 */
+	
 	public var x:Float = 1;
 
-	/**
-	 * Y in vector.
-	 */
+	
 	public var y:Float = 1;
 
-	/**
-	 * Sets the current vectors without needing to use 2 lines.
-	 * @param xTo X vector to use.
-	 * @param yTo Y vector to use.
-	 */
+	
 	public function set(xTo:Float, yTo:Float) {
 		x = xTo;
 		y = yTo;
@@ -57,43 +43,25 @@ class CitroVector2D {
 ')
 @:headerInclude("3ds.h")
 class CitroObject {
-	/**
-	 * A typedef for the Acceleration, containing 3 variables.
-	 */
+	
 	public var acceleration:CitroAcceleration = {x: 0, y: 0, angle: 0};
 
-	/**
-	 * Current Object's Transparency, 0 being transparent and 1 being Opaque. 
-	 */
+	
 	public var alpha:Float = 1;
 
-	/**
-	 * Angular rotation for the current object in degrees.
-	 */
+	
 	public var angle:Float = 0;
 
-	/**
-	 * Should the Object Render in the Bottom Screen Instead?
-	 * 
-	 * If this is `true`, then functions such as `CitroG.isTouching` will be compatible.
-	 */
+	
 	public var bottom:Bool = false;
 
-	/**
-	 * Hex color in 0xAARRGGBB.
-	 */
+	
 	public var color:CitroColor = 0xFFFFFFFF;
 
-	/**
-	 * The current height for the current object.
-	 */
+	
 	public var height(default, null):Float = 0;
 
-	/**
-	 * The current index of this object from the State / Substate, returns -1 if it's not added.
-	 * 
-	 * You can also set the Index too, by doing `this.index = number`, this removes and adds to another index.
-	 */
+	
 	public var index(get, set):UInt16;
 
 	function get_index():UInt16 {
@@ -120,50 +88,32 @@ class CitroObject {
 		return index;
 	}
 
-	/**
-	 * Checker if this object is destroyed or not.
-	 */
+	
 	@:noCompletion
 	public var isDestroyed(default, null):Bool = false;
 
-	/**
-	 * Whether this object currently exists and should be updated/rendered.
-	 */
+	
 	public var exists:Bool = true;
 
-	/**
-	 * Current scale for the current object.
-	 */
+	
 	public var scale:CitroVector2D = new CitroVector2D();
 
-	/**
-	 * Whetever or not if this object is currently visible or not.
-	 */
+	
 	public var visible:Bool = true;
 
-	/**
-	 * The current width for the current object.
-	 */
+	
 	public var width(default, null):Float = 0;
 
-	/**
-	 * Current X (Horizontal) position for this object in the Top Left World Screen.
-	 */
+	
 	public var x:Float = 0;
 
-	/**
-	 * Current Y (Vertical) position for this object in the Top Left World Screen.
-	 */
+	
 	public var y:Float = 0;
 
-	/**
-	 * This should not be used, if you want a usable version use `CitroSprite` or `CitroText`
-	 */
+	
 	public function new() {}
 
-	/**
-	 * Destroys the current object and frees up memory.
-	 */
+	
 	public function destroy() {
 		isDestroyed = true;
 		exists = false;
@@ -171,10 +121,7 @@ class CitroObject {
 		scale = null;
 	}
 
-	/**
-	 * Updates and renders this object.
-	 * @return `false` if sprite can be rendered, true if cannot.
-	 */
+	
 	public function update():Bool {
 		if (isDestroyed) return false;
 		if (acceleration == null) {
@@ -186,10 +133,7 @@ class CitroObject {
 		return isOnScreen() || isDestroyed;
 	}
 
-	/**
-	 * Screen centers the current object.
-	 * @param pos Current axes to use as, can be X, Y or XY.
-	 */
+	
 	public function screenCenter(pos:CitroAxes = XY) {
 		final newW:Float = width * scale.x;
 		final newX:Float = bottom ? (320 - newW) / 2 : (400 - newW) / 2;
@@ -202,10 +146,7 @@ class CitroObject {
 		}
 	}
 	
-	/**
-	 * Checks if the current object is in the screen or not.
-	 * @return true if currently visible in screen, false if not visible or not in screen, useful if you don't want it render offscreen to save CPU cycles.
-	 */
+	
 	public function isOnScreen():Bool {
         if (!visible || alpha <= 0) return false; 
         if (scale == null) return false; 

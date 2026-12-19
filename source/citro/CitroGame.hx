@@ -14,9 +14,7 @@ import haxe3ds.OS;
 
 import cpp.UInt64;
 
-/**
- * Literally everything to set up citro engine.
- */
+
 @:headerCode("
 #include <citro2d.h>
 #include <citro3d.h>

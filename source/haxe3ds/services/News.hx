@@ -12,75 +12,45 @@ import haxe3ds.types.Result;
 
 using StringTools;
 
-/**
- * The Notification Header.
- * * @since 1.3.0
- */
+
 typedef NEWSHeader = {
-	/**
-	 * Whether or not the data's fully set or not.
-	 */
+	
 	var dataSet:Bool;
 
-	/**
-	 * Whether or not the notification is unread by the News Applet.
-	 */
+	
 	var unread:Bool;
 
-	/**
-	 * Whether or not the image is a JPEG or not.
-	 */
+	
 	var enableJPEG:Bool;
 
-	/**
-	 * Whether or not the notification is a SpotPass or a StreetPass using CECD.
-	 */
+	
 	var isSpotPass:Bool;
 
-	/**
-	 * Whether or not this notification was opted out.
-	 */
+	
 	var isOptedOut:Bool;
 
-	/**
-	 * Notification Program ID Source (`0` if it's System Notifications) 
-	 */
+	
 	var processID:UInt64;
 
-	/**
-	 * Specified by source app and later retrieved via APT.
-	 */
+	
 	var jumpParam:UInt64;
 
-	/**
-	 * Milliseconds since January 1, 2000.
-	 */
+	
 	var time:UInt64;
 
-	/**
-	 * UTF-16 to String Converted for the notification title.
-	 */
+	
 	var title:String;
 }
 
-/**
- * Built-in Sets of Patterns that the NEWS Service has.
- * @since 1.8.0
- */
+
 enum abstract NewsLampPattern(UInt8) {
-	/**
-	 * BOSS Pattern, Flashes `CYAN`.
-	 */
+	
 	var BOSS = 3;
 
-	/**
-	 * StreetPass Pattern, Flashes `GREEN`.
-	 */
+	
 	var CEC = 5;
 
-	/**
-	 * Friend is Online, Flashes `ORANGE`.
-	 */
+	
 	var FRIEND_ONLINE = 7;
 }
 

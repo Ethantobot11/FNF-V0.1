@@ -11,7 +11,7 @@ class Note extends CitroAnimate {
     public var wasGoodHit:Bool = false;
     public var isSustainNote:Bool = false;
     public var isSustainEnd:Bool = false;
-    /** True when the girlfriend has to sing this note (gfSection chart + lane 0-3, same rule as Psych 0.6.3). */
+    
     public var gfNote:Bool = false;
     public var distance:Float = 0;
     public var player:Int;
@@ -85,7 +85,7 @@ class Note extends CitroAnimate {
     }
 
     inline function reCenter():Void {
-        // 38.5 is the on-screen width of a receptor arrow.
+        
         this.x = laneX + (38.5 - this.width * scale.x) * 0.5;
     }
 
@@ -104,7 +104,7 @@ class Note extends CitroAnimate {
         }
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
-        // Move first, then draw, so a reused note never flashes at its old spot.
+        
         return super.update();
     }
 

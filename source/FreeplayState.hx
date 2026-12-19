@@ -16,7 +16,7 @@ using StringTools;
 class FreeplayState extends MusicBeatState {
     var songs:Array<SongMetadata> = [];
     var curSelected:Int = 0;
-    var curDifficulty:Int = 1; // 0 = Easy, 1 = Normal, 2 = Hard
+    var curDifficulty:Int = 1; 
     var bg:CitroSprite;
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
@@ -162,7 +162,7 @@ class FreeplayState extends MusicBeatState {
             }
         }
 
-        // The Gameplay Changers substate is open: it reads the buttons, not us.
+        
         if (CitroG.substate != null) return;
 
         if (HID.keyPressed(HIDKey.B)) {
@@ -190,7 +190,7 @@ class FreeplayState extends MusicBeatState {
                     else if (curDifficulty == 2) diffSuffix = "-hard";
                     var folder = selected.songName.toLowerCase();
                     var chartKey = Paths.chartKey(folder, folder + diffSuffix);
-                    // Fall back to the Normal chart when this difficulty has no file.
+                    
                     var loadedSong = Paths.exists(chartKey)
                         ? Song.loadFromJson(folder + diffSuffix, folder)
                         : Song.loadFromJson(folder, folder);
@@ -200,7 +200,7 @@ class FreeplayState extends MusicBeatState {
                     LoadingState.loadAndSwitchState(new PlayState());
                 } catch (e:Dynamic) {
                     trace("Failed to load song: " + e);
-                    // Emergency fallback
+                    
                     PlayState.SONG = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
                     CitroG.sound.stopMusic();
                     LoadingState.loadAndSwitchState(new PlayState());

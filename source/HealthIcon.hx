@@ -10,7 +10,7 @@ class HealthIcon extends CitroSprite {
     public var framesPerRow:Int = 2;
     public var useCEA:Bool = false;
     public var ceaAnim:CitroAnimate = null;
-    /** False while the icon is preloaded but not the current one (Change Character event). */
+    
     public var shown:Bool = true;
     var lastLosing:Bool = false;
 
@@ -21,7 +21,7 @@ class HealthIcon extends CitroSprite {
         this.scale.set(0.35, 0.35);
         this.bottom = false;
 
-        // Mods first, then the base game; unknown icons fall back to "face" like Psych.
+        
         var ceaPath:String = null;
         var t3xPath:String = null;
         #if sys
@@ -37,7 +37,7 @@ class HealthIcon extends CitroSprite {
             ceaAnim.scale.set(0.35, 0.35);
             ceaAnim.bottom = false;
             ceaAnim.play('idle');
-            // BF's icon is mirrored.
+            
             ceaAnim.flipX = isPlayer;
             this.visible = false;
         } else if (t3xPath != null) {
@@ -55,7 +55,7 @@ class HealthIcon extends CitroSprite {
         #end
     }
 
-    /** Shows or hides the icon (works for both the CEA and the plain image kind). */
+    
     public function setShown(value:Bool):Void {
         shown = value;
         if (!useCEA) this.visible = value;

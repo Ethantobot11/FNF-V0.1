@@ -14,10 +14,7 @@ using StringTools;
 
 private typedef BrowserEntry = {name:String, isDir:Bool};
 
-/**
- * The 3DS has no file picker, so this is one: browse the SD card, pick a .zip to install as a mod,
- * or pick a folder to use as a mod without copying it.
- */
+
 class FileBrowserState extends MusicBeatState {
 	static inline var ROWS:Int = 9;
 	static inline var ROOT_DIR:String = 'sdmc:/';
@@ -150,7 +147,7 @@ class FileBrowserState extends MusicBeatState {
 		} else {
 			final zip:String = dir + e.name;
 			setStatus('Installing ' + clip(e.name, 30) + ' ...', 'Please wait, do not close the game.');
-			// Run next frame so the message above is drawn first.
+			
 			pending = function() {
 				final r:InstallResult = ModManager.installZip(zip);
 				if (r.ok) setStatus('Installed "' + clip(r.name, 26) + '" (' + r.files + ' files)', 'It is enabled in the Mods menu.');

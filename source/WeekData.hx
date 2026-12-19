@@ -68,7 +68,7 @@ class WeekData {
 		this.fileName = fileName;
 	}
 
-	/** Week names found in one weeks/ folder (weekList.txt if present, otherwise every .json). */
+	
 	#if sys
 	static function readWeekNames(weeksDir:String):Array<String> {
 		var weekNames:Array<String> = [];
@@ -104,7 +104,7 @@ class WeekData {
 	}
 	#end
 
-	/** Loads the weeks of every enabled mod (top of the list first) and then the base game. A mod week hides a base week with the same file name. */
+	
 	public static function reloadWeekFiles(isStoryMode:Null<Bool> = false) {
 		weeksList = [];
 		weeksLoaded.clear();

@@ -7,19 +7,11 @@ import sys.io.File;
 
 using StringTools;
 
-/**
- * One place that decides where every asset comes from (same idea as Paths in the original FNF / Psych Engine).
- *
- * Lookup order: enabled mods (top of the Mods list first), then the base game in romfs:/assets/.
- * Keys are relative to the assets folder:  "images/menuBG.t3x"  ->  romfs:/assets/images/menuBG.t3x
- * A mod uses the same layout without the "assets" level:  sdmc:/FNF/mods/<mod>/images/menuBG.t3x
- *
- * Assets must already be in the 3DS formats (.t3x images, .cea animations, .cwav audio), exactly like the base game.
- */
+
 class Paths {
 	public static inline var BASE:String = 'romfs:/assets/';
 
-	/** Returns the real path of `key` (mods first, then base game), or null if it exists nowhere. */
+	
 	public static function resolve(key:String):Null<String> {
 		#if sys
 		for (folder in ModManager.activePaths()) {
@@ -32,7 +24,7 @@ class Paths {
 		return null;
 	}
 
-	/** Like resolve() but never null: falls back to the base game path so callers always get a usable string. */
+	
 	public static function getPath(key:String):String {
 		final r:Null<String> = resolve(key);
 		return r != null ? r : BASE + key;
@@ -50,7 +42,7 @@ class Paths {
 	public static function json(key:String):String return getPath(key + '.json');
 	public static function lua(key:String):String return getPath(key + '.lua');
 
-	/** "Dad Battle" -> "dad-battle" (same rule as formatToSongPath in Psych). */
+	
 	public static function formatSong(song:String):String {
 		return song.toLowerCase().replace(' ', '-');
 	}
@@ -59,7 +51,7 @@ class Paths {
 	public static function voices(song:String):String return getPath('songs/' + formatSong(song) + '/Voices.cwav');
 	public static function hasVoices(song:String):Bool return exists('songs/' + formatSong(song) + '/Voices.cwav');
 
-	/** data/<folder>/<file>.json  (file = "tutorial", "tutorial-hard", "events" ...) */
+	
 	public static function chartKey(folder:String, file:String):String {
 		return 'data/' + formatSong(folder) + '/' + formatSong(file) + '.json';
 	}
@@ -78,7 +70,7 @@ class Paths {
 		return r;
 	}
 
-	/** Names inside a folder, merged from every mod + the base game (each name once). */
+	
 	public static function readDirectory(key:String):Array<String> {
 		final out:Array<String> = [];
 		#if sys
@@ -94,7 +86,7 @@ class Paths {
 		return out;
 	}
 
-	/** Full paths of every file with extension `ext` (e.g. ".lua") in a folder; a mod file hides a base file with the same name. */
+	
 	public static function listFiles(key:String, ext:String):Array<String> {
 		final out:Array<String> = [];
 		final seen:Map<String, Bool> = new Map();

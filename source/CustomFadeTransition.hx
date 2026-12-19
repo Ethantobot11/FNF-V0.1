@@ -39,7 +39,7 @@ class CustomFadeTransition extends CitroSubState {
         
     }
 
-    // Tweens created before the substate is open never run, so start it here.
+    
     override public function create():Void {
         super.create();
         if (isTransIn) {

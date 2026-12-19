@@ -93,7 +93,7 @@ class MusicBeatState extends CitroState {
         var curState = CitroG.state;
         if (curState != null && Std.isOfType(curState, MusicBeatState)) {
             var mbs:MusicBeatState = cast curState;
-            // FIX: openSubstate (lowercase 's')
+            
             mbs.openSubstate(new CustomFadeTransition(fadeDuration, false, nextState));
         } else {
             CitroG.switchState(nextState);

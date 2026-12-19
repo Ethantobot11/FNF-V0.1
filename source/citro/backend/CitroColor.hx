@@ -4,9 +4,7 @@ import citro.math.CitroMath;
 import cpp.UInt8;
 import cpp.UInt32;
 
-/**
- * Advanced coloring options.
- */
+
 enum abstract CitroColor(UInt32) from UInt32 to UInt32 {
     public static inline var WHITE:CitroColor = 0xFFFFFFFF;
     public static inline var BLACK:CitroColor = 0xFF000000;

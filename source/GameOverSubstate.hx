@@ -4,11 +4,7 @@ import citro.CitroG;
 import citro.backend.CitroTimer;
 import citro.backend.CitroTween;
 
-/**
- * Psych Engine 0.6.3's GameOverSubstate, adapted to the Citro engine (3DS).
- * Shows the dead character, plays the death sound, loops the game over music
- * and lets the player retry (A) or go back to Freeplay (B).
- */
+
 class GameOverSubstate extends MusicBeatSubstate {
 	public static var instance:GameOverSubstate = null;
 

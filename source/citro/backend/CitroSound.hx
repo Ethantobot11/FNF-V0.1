@@ -66,7 +66,7 @@ class CitroSound {
         }
         if (cwavPtr != null) {
             untyped __cpp__("((CWAV*){0})->volume = {1}", this.cwavPtr, this.volume);
-            // Keep the DSP channel, so pause() can hold the sound where it is.
+            
             this.channel = untyped __cpp__("([&]() -> int { cwavPlayResult r = cwavPlay({0}, 0, -1); return r.playStatus == CWAV_SUCCESS ? (int)r.monoLeftChannel : -1; })()", this.cwavPtr);
             this.startMs = OS.time.toInt();
             this.pausedMs = 0;
@@ -103,7 +103,7 @@ class CitroSound {
         }
     }
 
-    /** Milliseconds of audio played so far, not counting time spent paused. */
+    
     public function getTime():Float {
         if (!isPlaying) return 0;
         var end:Float = isPaused ? pausedAt : OS.time.toInt();

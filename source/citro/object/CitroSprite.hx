@@ -167,10 +167,7 @@ class CitroSprite extends CitroObject {
         return true;
     }
 
-    /**
-     * Draws the sprite directly at the specified coordinates without modifying the global view matrix.
-     * This is much faster and safer for drawing many instances (like tilemaps).
-     */
+    
     public function drawRaw(drawX:Float, drawY:Float):Void {
         if (isDestroyed || !visible || alpha <= 0) return;
         

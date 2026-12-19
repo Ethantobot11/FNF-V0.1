@@ -18,13 +18,13 @@ class CreditsState extends MusicBeatState {
     var curSelected:Int = 0;
     var creditsStuff:Array<Array<String>> = [];
     var menuItems:Array<CitroText> = [];
-    // One entry per row, null for headers, so it lines up with curSelected.
+    
     var iconArray:Array<CitroObject> = [];
     var bg:CitroSprite;
     var descText:CitroText;
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
-    //var controls:Controls;
+    
     var fontPath:String = Paths.font("vcr.bcfnt");
 
     override public function create():Void {
@@ -163,7 +163,7 @@ class CreditsState extends MusicBeatState {
         if (curSelected < 0) curSelected = creditsStuff.length - 1;
         if (curSelected >= creditsStuff.length) curSelected = 0;
         
-        // Skip headers in the direction of travel, so Up can wrap around.
+        
         var step:Int = change < 0 ? -1 : 1;
         while (creditsStuff[curSelected][1] == '') {
             curSelected = (curSelected + step + creditsStuff.length) % creditsStuff.length;

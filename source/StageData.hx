@@ -16,7 +16,7 @@ typedef StageFile = {
 }
 
 class StageData {
-	// Stage and character JSON files use PC (1280x720) coordinates.
+	
 	public static inline var SCALE:Float = 0.3125;
 	
 	static function pair(data:Dynamic, key:String):Array<Float> {

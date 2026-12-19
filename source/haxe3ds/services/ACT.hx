@@ -6,67 +6,37 @@ import cpp.UInt32;
 import cpp.UInt16;
 import cpp.UInt8;
 
-/**
- * ACT's Account Information.
- * 
- * @since 1.4.0
- */
+
 typedef ACTAccountInfo = {
-	/**
-	 * The current Account Info's username, if it returns error code it will be `""` because it doesn't exist yet.
-	 */
+	
 	var username:String;
 
-	/**
-	 * The current user's age (calculated using server time, not device time)
-	 */
+	
 	var userAge:UInt16;
 
-	/**
-	 * Whether or not you've told the server to receive ads or not.
-	 */
+	
 	var receiveAds:Bool;
 
-	/**
-	 * Whether or not this account's mii is a male or a female.
-	 */
+	
 	var male:Bool;
 
-	/**
-	 * The current mii name.
-	 */
+	
 	var miiName:String;
 
-	/**
-	 * Current Country Name. EG: FR, US, JP.
-	 */
+	
 	var countryName:String;
 
-	/**
-	 * Current Principal ID.
-	 * 
-	 * @see https://www.3dbrew.org/wiki/Principal_ID
-	 */
+	
 	var principalID:UInt32;
 
-	/**
-	 * The current birth date as `DD/MM/YYYY`.
-	 * 
-	 * Note: If using `pnid` and no date is specified, it returns `1/1/1990`.
-	 */
+	
 	var birthDate:String;
 
-	/**
-	 * The URL Path to the image of your mii.
-	 */
+	
 	var miiImageURL:String;
 }
 
-/**
- * ACT (Account) Services.
- * 
- * @since 1.4.0
- */
+
 @:cppInclude('haxe3ds_Utils.h')
 class ACT {
 	static function getInfo(i:Int):ACTAccountInfo {
@@ -102,9 +72,7 @@ class ACT {
 		};
 	}
 
-	/**
-	 * The total count of accounts the console has.
-	 */
+	
 	public static var numAccount(get, null):UInt8;
 	static function get_numAccount():UInt8 {
 		untyped __cpp__('
@@ -114,9 +82,7 @@ class ACT {
 		return untyped __cpp__('res');
 	}
 
-	/**
-	 * The current account slot the console is using.
-	 */
+	
 	public static var currentAccountSlot(get, null):UInt8;
 	static function get_currentAccountSlot():UInt8 {
 		untyped __cpp__('
@@ -126,9 +92,7 @@ class ACT {
 		return untyped __cpp__('res');
 	}
 
-	/**
-	 * NetworkTimeDifference: Difference between server time and UTC device time (in nanoseconds) 
-	 */
+	
 	public static var networkTimeDiff(get, null):NanoTime;
 	static function get_networkTimeDiff():NanoTime {
 		untyped __cpp__('
@@ -138,43 +102,31 @@ class ACT {
 		return untyped __cpp__('res');
 	}
 
-	/**
-	 * Nintendo Network ID User Account's Info.
-	 */
+	
 	public static var nnid(get, null):ACTAccountInfo;
 	static function get_nnid():ACTAccountInfo {
-		return getInfo(1); // 1 indicates account is using nnid
+		return getInfo(1); 
 	}
 
-	/**
-	 * Pretendo Network ID User Account's Info.
-	 */
+	
 	public static var pnid(get, null):ACTAccountInfo;
 	static function get_pnid():ACTAccountInfo {
-		return getInfo(3); // 3 indicates account is using pnid
+		return getInfo(3); 
 	}
 
-	/**
-	 * Initializes ACT services and sets up other variables.
-	 */
+	
 	public static inline function init():Result {
 		return untyped __cpp__('actInit(false)');
 	}
 
-	/**
-	 * Checks if an account from Nintendo or Pretendo is linked to the console's account.
-	 * @param isPretendo If you want it to check if it's from pretendo or not.
-	 * @return true if logged in (as if length of `username` is *not* 0), false if account is null or equals to 0.
-	 */
+	
 	public static inline function isConnected(isPretendo:Bool = true):Bool {
 		final account:Null<ACTAccountInfo> = isPretendo ? pnid : nnid;
 		if (account == null) return false;
 		return account.username.length != 0;
 	}
 
-	/**
-	 * Exits AC service
-	 */
+	
 	public static inline function exit() {
 		untyped __cpp__('actExit()');
 	}

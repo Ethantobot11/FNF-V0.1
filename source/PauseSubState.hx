@@ -9,7 +9,7 @@ class PauseSubState extends CitroSubState {
     var items:Array<String> = ['Resume', 'Resync vocals', 'Restart song', 'Exit to menu'];
     var texts:Array<CitroText> = [];
     var curSelected:Int = 0;
-    // The press that opened this menu is still "pressed" in its first frame.
+    
     var ready:Bool = false;
 
     public function new() {

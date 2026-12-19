@@ -18,10 +18,7 @@ private typedef ChangerOption = {
 	var ?options:Array<String>;
 }
 
-/**
- * Psych Engine style "Gameplay Changers" menu, opened from Freeplay with Y.
- * Every value lives in ClientPrefs.gameplaySettings (saved with the rest of the preferences) and is read by PlayState.
- */
+
 class GameplayChangersSubstate extends CitroSubState {
 	var opts:Array<ChangerOption> = [];
 	var texts:Array<CitroText> = [];
@@ -117,7 +114,7 @@ class GameplayChangersSubstate extends CitroSubState {
 				if (i >= o.options.length) i = 0;
 				set(o.key, o.options[i]);
 				if (o.key == 'scrolltype') {
-					// Keep the speed inside the range of the new type.
+					
 					final speedOpt:ChangerOption = opts[1];
 					final v:Float = Std.parseFloat(Std.string(get('scrollspeed')));
 					set('scrollspeed', Math.max(minFor(speedOpt), Math.min(maxFor(speedOpt), v)));

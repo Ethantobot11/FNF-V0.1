@@ -12,7 +12,7 @@ class OptionsState extends MusicBeatState {
     var options:Array<String> = ['Graphics', 'Gameplay', 'Controls', 'Credits'];
     var menuItems:Array<CitroText> = [];
     var curSelected:Int = 0;
-    //var controls:Controls;
+    
     var bg:CitroSprite;
 
     override public function create():Void {
@@ -23,7 +23,7 @@ class OptionsState extends MusicBeatState {
         bg.loadGraphic(Paths.image('menuDesat'));
         bg.scale.set(0.5, 0.5);
         bg.color = 0xFFFFCC00;
-        //bg.bottom = false;
+        
         bg.screenCenter();
         CitroG.state.members.push(bg);
 

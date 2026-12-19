@@ -22,20 +22,15 @@ typedef CitroFrame = {
 }
 
 class CitroAnimate extends CitroObject {
-    // Parsed .cea files, shared so each file is read from romfs only once.
+    
     static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String, scale:Float}> = new Map();
-    /**
-     * Where a mirrored (flipX) image is drawn, relative to the x it is given:
-     * false = it stays in place and only the texture is mirrored (what the icon placement in PlayState assumes),
-     * true  = it extends to the LEFT of x (plain negative-width vertex math).
-     * If flipped characters appear shifted by their own width, flip this value.
-     */
+    
     public static var NEG_SCALE_DRAWS_LEFT:Bool = false;
-    // Mirrors the whole animation horizontally (used by Character for flip_x / playable characters, and by BF's icon).
+    
     public var flipX:Bool = false;
-    // How much convert_assets.py shrank this atlas.
+    
     public var atlasScale:Float = 1;
-    // Extra per-animation offset, in screen pixels.
+    
     public var drawOffX:Float = 0;
     public var drawOffY:Float = 0;
     var curFrames:Array<CitroFrame> = [];
@@ -144,13 +139,7 @@ class CitroAnimate extends CitroObject {
         }
     }
     
-    /**
-     * Load multiple animations from a single T3X atlas (Grid-based)
-     * @param t3xPath Path to the T3X file
-     * @param frameWidth Width of each frame
-     * @param frameHeight Height of each frame
-     * @param animDefs Animation definitions: [animName => [frameIndices]]
-     */
+    
     public function loadFromT3XWithAnims(t3xPath:String, frameWidth:Float, frameHeight:Float, animDefs:Map<String, Array<Int>>):Void {
         if (atlasSprite != null) { atlasSprite.destroy(); atlasSprite = null; }
         frames = new Map();
@@ -240,7 +229,7 @@ class CitroAnimate extends CitroObject {
     public function play(animation:String):Bool {
         if (isDestroyed || atlasSprite == null) return false;
 
-        // Resolve the frame list here, so update() builds no strings.
+        
         var list:Array<CitroFrame> = [];
         if (animations.exists(animation)) {
             for (index in animations[animation]) list.push(frames.get('frame-$index'));
@@ -291,11 +280,11 @@ class CitroAnimate extends CitroObject {
             final sx:Float = Math.abs(scale.x);
             final sy:Float = Math.abs(scale.y);
             if (flipX) {
-                // Mirror the trimmed frame inside its full frame box, so the character stays where it is.
+                
                 final right:Float = (x - drawOffX) + (frm.frameWidth + frm.offsetX) * sx;
                 atlasSprite.x = NEG_SCALE_DRAWS_LEFT ? right : right - frm.srcWidth * sx;
             } else {
-                // frameX/frameY are subtracted, and follow the sprite's scale.
+                
                 atlasSprite.x = x - frm.offsetX * sx - drawOffX;
             }
             atlasSprite.y = y - frm.offsetY * sy - drawOffY;

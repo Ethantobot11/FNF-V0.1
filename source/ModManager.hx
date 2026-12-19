@@ -11,10 +11,10 @@ using StringTools;
 
 typedef ModInfo = {
 	var name:String;
-	/** Always ends with '/'. */
+	
 	var path:String;
 	var enabled:Bool;
-	/** A folder picked from anywhere on the SD card (not copied into sdmc:/FNF/mods/). */
+	
 	var external:Bool;
 	var description:String;
 }
@@ -26,10 +26,7 @@ typedef InstallResult = {
 	var error:String;
 }
 
-/**
- * Keeps the list of mods (order = priority, top wins), which ones are enabled, and installs zips.
- * The list is saved in sdmc:/FNF/modsList.txt, one mod per line:  name|1|externalPath
- */
+
 class ModManager {
 	public static inline var ROOT:String = 'sdmc:/FNF/';
 	public static inline var MODS_ROOT:String = 'sdmc:/FNF/mods/';
@@ -43,7 +40,7 @@ class ModManager {
 	static var active:Array<String> = null;
 	static var loaded:Bool = false;
 
-	/** Folders of the enabled mods, highest priority first. Cached until the list changes. */
+	
 	public static function activePaths():Array<String> {
 		if (!loaded) reload();
 		if (active == null) {
@@ -121,7 +118,7 @@ class ModManager {
 		save();
 	}
 
-	/** dir = -1 moves up (higher priority), +1 moves down. Returns the new index. */
+	
 	public static function move(index:Int, dir:Int):Int {
 		final to:Int = index + dir;
 		if (index < 0 || index >= mods.length || to < 0 || to >= mods.length) return index;
@@ -132,7 +129,7 @@ class ModManager {
 		return to;
 	}
 
-	/** Registers a folder as a mod. Folders already inside sdmc:/FNF/mods/ are just enabled. Returns the mod name. */
+	
 	public static function addFolder(path:String):String {
 		path = fixDir(path);
 		final parts:Array<String> = path.split('/').filter(function(s) return s != '');
@@ -159,12 +156,7 @@ class ModManager {
 		return false;
 	}
 
-	/**
-	 * Extracts a .zip into sdmc:/FNF/mods/<name>/ and enables it.
-	 * If the zip holds one top folder (MyMod/images/...), that folder becomes the mod name.
-	 * If it already looks like a mod root (images/, data/, songs/ ... or pack.json), the zip name is used.
-	 * Needs zlib in hxcpp (haxe.zip); the whole zip is read into RAM, so keep mods reasonably small.
-	 */
+	
 	public static function installZip(zipPath:String):InstallResult {
 		#if sys
 		try {
@@ -238,7 +230,7 @@ class ModManager {
 		return {ok: false, name: '', files: 0, error: msg};
 	}
 
-	/** Rejects zip-slip style names. */
+	
 	static function isSafe(name:String):Bool {
 		if (name == null || name == '') return false;
 		if (name.indexOf('..') != -1 || name.indexOf('\\') != -1 || name.indexOf(':') != -1) return false;
@@ -255,7 +247,7 @@ class ModManager {
 		return path.endsWith('/') ? path : path + '/';
 	}
 
-	/** Creates a folder and every missing parent (works for sdmc:/a/b/c/). */
+	
 	public static function mkdirs(path:String):Void {
 		#if sys
 		final parts:Array<String> = path.split('/');

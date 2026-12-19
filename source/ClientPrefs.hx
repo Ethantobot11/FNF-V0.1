@@ -26,10 +26,7 @@ class ClientPrefs {
     public static var keyBinds:Map<String, Array<Int>> = [];
     public static var defaultKeyBinds:Map<String, Array<Int>> = [];
 
-    /**
-     * Gameplay changers (Freeplay -> Y), same names as Psych Engine:
-     * scrolltype ('multiplicative' | 'constant'), scrollspeed, healthgain, healthloss, instakill, practice, botplay.
-     */
+    
     public static var gameplaySettings:Map<String, Dynamic> = new Map();
 
     public static function defaultGameplaySettings():Map<String, Dynamic> {

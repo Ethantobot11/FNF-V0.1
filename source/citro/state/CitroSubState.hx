@@ -5,14 +5,9 @@ import citro.backend.CitroColor;
 import citro.object.CitroObject;
 import citro.object.CitroSprite;
 
-/**
- * Subclass for CitroState but instead creates another instance of this state.
- */
+
 class CitroSubState extends MusicBeatState {
-	/**
-	 * Handler for opening new substates.
-	 * @param color Color to use as it's substate (or pause), leave empty for invisible.
-	 */
+	
 	public function new(color:CitroColor = 0x0) {
 		super();
 
@@ -29,9 +24,7 @@ class CitroSubState extends MusicBeatState {
 		super.destroy();
 	}
 
-	/**
-	 * Forcefully closes this substate and goes back to the current state.
-	 */
+	
 	public function close() {
 		destroy();
 		CitroG.substate = null;

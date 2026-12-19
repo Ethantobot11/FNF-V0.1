@@ -43,20 +43,20 @@ class PlayState extends MusicBeatState {
     public var eventNotes:Array<Dynamic> = [];
     public var notePool:Array<Note> = [];
 
-    /** Every character that can appear in the song, per slot (0 = boyfriend, 1 = dad, 2 = gf). Preloaded for Change Character. */
+    
     public var charMaps:Array<Map<String, Character>> = [new Map(), new Map(), new Map()];
-    /** Matching health icons, per slot and icon name (0 = player side, 1 = opponent side). */
+    
     public var iconMaps:Array<Map<String, HealthIcon>> = [new Map(), new Map(), new Map()];
 
     public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
-    /** Psych-compatible camera stand-ins for Lua scripts (single camera on 3DS). */
+    
     public var camHUD:LuaCameraProxy = new LuaCameraProxy();
     public var camOther:LuaCameraProxy = new LuaCameraProxy();
-    /** Psych-compatible strum groups for Lua scripts. */
+    
     public var playerStrums:StrumGroup = new StrumGroup();
     public var opponentStrums:StrumGroup = new StrumGroup();
-    /** Psych-compatible camera focus point. Scripts can set camFollow.x/y (or tween it) to move the camera. */
+    
     public var camFollow:CamFollowPoint = new CamFollowPoint();
     public var camTargetX:Float = 0;
     public var camTargetY:Float = 0;
@@ -68,7 +68,7 @@ class PlayState extends MusicBeatState {
     public var songSpeed:Float = 1.0;
     public var playbackRate:Float = 1.0;
 
-    // Gameplay changers (Freeplay -> Y), read from ClientPrefs.gameplaySettings.
+    
     public var botplay:Bool = false;
     public var practiceMode:Bool = false;
     public var instakill:Bool = false;
@@ -102,7 +102,7 @@ class PlayState extends MusicBeatState {
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
-    //public var controls:Controls;
+    
     public var inCutscene:Bool = false;
 
     public var sectionBoundaries:Array<Float> = [];
@@ -155,7 +155,7 @@ class PlayState extends MusicBeatState {
         bpm = SONG.bpm;
         crochet = 60000 / bpm;
 
-        // Gameplay changers
+        
         var scrollType:String = Std.string(ClientPrefs.getGameplaySetting('scrolltype', 'multiplicative'));
         var scrollSpd:Float = settingFloat('scrollspeed');
         songSpeed = scrollType == 'constant' ? scrollSpd : 1.0 * scrollSpd;
@@ -207,7 +207,7 @@ class PlayState extends MusicBeatState {
         charMaps[0].set(boyfriend.characterName, boyfriend);
         preloadEventCharacters();
         
-        // Hidden preloaded characters go in the same layer as the character they replace.
+        
         addCharactersToCam(2, gf);
         addCharactersToCam(1, dad);
         addCharactersToCam(0, boyfriend);
@@ -246,7 +246,7 @@ class PlayState extends MusicBeatState {
         iconMaps[0].set(p1Icon, iconP1);
         iconMaps[1].set(p2Icon, iconP2);
 
-        // Preload the icons of every character a Change Character event can bring in.
+        
         for (type in 0...2) {
             for (name => c in charMaps[type]) {
                 var iconName = c.healthIcon;
@@ -280,7 +280,7 @@ class PlayState extends MusicBeatState {
         super.create();
     }
 
-    // ------------------------------------------------------------------ Lua
+    
 
     function loadLuaScripts(stageName:String):Void {
         #if LUA_ALLOWED
@@ -293,7 +293,7 @@ class PlayState extends MusicBeatState {
         for (f in Paths.listFiles('data/' + SONG.songNameLower, '.lua')) addFile(f);
         addFile(Paths.resolve('stages/' + stageName + '.lua'));
         for (ev in eventNotes) addFile(Paths.resolve('custom_events/' + Std.string(ev[2]) + '.lua'));
-        // Custom note types are scripts too: load one per note type used by the chart.
+        
         var noteTypes:Map<String, Bool> = new Map();
         for (section in SONG.notes) {
             for (songNotes in section.sectionNotes) {
@@ -311,7 +311,7 @@ class PlayState extends MusicBeatState {
         #end
     }
 
-    /** Calls `func` in every script. Returns FUNCTION_STOP if one of them returned Function_Stop. */
+    
     public function callOnLuas(func:String, ?args:Array<Dynamic>):Dynamic {
         var ret:Dynamic = null;
         #if LUA_ALLOWED
@@ -331,7 +331,7 @@ class PlayState extends MusicBeatState {
         #end
     }
 
-    // ------------------------------------------------------------------ characters
+    
 
     public static function charTypeFromString(v:String):Int {
         return switch (v.toLowerCase().trim()) {
@@ -341,7 +341,7 @@ class PlayState extends MusicBeatState {
         }
     }
 
-    /** Builds (hidden) every character named by a Change Character event, so the swap during the song is instant. */
+    
     function preloadEventCharacters():Void {
         for (ev in eventNotes) {
             if (Std.string(ev[2]) != 'Change Character') continue;
@@ -361,11 +361,11 @@ class PlayState extends MusicBeatState {
         cam.add(main);
     }
 
-    /** Change Character event: value1 = bf/0, dad/1, gf/2 ; value2 = character name. Loads the new json, cea and icon (all preloaded). */
+    
     public function changeCharacter(type:Int, name:String):Void {
         var next:Character = charMaps[type].get(name);
         if (next == null) {
-            // Not preloaded (event added while testing): build it now.
+            
             next = makeCharacter(type, name);
             charMaps[type].set(name, next);
             cam.add(next);
@@ -419,7 +419,7 @@ class PlayState extends MusicBeatState {
     }
 
     function startMusic():Void {
-        // Load everything first, so both tracks start in the same frame.
+        
         try { instSound = CitroG.sound.load(Paths.inst(SONG.songNameLower)); instSound.load(); }
         catch (e:Dynamic) { trace("Inst load failed: " + e); instSound = null; }
 
@@ -435,7 +435,7 @@ class PlayState extends MusicBeatState {
 
         if (instSound != null) instSound.play();
         if (voicesSound != null) voicesSound.play();
-        // Audio time zero is chart time zero.
+        
         songPosition = 0;
 
         var lastNoteTime:Float = 0;
@@ -477,7 +477,7 @@ class PlayState extends MusicBeatState {
         notePool = [];
         unspawnIndex = 0;
 
-        // Only these sprites ever exist; they are reused for the whole song.
+        
         for (i in 0...MAX_ACTIVE_NOTES) {
             var note = new Note(0, 0, false, 0, false);
             note.visible = false;
@@ -485,7 +485,7 @@ class PlayState extends MusicBeatState {
             add(note);
         }
 
-        // Same hold piece spacing as before, measured once.
+        
         var probe = notePool[0];
         probe.reset(0, 0, false, 0, true);
         var piecePx:Float = probe.height * 0.5;
@@ -504,7 +504,7 @@ class PlayState extends MusicBeatState {
                 if (noteData < 0 || noteData > 3) continue;
 
                 var mustPress:Bool = rawNoteData > 3 ? !section.mustHitSection : section.mustHitSection;
-                // Psych 0.6.3: in a gfSection the notes of lanes 0-3 are sung by girlfriend (not dad / boyfriend).
+                
                 var gfNote:Bool = section.gfSection && rawNoteData < 4;
                 var susLength:Float = songNotes[2];
                 var noteType:String = songNotes.length > 3 && songNotes[3] != null ? Std.string(songNotes[3]).trim() : '';
@@ -520,7 +520,7 @@ class PlayState extends MusicBeatState {
                 }
             }
         }
-        // The spawn loop needs time order.
+        
         unspawnNotes.sort(function(a, b) {
             return a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0);
         });
@@ -657,7 +657,7 @@ class PlayState extends MusicBeatState {
             startMusic();
         }
 
-        // Frame time is capped, so lag makes the chart fall behind the music. Follow the audio.
+        
         if (musicStarted && instSound != null && resumeInstIn <= 0) {
             var audioTime:Float = instSound.getTime();
             if (Math.abs(songPosition - audioTime) > 40) songPosition = audioTime;
@@ -711,7 +711,7 @@ class PlayState extends MusicBeatState {
         healthBarBf.x = boundary;
         healthBarBf.scale.x = percent;
         
-        // The icons ride the edge between the two bars: BF on the right, Dad on the left.
+        
         iconP1.x = Math.min(boundary + ICON_GAP, CitroG.WIDTH - ICON_W);
         iconP1.y = hbY - 15;
         iconP1.setLosing(percent <= 0.2);
@@ -759,12 +759,12 @@ class PlayState extends MusicBeatState {
                 var note = notes[i];
                 var hit:Bool = false;
                 if (note.mustPress && !botplay) {
-                    // Hold pieces count while the button is held down.
+                    
                     hit = note.isSustainNote
                         ? songPosition >= note.strumTime && checkNoteHeld(note.noteData)
                         : checkNotePress(note.noteData) && note.canBeHit(songPosition);
                 } else {
-                    // Opponent notes, and the player's notes in botplay, are hit on time.
+                    
                     hit = songPosition >= note.strumTime;
                 }
 
@@ -776,7 +776,7 @@ class PlayState extends MusicBeatState {
                         case 2: "singUP";
                         default: "singRIGHT";
                     }
-                    // gf note: girlfriend sings it, the character of that side does not.
+                    
                     var singer:Character = note.gfNote ? gf : (note.mustPress ? boyfriend : dad);
                     if (note.mustPress) {
                         hitThisFrame[note.noteData] = true;
@@ -807,7 +807,7 @@ class PlayState extends MusicBeatState {
                     }
                     note.visible = false;
                 }
-                // Give finished notes back to the pool right away.
+                
                 if (!note.visible) {
                     notes[i] = notes[notes.length - 1];
                     notes.pop();
@@ -906,7 +906,7 @@ class PlayState extends MusicBeatState {
         openSubstate(new PauseSubState());
     }
 
-    // resync lines the chart up with the music, then lines the vocals up with the music.
+    
     public function closePause(resync:Bool):Void {
         paused = false;
         resumeInstIn = 0;
@@ -953,7 +953,7 @@ class PlayState extends MusicBeatState {
         CitroG.switchState(new FreeplayState());
     }
 
-    /** Health ran out: show the game over screen (Psych's GameOverSubstate). */
+    
     function failSong():Void {
         if (isDead) return;
         isDead = true;
@@ -998,7 +998,7 @@ class PlayState extends MusicBeatState {
         #end
     }
 
-    /** Loads a character and its health icon (hidden) so Change Character / addCharacterToList can swap instantly. */
+    
     public function addCharacterToList(name:String, type:Int):Void {
         if (name == null || name.length == 0 || charMaps[type].exists(name)) return;
         var c:Character = makeCharacter(type, name);
@@ -1017,7 +1017,7 @@ class PlayState extends MusicBeatState {
 
     public function getStrumIndex(note:Note):Int { return note.mustPress ? (note.noteData + 4) : note.noteData; }
 
-    // Same framing rules as Psych Engine, scaled to the top screen (400x240).
+    
     public function moveCamera(isDad:Bool):Void {
         var c = isDad ? dad : boyfriend;
         if (c == null) return;
@@ -1051,7 +1051,7 @@ class PlayState extends MusicBeatState {
     }
 }
 
-/** Focus point of the camera, compatible with Psych's camFollow object used by Lua scripts. */
+
 class CamFollowPoint {
     public var dirty:Bool = false;
     public var x(default, set):Float = 0;
@@ -1071,7 +1071,7 @@ class CamFollowPoint {
 
     public function new() {}
 
-    /** Updates the point without marking it dirty (the camera moved on its own). */
+    
     public function sync(px:Float, py:Float):Void {
         x = px;
         y = py;

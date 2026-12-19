@@ -58,24 +58,16 @@ private typedef CitroTweenProps = {
 }
 
 typedef CitroTweenOptions = {
-	/**
-	 * The style of ease to use as.
-	 */
+	
 	var ?ease:CitroEase;
 
-	/**
-	 * Callback function for tween completion.
-	 */
+	
 	var ?onComplete:Void->Void;
 
-	/**
-	 * Callback function per frame called, if it's by a number then it returns the number, else returns as a percentage (0 - 1).
-	 */
+	
 	var ?onUpdate:Float->Void;
 
-	/**
-	 * Delay before the tween starts, in seconds.
-	 */
+	
 	var ?startDelay:Float;
 }
 
@@ -90,9 +82,7 @@ private typedef CitroTweenArray = {
 	delay:Float
 }
 
-/**
- * Class for doing tweens and such.
- */
+
 class CitroTween {
 	public static var cta:Array<CitroTweenArray> = [];
 
@@ -107,13 +97,7 @@ class CitroTween {
 		return option;
 	}
 
-	/**
-	 * Creates and starts a new tween from number to number.
-	 * @param from Starting number.
-	 * @param to Ending number.
-	 * @param duration How long in seconds do you want it to tween for?
-	 * @param options The current options to set up for the tween, can be null for default settings.
-	 */
+	
 	public static function tweenNumber(from:Float, to:Float, duration:Float = 1, options:Null<CitroTweenOptions> = null):Bool {
 		options = createOptions(options);
 		if (options.onUpdate == null) {
@@ -138,13 +122,7 @@ class CitroTween {
 		}) != 0;
 	}
 
-	/**
-	 * Creates and starts a new tween from object.
-	 * @param object Object to use as.
-	 * @param props A dynamic object mapper for the properties to use for this object (e.g., { x: 100, y: 50 }).
-	 * @param duration How long in seconds do you want it to tween for?
-	 * @param options The current options to set up for the tween, can be null for default settings.
-	 */
+	
 	public static function tweenObject(object:Dynamic, props:Dynamic, duration:Float = 1, options:Null<CitroTweenOptions> = null):Bool {
 		if (object == null || !Reflect.isObject(object)) {
 			return false;
@@ -200,14 +178,7 @@ class CitroTween {
 		}) != 0;
 	}
 
-	/**
-	 * Creates and starts a new color tween on an object.
-	 * @param object Object containing the color property (e.g., a CitroSprite).
-	 * @param prop The string name of the color property (e.g., "color" or "alpha").
-	 * @param toColor The destination CitroColor.
-	 * @param duration How long in seconds.
-	 * @param options Tween options (ease, onComplete, etc.).
-	 */
+	
 	public static function tweenColor(object:Dynamic, prop:String, toColor:CitroColor, duration:Float = 1, options:Null<CitroTweenOptions> = null):Bool {
 		if (object == null || !Reflect.isObject(object)) return false;
 		final currentColor:CitroColor = Reflect.getProperty(object, prop);	
@@ -246,31 +217,22 @@ class CitroTween {
 		}) != 0;
 	}
 
-	/**
-	 * Alias for tweenObject to match FlxTween.tween
-	 */
+	
 	public static inline function tween(object:Dynamic, props:Dynamic, duration:Float = 1, options:Null<CitroTweenOptions> = null):Bool {
 		return tweenObject(object, props, duration, options);
 	}
 
-	/**
-	 * Alias for tweenNumber to match FlxTween.num
-	 */
+	
 	public static inline function num(from:Float, to:Float, duration:Float = 1, options:Null<CitroTweenOptions> = null):Bool {
 		return tweenNumber(from, to, duration, options);
 	}
 
-	/**
-	 * Alias for cancelTweensFrom to match FlxTween.cancelTweensOf
-	 */
+	
 	public static inline function cancelTweensOf(object:Dynamic):Void {
 		cancelTweensFrom(object);
 	}
 
-	/**
-	 * Updates all tweens, should not be used.
-	 * @param delta Time since last frame in milliseconds.
-	 */
+	
 	public static function update() {
 		for (spr in cta) {
 			if (spr.state == (CitroG.substate != null)) {
@@ -308,10 +270,7 @@ class CitroTween {
 		}
 	}
 
-	/**
-	 * Cancels any tweens provided from the object argument.
-	 * @param object Object to cancel tweens.
-	 */
+	
 	public static function cancelTweensFrom(object:Dynamic) {
 		for (s in cta) {
 			if (s.variable == object) {

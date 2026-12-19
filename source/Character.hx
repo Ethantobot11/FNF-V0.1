@@ -21,9 +21,9 @@ class Character extends CitroAnimate {
     public var holdTimer:Float = 0;
     public var midWidth:Float = 0;
     public var midHeight:Float = 0;
-    /** True for the playable side (boyfriend). Psych rule: the sprite is mirrored when flip_x != isPlayer. */
+    
     public var isPlayer:Bool = false;
-    /** flip_x exactly as written in the character json (the mirroring itself is CitroAnimate.flipX). */
+    
     public var jsonFlipX:Bool = false;
 
     var animOffsets:Map<String, Array<Float>> = new Map();
@@ -98,16 +98,14 @@ class Character extends CitroAnimate {
         hardcodedAnims.set("gf", gf);
     }
 
-    /**
-     * @param playerChar true for the playable side (boyfriend): it flips like Psych Engine does.
-     */
+    
     public function new(x:Float, y:Float, charName:String, ?playerChar:Bool = false) {
         initHardcoded();
         isPlayer = playerChar;
 
         var imagePath:String = "characters/" + charName.toUpperCase();
 
-        // Character json: legacy sdmc:/FNF/characters/, then mods, then the base game.
+        
         var data:Dynamic = null;
         #if sys
         var legacyPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
@@ -187,9 +185,9 @@ class Character extends CitroAnimate {
         if (ceaPath == null) ceaPath = findCaseInsensitivePath(Paths.BASE + ceaKey);
         super(ceaPath);
 
-        // Same rule as Psych Engine: json flip_x, inverted for the playable side.
+        
         flipX = isPlayer ? !jsonFlipX : jsonFlipX;
-        // Psych also swaps the LEFT/RIGHT animations of a non-bf character used as player.
+        
         if (isPlayer && !charName.toLowerCase().startsWith("bf")) swapLeftRight();
 
         this.x = x + positionArray[0] * StageData.SCALE;

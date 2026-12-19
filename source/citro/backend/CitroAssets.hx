@@ -7,13 +7,7 @@ import sys.FileSystem;
 using StringTools;
 
 class CitroAssets {
-    /**
-     * Reads files from a directory and generates `public static inline` variables.
-     * 
-     * @param localDir The local directory to scan (e.g., "assets/romfs/assets/").
-     * @param subDirectories Whether to include subdirectories.
-     * @param romfsRoot The RomFS prefix to use. If null, defaults to "romfs:/" + localDir.
-     */
+    
     macro public static function buildFileReferences(localDir:String = "assets/", subDirectories:Bool = true, ?romfsRoot:String):Array<Field> {
         var fields = Context.getBuildFields();
         

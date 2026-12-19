@@ -79,8 +79,11 @@ class MainMenuState extends MusicBeatState {
             MusicBeatState.switchState(new editors.EditorMenuState());
         }
 
-        // Y = Mods menu (there is no "mods" button image yet, so it has a shortcut).
+        
         if (HID.keyPressed(HIDKey.Y)) {
+            MusicBeatState.switchState(new VideoTestState());
+        }
+        if (HID.keyPressed(HIDKey.SELECT)) {
             MusicBeatState.switchState(new ModsState());
         }
 

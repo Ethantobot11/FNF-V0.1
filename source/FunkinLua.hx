@@ -20,14 +20,7 @@ import sys.io.File;
 
 using StringTools;
 
-/**
- * Lua scripting for PlayState, following Psych Engine 0.6.3's FunkinLua API
- * where the Citro engine (3DS) can express it.
- *
- * Scripts are loaded by PlayState from scripts/*.lua, data/<song>/*.lua,
- * stages/<stage>.lua and custom_events/<Event>.lua (mods first, then base game).
- * Available libraries: base, string, math, table and utf8.
- */
+
 class FunkinLua {
 	public static inline var Function_Stop:String = '##PSYCHLUA_FUNCTIONSTOP';
 	public static inline var Function_Continue:String = '##PSYCHLUA_FUNCTIONCONTINUE';
@@ -175,7 +168,7 @@ class FunkinLua {
 		}
 	}
 
-	// ------------------------------------------------------------------ Lua state helpers
+	
 
 	public function set(variable:String, data:Dynamic):Void {
 		if (closed || lua == null) return;
@@ -224,7 +217,7 @@ class FunkinLua {
 		return null;
 	}
 
-	// ------------------------------------------------------------------ value helpers
+	
 
 	static inline function str(v:Dynamic):String {
 		return v == null ? '' : Std.string(v);
@@ -458,10 +451,10 @@ class FunkinLua {
 		return null;
 	}
 
-	// ------------------------------------------------------------------ callbacks
+	
 
 	function registerCallbacks():Void {
-		// ---- debug / scripts
+		
 		Lua_helper.add_callback(lua, "debugPrint", function(t1:Dynamic, t2:Dynamic, t3:Dynamic, t4:Dynamic, t5:Dynamic) {
 			luaTrace(str(t1) + str(t2) + str(t3) + str(t4) + str(t5), true);
 			return null;
@@ -543,7 +536,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- song flow
+		
 		Lua_helper.add_callback(lua, "loadSong", function(name:Dynamic, difficultyNum:Dynamic) {
 			var songName:String = name == null || str(name).length < 1
 				? (PlayState.SONG != null ? PlayState.SONG.songNameLower : 'tutorial') : str(name);
@@ -573,7 +566,7 @@ class FunkinLua {
 			return PlayState.instance != null ? PlayState.instance.songPosition : 0;
 		});
 
-		// ---- properties
+		
 		Lua_helper.add_callback(lua, "getProperty", function(variable:Dynamic) {
 			var v:Dynamic = getObject(str(variable));
 			return v;
@@ -643,7 +636,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- character / camera
+		
 		Lua_helper.add_callback(lua, "getCharacterX", function(type:Dynamic) {
 			var c = charOf(str(type));
 			return c == null ? 0 : c.x;
@@ -736,7 +729,7 @@ class FunkinLua {
 			return o == null ? 0 : num(Reflect.getProperty(o, 'y'), 0) - (cam != null ? cam.y : 0);
 		});
 
-		// ---- assets / graphics
+		
 		Lua_helper.add_callback(lua, "precacheImage", function(name:Dynamic) {
 			if (Paths.exists('images/' + str(name) + '.t3x')) return Paths.image(str(name));
 			return null;
@@ -946,7 +939,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "setTimeBarColors", function(leftHex:Dynamic, rightHex:Dynamic) return null);
 
-		// ---- randomness
+		
 		Lua_helper.add_callback(lua, "getRandomInt", function(min:Dynamic, max:Dynamic, exclude:Dynamic) {
 			var mn:Int = intVal(min, 0);
 			var mx:Int = intVal(max, 2147483647);
@@ -964,7 +957,7 @@ class FunkinLua {
 			return CitroG.random.boolean(num(chance, 50));
 		});
 
-		// ---- sounds
+		
 		Lua_helper.add_callback(lua, "playMusic", function(sound:Dynamic, volume:Dynamic, loop:Dynamic) {
 			CitroG.sound.playMusic(Paths.music(str(sound)), num(volume, 1), boolVal(loop, false));
 			return null;
@@ -1045,7 +1038,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- score / health
+		
 		Lua_helper.add_callback(lua, "addScore", function(value:Dynamic) {
 			if (PlayState.instance != null) PlayState.instance.addScore(intVal(value, 0));
 			return null;
@@ -1090,7 +1083,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getFlxColor", function(color:Dynamic) return colorFromHex(str(color)));
 
-		// ---- input
+		
 		Lua_helper.add_callback(lua, "keyboardJustPressed", function(name:Dynamic) {
 			var k = hidKey(str(name));
 			return k != null && HID.keyPressed(k);
@@ -1160,13 +1153,13 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "mousePressed", function(button:Dynamic) return false);
 		Lua_helper.add_callback(lua, "mouseReleased", function(button:Dynamic) return false);
 
-		// ---- events / gameplay
+		
 		Lua_helper.add_callback(lua, "triggerEvent", function(name:Dynamic, arg1:Dynamic, arg2:Dynamic) {
 			if (PlayState.instance != null) PlayState.instance.triggerEvent(str(name), str(arg1), str(arg2));
 			return true;
 		});
 
-		// ---- tweens
+		
 		Lua_helper.add_callback(lua, "doTweenX", function(tag:Dynamic, vars:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic) return tweenField(tag, vars, 'x', value, duration, ease));
 		Lua_helper.add_callback(lua, "doTweenY", function(tag:Dynamic, vars:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic) return tweenField(tag, vars, 'y', value, duration, ease));
 		Lua_helper.add_callback(lua, "doTweenAngle", function(tag:Dynamic, vars:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic) return tweenField(tag, vars, 'angle', value, duration, ease));
@@ -1200,7 +1193,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- timers
+		
 		Lua_helper.add_callback(lua, "runTimer", function(tag:Dynamic, time:Dynamic, loops:Dynamic) {
 			var t:String = str(tag);
 			var maxLoops:Int = intVal(loops, 1);
@@ -1219,7 +1212,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- texts
+		
 		Lua_helper.add_callback(lua, "makeLuaText", function(tag:Dynamic, text:Dynamic, width:Dynamic, x:Dynamic, y:Dynamic) {
 			var t:String = str(tag).replace('.', '');
 			if (texts.exists(t)) {
@@ -1317,7 +1310,7 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "luaTextExists", function(tag:Dynamic) return texts.exists(str(tag)));
 		Lua_helper.add_callback(lua, "luaSoundExists", function(tag:Dynamic) return sounds.exists(str(tag)));
 
-		// ---- saves
+		
 		Lua_helper.add_callback(lua, "initSaveData", function(name:Dynamic, folder:Dynamic) {
 			saveRoot(str(name), true);
 			return null;
@@ -1337,7 +1330,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- files
+		
 		Lua_helper.add_callback(lua, "checkFileExists", function(filename:Dynamic, absolute:Dynamic) {
 			#if sys
 			if (boolVal(absolute, false)) return FileSystem.exists(str(filename));
@@ -1377,7 +1370,7 @@ class FunkinLua {
 			return text;
 		});
 
-		// ---- misc
+		
 		Lua_helper.add_callback(lua, "close", function() {
 			closed = true;
 			return true;
@@ -1455,7 +1448,7 @@ class FunkinLua {
 			return out;
 		});
 
-		// ---- Psych variables shared between scripts
+		
 		Lua_helper.add_callback(lua, "setVar", function(name:Dynamic, value:Dynamic) {
 			if (PlayState.instance != null) PlayState.instance.variables.set(str(name), value);
 			return null;
@@ -1469,7 +1462,7 @@ class FunkinLua {
 			return null;
 		});
 
-		// ---- extra camera / compatibility helpers used by mod scripts
+		
 		Lua_helper.add_callback(lua, "getfenv", function(f:Dynamic) {
 			Lua.pushglobaltable(lua);
 			return null;
@@ -1505,7 +1498,7 @@ class FunkinLua {
 			return PlayState.SONG != null ? PlayState.SONG.songNameLower : '';
 		});
 
-		// ---- shaders and videos do not exist on the 3DS port: keep scripts running with safe no-ops
+		
 		for (name in ['initLuaShader', 'setSpriteShader', 'removeSpriteShader', 'getShaderBool', 'getShaderBoolArray',
 			'getShaderInt', 'getShaderIntArray', 'getShaderFloat', 'getShaderFloatArray', 'setShaderBool', 'setShaderBoolArray',
 			'setShaderInt', 'setShaderIntArray', 'setShaderFloat', 'setShaderFloatArray', 'setShaderSampler2D',
@@ -1514,7 +1507,7 @@ class FunkinLua {
 		}
 	}
 
-	// ------------------------------------------------------------------ callback helpers
+	
 
 	function findScript(luaFile:String):FunkinLua {
 		if (luaFile == null || PlayState.instance == null) return null;

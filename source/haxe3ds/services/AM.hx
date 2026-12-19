@@ -9,141 +9,74 @@ import haxe3ds.types.Result;
 import cpp.UInt32;
 import cpp.UInt64;
 
-/**
- * Special Content Types from this Application.
- */
+
 enum AMContentType {
-	/**
-	 * Content Type is encypted.
-	 * 
-	 * `BIT 0`
-	 */
+	
 	ENCRYPTED;
 
-	/**
-	 * Content Type is stored into a disc(?).
-	 * 
-	 * `BIT 1`
-	 */
+	
 	DISC;
 
-	/**
-	 * Content Type is hashed(?).
-	 * 
-	 * `BIT 2`
-	 */
+	
 	HASHED;
 
-	/**
-	 * ???
-	 * 
-	 * `BIT 3`
-	 */
+	
 	CFM;
 
-	/**
-	 * Content Type is hashed by SHA1
-	 * 
-	 * `BIT 13`
-	 */
+	
 	SHA1_HASH;
 
-	/**
-	 * Content Type is optional that's only set for non-contentindex-0 DLC contents
-	 * 
-	 * `BIT 14`
-	 */
+	
 	OPTIONAL;
 
-	/**
-	 * Content Type is shared.
-	 * 
-	 * `BIT 15`
-	 */
+	
 	SHARED;
 }
 
-/**
- * A Typedef for the Title and its information.
- */
+
 typedef AMTitleInfo = {
-	/**
-	 * The Application's Title ID for this this.
-	 */
+	
 	var titleID:UInt64;
 
-	/**
-	 * The Application's Size for this title.
-	 */
+	
 	var size:UInt64;
 
-	/**
-	 * The Applicaition's Version for this title, Format: `%d.%d.%d`
-	 */
+	
 	var version:String;
 
-	/**
-	 * The Application's Raw Version (As in u16 version).
-	 * @since 1.7.0
-	 */
+	
 	var rawVersion:UInt16;
 
-	/**
-	 * An array of The Application's Content Types for this title.
-	 */
+	
 	var contentType:Array<AMContentType>;
 
-	/**
-	 * The Application's Product Code (length = 16) for this title.
-	 */
+	
 	var productCode:String;
 
-	/**
-	 * The Application's "Title" for this title.
-	 */
+	
 	var title:String;
 
-	/**
-	 * The Application's "Description" for this title.
-	 */
+	
 	var description:String;
 
-	/**
-	 * The Application's "Publisher" for this title.
-	 */
+	
 	var publisher:String;
 };
 
-/**
- * Application Manager Service, allowing to do some settings with the titles.
- * @since 1.6.0
- */
+
 @:cppInclude("haxe3ds_Utils.h")
 class AM {
-	/**
-	 * Initializes AM, allowing to do some Application Management stuff.
-	 * @return Result
-	 */
+	
 	public static function init():Result {
 		return untyped __cpp__('amAppInit()');
 	}
 
-	/**
-	 * Exits AM.
-	 */
+	
 	public static function exit() {
 		untyped __cpp__('amExit()');
 	}
 
-	/**
-	 * Gets the Whole Title Infos by their media type.
-	 * 
-	 * Note:
-	 * - You are required to call `FS.init`, not doing it will result in compiler errors.
-	 * 
-	 * @param media Mediatype to use for searching titles.
-	 * @return Array of Title Infos, null if any of the function fails.
-	 */
+	
 	public static function getTitleInfos(media:FSMediaType):Null<Array<AMTitleInfo>> {
 		var out:Array<AMTitleInfo> = [];
 		var titleLen:UInt32 = 0;
@@ -168,7 +101,7 @@ class AM {
 			untyped __cpp__('
 				char ver[10];
 				sprintf(ver, "%d.%d.%d", (inf.version >> 10) & 0x3F, (inf.version >> 4) & 0x3F, inf.version & 0xF)
-			'); // thx fbi
+			'); 
 
 			final filtered:Array<AMContentType> = [];
 			for (num => key in contents.keyValueIterator()) {
@@ -199,10 +132,7 @@ class AM {
 		return out;
 	}
 
-	/**
-	 * Retrieves the current Device ID, this is used for SOAP requests since SOAP DeviceID is in u64, lower is the Pevice ID, upper is the Platform ID
-	 * @since 1.7.0
-	 */
+	
 	public static var deviceID(get, null):UInt32;
 	static function get_deviceID():UInt32 {
 		var out:UInt32 = 0;
@@ -210,15 +140,7 @@ class AM {
 		return out;
 	}
 
-	/**
-	 * Calculates any size and converts to blocks (1 block = 128kib), Equivelant to doing this function:
-	 * ```
-	 * Std.int(blocks / 131072);
-	 * ```
-	 * 
-	 * @param size Size in Int you want to input.
-	 * @return Output Blocks.
-	 */
+	
 	public static inline function toBlocks(size:Int):Int {
 		return Std.int(size / 131072);
 	}
