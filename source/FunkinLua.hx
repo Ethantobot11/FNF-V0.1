@@ -319,10 +319,20 @@ class FunkinLua {
 		}
 	}
 
-	static function getVarInArray(base:Dynamic, variable:String):Dynamic {
-		if (base == null || variable == null) return null;
+	static var pathCache:Map<String, Array<String>> = new Map();
+
+	static function splitPath(variable:String):Array<String> {
+		var cached:Array<String> = pathCache.get(variable);
+		if (cached != null) return cached;
 		var parts:Array<String> = variable.split('.');
 		parts[0] = alias(parts[0]);
+		pathCache.set(variable, parts);
+		return parts;
+	}
+
+	static function getVarInArray(base:Dynamic, variable:String):Dynamic {
+		if (base == null || variable == null) return null;
+		var parts:Array<String> = splitPath(variable);
 		var cur:Dynamic = base;
 		for (part in parts) {
 			cur = getOne(cur, part);
@@ -883,7 +893,10 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "scaleObject", function(obj:Dynamic, x:Dynamic, y:Dynamic, updateHitbox:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
 			var scale:Dynamic = o == null ? null : Reflect.getProperty(o, 'scale');
-			if (scale != null) scale.set(num(x, 1), num(y, num(x, 1)));
+			if (scale != null) {
+				var base:Float = Std.isOfType(o, HealthIcon) ? 0.35 : 1.0;
+				scale.set(num(x, 1) * base, num(y, num(x, 1)) * base);
+			}
 			return null;
 		});
 		Lua_helper.add_callback(lua, "setGraphicSize", function(obj:Dynamic, x:Dynamic, y:Dynamic, updateHitbox:Dynamic) {
@@ -1234,7 +1247,7 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "setTextSize", function(tag:Dynamic, size:Dynamic) {
 			var txt = texts.get(str(tag));
 			if (txt == null) return false;
-			var s:Float = Math.max(1, num(size, 16)) / 24;
+			var s:Float = Math.max(1, num(size, 16)) / 64;
 			txt.scale.set(s, s);
 			return true;
 		});

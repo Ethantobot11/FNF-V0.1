@@ -24,6 +24,9 @@ static u32 vtest_w = 0;
 static u32 vtest_h = 0;
 static u32 vtest_out_size = 0;
 static u8* vtest_out = NULL;
+static u8* vtex_buf = NULL;
+static u32 vtex_stride = 0;
+static u32 vtex_size = 0;
 
 static MVDSTD_Config vtest_cfg;
 static u8* vtest_in = NULL;
@@ -68,6 +71,15 @@ static bool vtest_init_common(int w, int h) {
     while (tw < vtest_w) tw <<= 1;
     u32 th = 1;
     while (th < vtest_h) th <<= 1;
+    vtex_stride = tw;
+    vtex_size = tw * th * 2;
+    vtex_buf = (u8*)malloc(vtex_size);
+    if (!vtex_buf) {
+        linearFree(vtest_out);
+        vtest_out = NULL;
+        return false;
+    }
+    memset(vtex_buf, 0, vtex_size);
     if (!C3D_TexInit(&vtest_tex, (u16)tw, (u16)th, GPU_RGB565)) {
         linearFree(vtest_out);
         vtest_out = NULL;
@@ -205,13 +217,18 @@ extern "C" int vtest_advance() {
             if (rr != MVD_STATUS_OK && rr != MVD_STATUS_FRAMEREADY) return -1;
 
             GSPGPU_FlushDataCache(vtest_out, vtest_out_size);
-            u16* px = (u16*)vtest_out;
-            u32 count = vtest_w * vtest_h;
-            for (u32 i = 0; i < count; i++) {
-                u16 v = px[i];
-                px[i] = (v & 0x07E0) | ((v & 0x001F) << 11) | ((v & 0xF800) >> 11);
+            u16* src = (u16*)vtest_out;
+            u16* dst = (u16*)vtex_buf;
+            for (u32 y = 0; y < vtest_h; y++) {
+                u32 srow = y * vtest_w;
+                u32 drow = y * vtex_stride;
+                for (u32 x = 0; x < vtest_w; x++) {
+                    u16 v = src[srow + x];
+                    dst[drow + x] = (v & 0x07E0) | ((v & 0x001F) << 11) | ((v & 0xF800) >> 11);
+                }
             }
-            C3D_TexUpload(&vtest_tex, vtest_out);
+            GSPGPU_FlushDataCache(vtex_buf, vtex_size);
+            C3D_TexUpload(&vtest_tex, vtex_buf);
             C3D_TexFlush(&vtest_tex);
             return 1;
         }
@@ -237,30 +254,42 @@ extern "C" int vseq_advance() {
     u8* end = src + fsize;
     vseq_pos += fsize;
 
-    u16* dst = (u16*)vtest_out;
+    u16* dst = (u16*)vtex_buf;
     u32 total = vtest_w * vtest_h;
-    u32 i = 0;
-    while (i < total && src < end) {
+    u32 pos = 0;
+    u32 col = 0;
+    u32 row = 0;
+    while (pos < total && src < end) {
         u8 ctrl = *src++;
         if (ctrl & 0x80) {
             u32 count = (ctrl & 0x7F) + 1;
             if (src + 2 > end) break;
-            u16 col = vseq_read16(src);
+            u16 c = vseq_read16(src);
             src += 2;
-            while (count-- > 0 && i < total) dst[i++] = col;
+            while (count-- > 0 && pos < total) {
+                dst[row * vtex_stride + col] = c;
+                pos++;
+                if (++col >= vtest_w) { col = 0; row++; }
+            }
         } else {
             u32 count = ctrl + 1;
-            while (count-- > 0 && i < total) {
+            while (count-- > 0 && pos < total) {
                 if (src + 2 > end) break;
-                dst[i++] = vseq_read16(src);
+                dst[row * vtex_stride + col] = vseq_read16(src);
                 src += 2;
+                pos++;
+                if (++col >= vtest_w) { col = 0; row++; }
             }
         }
     }
-    while (i < total) dst[i++] = 0;
+    while (pos < total) {
+        dst[row * vtex_stride + col] = 0;
+        pos++;
+        if (++col >= vtest_w) { col = 0; row++; }
+    }
 
-    GSPGPU_FlushDataCache(vtest_out, vtest_out_size);
-    C3D_TexUpload(&vtest_tex, vtest_out);
+    GSPGPU_FlushDataCache(vtex_buf, vtex_size);
+    C3D_TexUpload(&vtest_tex, vtex_buf);
     C3D_TexFlush(&vtest_tex);
     vseq_frame++;
     return 1;
@@ -272,6 +301,7 @@ extern "C" void vtest_shutdown() {
     if (vtest_mvd) { mvdstdExit(); vtest_mvd = false; }
     if (vtest_in) { linearFree(vtest_in); vtest_in = NULL; }
     if (vtest_out) { linearFree(vtest_out); vtest_out = NULL; }
+    if (vtex_buf) { free(vtex_buf); vtex_buf = NULL; }
     if (vtest_file) { free(vtest_file); vtest_file = NULL; }
     if (vseq_file) { free(vseq_file); vseq_file = NULL; }
     vtest_file_size = 0;

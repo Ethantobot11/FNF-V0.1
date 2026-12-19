@@ -96,8 +96,11 @@ class HealthIcon extends CitroSprite {
     override public function update():Bool {
         if (!shown) return false;
         if (useCEA && ceaAnim != null) {
+            ceaAnim.bottom = this.bottom;
             ceaAnim.x = this.x;
             ceaAnim.y = this.y;
+            ceaAnim.scale.set(scale.x, scale.y);
+            ceaAnim.alpha = this.alpha;
             ceaAnim.update();
         }
         return super.update();

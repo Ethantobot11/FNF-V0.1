@@ -106,7 +106,7 @@ class FreeplayState extends MusicBeatState {
         scoreBG.bottom = false;
         CitroG.state.members.push(scoreBG);
 
-        scoreText = new CitroText(390, 10, "PERSONAL BEST: 0 (0.00%)");
+        scoreText = new CitroText(0, 10, "PERSONAL BEST: 0 (0.00%)");
         scoreText.alignment = RIGHT;
         scoreText.scale.set(0.4, 0.4);
         scoreText.borderStyle = OUTLINE;
@@ -115,7 +115,7 @@ class FreeplayState extends MusicBeatState {
         scoreText.bottom = false;
         CitroG.state.members.push(scoreText);
 
-        diffText = new CitroText(390, 35, "< NORMAL >");
+        diffText = new CitroText(0, 35, "< NORMAL >");
         diffText.alignment = RIGHT;
         diffText.scale.set(0.4, 0.4);
         diffText.borderStyle = OUTLINE;
@@ -132,7 +132,6 @@ class FreeplayState extends MusicBeatState {
 
         bottomText = new CitroText(0, 220, "[A] Play  [B] Back  [X] Preview  [Y] Gameplay Changers  [</>] Difficulty");
         bottomText.alignment = CENTER;
-        bottomText.screenCenter(X);
         bottomText.scale.set(0.35, 0.35);
         bottomText.borderStyle = OUTLINE;
         bottomText.borderColor = 0xFFFFFFFF;

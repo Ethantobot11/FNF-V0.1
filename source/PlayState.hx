@@ -215,14 +215,15 @@ class PlayState extends MusicBeatState {
         loadLuaScripts(stageName);
         callOnLuas('onCreate');
 
-        var barWidth:Float = 320.0;
+        var barWidth:Float = CitroG.BOTTOM_WIDTH;
         var barHeight:Float = 15.0;
-        var barX:Float = (CitroG.WIDTH - barWidth) / 2;
-        var barY:Float = 30.0;
+        var barX:Float = 0;
+        var barY:Float = 200.0;
         hbX = barX; hbY = barY; hbW = barWidth;
 
         healthBarBg = new CitroSprite(barX, barY);
         healthBarBg.makeGraphic(barWidth, barHeight, 0xFF464646);
+        healthBarBg.bottom = true;
         add(healthBarBg);
 
         var dadColor = (dad != null) ? dad.healthColor : 0xFFAF66CE; 
@@ -230,10 +231,12 @@ class PlayState extends MusicBeatState {
 
         healthBarDad = new CitroSprite(barX, barY);
         healthBarDad.makeGraphic(barWidth, barHeight, dadColor);
+        healthBarDad.bottom = true;
         add(healthBarDad);
 
         healthBarBf = new CitroSprite(barX, barY);
         healthBarBf.makeGraphic(barWidth, barHeight, bfColor);
+        healthBarBf.bottom = true;
         add(healthBarBf);
 
         var p1Icon = (boyfriend != null && boyfriend.healthIcon != null && boyfriend.healthIcon != "") ? boyfriend.healthIcon : SONG.player1;
@@ -241,6 +244,8 @@ class PlayState extends MusicBeatState {
         
         iconP1 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p1Icon, true);
         iconP2 = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, p2Icon, false);
+        iconP1.bottom = true;
+        iconP2.bottom = true;
         add(iconP1);
         add(iconP2);
         iconMaps[0].set(p1Icon, iconP1);
@@ -252,6 +257,7 @@ class PlayState extends MusicBeatState {
                 var iconName = c.healthIcon;
                 if (iconMaps[type].exists(iconName)) continue;
                 var icon = new HealthIcon(barX + (barWidth * 0.5) - 25, barY - 15, iconName, type == 0);
+                icon.bottom = true;
                 icon.setShown(false);
                 iconMaps[type].set(iconName, icon);
                 add(icon);
@@ -401,6 +407,7 @@ class PlayState extends MusicBeatState {
         var icon = iconMaps[type].get(iconName);
         if (icon == null) {
             icon = new HealthIcon(old.x, old.y, iconName, isPlayer);
+            icon.bottom = true;
             iconMaps[type].set(iconName, icon);
             add(icon);
         }
@@ -689,17 +696,16 @@ class PlayState extends MusicBeatState {
             if (dad != null) dad.onBeat(beat);
             if (boyfriend != null) boyfriend.onBeat(beat);
             callOnLuas('onBeatHit', [beat]);
+            setOnLuas('curBeat', beat);
+            setOnLuas('curDecBeat', songPosition / crochet);
         }
         var step:Int = Math.floor(songPosition / (crochet / 4));
         if (startedCountdown && step != lastStep) {
             lastStep = step;
             callOnLuas('onStepHit', [step]);
+            setOnLuas('curStep', step);
+            setOnLuas('curDecStep', songPosition / (crochet / 4));
         }
-        setOnLuas('curBeat', beat);
-        setOnLuas('curDecBeat', songPosition / crochet);
-        setOnLuas('curStep', step);
-        setOnLuas('curDecStep', songPosition / (crochet / 4));
-        setOnLuas('health', health);
 
         if (practiceMode && health < 0) health = 0;
         var percent = health / 2.0;
@@ -712,7 +718,7 @@ class PlayState extends MusicBeatState {
         healthBarBf.scale.x = percent;
         
         
-        iconP1.x = Math.min(boundary + ICON_GAP, CitroG.WIDTH - ICON_W);
+        iconP1.x = Math.min(boundary + ICON_GAP, CitroG.BOTTOM_WIDTH - ICON_W);
         iconP1.y = hbY - 15;
         iconP1.setLosing(percent <= 0.2);
         
@@ -916,8 +922,8 @@ class PlayState extends MusicBeatState {
             songPosition = audioTime;
             if (voicesSound != null) {
                 var diff:Float = audioTime - voicesSound.getTime();
-                if (diff > 15) resumeInstIn = diff;
-                else if (diff < -15) resumeVoicesIn = -diff;
+                if (diff > 5) resumeInstIn = diff;
+                else if (diff < -5) resumeVoicesIn = -diff;
             }
         }
         if (voicesSound != null && resumeVoicesIn <= 0) voicesSound.resume();
@@ -981,6 +987,7 @@ class PlayState extends MusicBeatState {
         ratingPercent = total <= 0 ? 1.0 : songHits / total;
         ratingName = ratingPercent >= 1 ? 'Perfect!!' : (ratingPercent >= 0.9 ? 'Sick!' : (ratingPercent >= 0.8 ? 'Good' : (ratingPercent >= 0.7 ? 'Bad' : 'Shit')));
         ratingFC = songMisses == 0 ? (songHits > 0 ? 'FC' : '') : '';
+        setOnLuas('health', health);
         setOnLuas('misses', songMisses);
         setOnLuas('hits', songHits);
         setOnLuas('combo', combo);
