@@ -23,6 +23,7 @@ class Note extends CitroAnimate {
     public var nominalH:Float = 0;
     public var curOffX:Float = 0;
     public var spawnedToState:Bool = false;
+    public var noteType:String = '';
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
         this.strumTime = strumTime;

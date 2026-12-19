@@ -84,6 +84,10 @@ static inline int lua_hx_absolute_index(lua_State *L, int idx) {
     return lua_gettop(L) + idx + 1;
 }
 
+static inline void lua_hx_pushglobaltable(lua_State *L) {
+    lua_pushglobaltable(L);
+}
+
 #ifdef __cplusplus
 }
 #endif

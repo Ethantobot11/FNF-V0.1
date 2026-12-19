@@ -77,6 +77,7 @@ class FunkinLua {
 		set('songPath', song != null ? Paths.formatSong(song.songNameLower) : '');
 		set('startedCountdown', false);
 		set('curStage', song != null && song.stage != null ? song.stage : 'stage');
+		set('defaultCamZoom', ps != null && ps.stageData != null ? ps.stageData.defaultZoom : 1);
 
 		set('isStoryMode', false);
 		set('difficulty', 0);
@@ -218,6 +219,11 @@ class FunkinLua {
 		trace('[lua] ' + text);
 	}
 
+	function unsupported(name:String):Dynamic {
+		luaTrace(name + ' is not supported on 3DS.');
+		return null;
+	}
+
 	// ------------------------------------------------------------------ value helpers
 
 	static inline function str(v:Dynamic):String {
@@ -301,7 +307,7 @@ class FunkinLua {
 
 	static function alias(name:String):String {
 		return switch (name) {
-			case 'camGame', 'camHUD', 'camOther', 'camera': 'cam';
+			case 'camGame', 'camera': 'cam';
 			case 'boyfriendGroup': 'boyfriend';
 			case 'dadGroup': 'dad';
 			case 'gfGroup': 'gf';
@@ -381,8 +387,19 @@ class FunkinLua {
 		return ps.strumLineNotes[i];
 	}
 
-	static function groupAt(group:Dynamic, index:Int):Dynamic {
-		if (group == null) return null;
+	static function midpoint(o:Dynamic, axis:String):Float {
+		if (o == null) return 0;
+		if (Std.isOfType(o, CitroCamera)) {
+			var cam:CitroCamera = cast o;
+			return axis == 'x' ? cam.x + CitroG.WIDTH / 2 : cam.y + CitroG.HEIGHT / 2;
+		}
+		var pos:Float = num(Reflect.getProperty(o, axis), 0);
+		var size:Float = num(getVarInArray(o, axis == 'x' ? 'width' : 'height'), 0);
+		var sc:Float = num(getVarInArray(o, axis == 'x' ? 'scale.x' : 'scale.y'), 1);
+		return pos + size * sc / 2;
+	}
+
+	static function groupAt(group:Dynamic, index:Int):Dynamic {		if (group == null) return null;
 		if (Std.isOfType(group, Array)) {
 			var arr:Array<Dynamic> = cast group;
 			return index >= 0 && index < arr.length ? arr[index] : null;
@@ -694,22 +711,10 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "getMouseX", function(camera:Dynamic) return 0);
 		Lua_helper.add_callback(lua, "getMouseY", function(camera:Dynamic) return 0);
 
-		Lua_helper.add_callback(lua, "getMidpointX", function(variable:Dynamic) {
-			var o:Dynamic = getObject(str(variable));
-			return o == null ? 0 : num(Reflect.getProperty(o, 'x'), 0) + num(getVarInArray(o, 'width'), 0) * num(getVarInArray(o, 'scale.x'), 1) / 2;
-		});
-		Lua_helper.add_callback(lua, "getMidpointY", function(variable:Dynamic) {
-			var o:Dynamic = getObject(str(variable));
-			return o == null ? 0 : num(Reflect.getProperty(o, 'y'), 0) + num(getVarInArray(o, 'height'), 0) * num(getVarInArray(o, 'scale.y'), 1) / 2;
-		});
-		Lua_helper.add_callback(lua, "getGraphicMidpointX", function(variable:Dynamic) {
-			var o:Dynamic = getObject(str(variable));
-			return o == null ? 0 : num(Reflect.getProperty(o, 'x'), 0) + num(getVarInArray(o, 'width'), 0) * num(getVarInArray(o, 'scale.x'), 1) / 2;
-		});
-		Lua_helper.add_callback(lua, "getGraphicMidpointY", function(variable:Dynamic) {
-			var o:Dynamic = getObject(str(variable));
-			return o == null ? 0 : num(Reflect.getProperty(o, 'y'), 0) + num(getVarInArray(o, 'height'), 0) * num(getVarInArray(o, 'scale.y'), 1) / 2;
-		});
+		Lua_helper.add_callback(lua, "getMidpointX", function(variable:Dynamic) return midpoint(getObject(str(variable)), 'x'));
+		Lua_helper.add_callback(lua, "getMidpointY", function(variable:Dynamic) return midpoint(getObject(str(variable)), 'y'));
+		Lua_helper.add_callback(lua, "getGraphicMidpointX", function(variable:Dynamic) return midpoint(getObject(str(variable)), 'x'));
+		Lua_helper.add_callback(lua, "getGraphicMidpointY", function(variable:Dynamic) return midpoint(getObject(str(variable)), 'y'));
 		Lua_helper.add_callback(lua, "getScreenPositionX", function(variable:Dynamic) {
 			var o:Dynamic = getObject(str(variable));
 			var cam:CitroCamera = cameraFromString('');
@@ -1439,6 +1444,64 @@ class FunkinLua {
 			#end
 			return out;
 		});
+
+		// ---- Psych variables shared between scripts
+		Lua_helper.add_callback(lua, "setVar", function(name:Dynamic, value:Dynamic) {
+			if (PlayState.instance != null) PlayState.instance.variables.set(str(name), value);
+			return null;
+		});
+		Lua_helper.add_callback(lua, "getVar", function(name:Dynamic) {
+			if (PlayState.instance != null && PlayState.instance.variables.exists(str(name))) return PlayState.instance.variables.get(str(name));
+			return null;
+		});
+		Lua_helper.add_callback(lua, "removeVar", function(name:Dynamic) {
+			if (PlayState.instance != null) PlayState.instance.variables.remove(str(name));
+			return null;
+		});
+
+		// ---- extra camera / compatibility helpers used by mod scripts
+		Lua_helper.add_callback(lua, "getfenv", function(f:Dynamic) {
+			Lua.pushglobaltable(lua);
+			return null;
+		});
+		Lua_helper.add_callback(lua, "getBFcam", function() {
+			var cam = cameraFromString('');
+			return cam == null ? [0.0, 0.0, 1.0] : [cam.x + CitroG.WIDTH / 2, cam.y + CitroG.HEIGHT / 2, cam.zoom];
+		});
+		Lua_helper.add_callback(lua, "getDADcam", function() {
+			var cam = cameraFromString('');
+			return cam == null ? [0.0, 0.0, 1.0] : [cam.x + CitroG.WIDTH / 2, cam.y + CitroG.HEIGHT / 2, cam.zoom];
+		});
+		Lua_helper.add_callback(lua, "doTweenCameraZoom", function(tag:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic, forced:Dynamic) {
+			var cam = cameraFromString('');
+			return cam == null ? null : tweenField(tag, cam, 'zoom', value, duration, ease);
+		});
+		Lua_helper.add_callback(lua, "doTweenAlphaDelay", function(tag:Dynamic, vars:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic, delay:Dynamic) {
+			var done:Bool = false;
+			CitroTimer.start(num(delay, 0), function() {
+				if (done) return;
+				done = true;
+				tweenField(tag, vars, 'alpha', value, duration, ease);
+			}, 1);
+			return null;
+		});
+		Lua_helper.add_callback(lua, "getSetting", function(name:Dynamic) {
+			var n:String = str(name);
+			var v:Dynamic = Reflect.field(ClientPrefs.data, n);
+			if (v != null) return v;
+			return ClientPrefs.getGameplaySetting(n, null);
+		});
+		Lua_helper.add_callback(lua, "getSongName", function() {
+			return PlayState.SONG != null ? PlayState.SONG.songNameLower : '';
+		});
+
+		// ---- shaders and videos do not exist on the 3DS port: keep scripts running with safe no-ops
+		for (name in ['initLuaShader', 'setSpriteShader', 'removeSpriteShader', 'getShaderBool', 'getShaderBoolArray',
+			'getShaderInt', 'getShaderIntArray', 'getShaderFloat', 'getShaderFloatArray', 'setShaderBool', 'setShaderBoolArray',
+			'setShaderInt', 'setShaderIntArray', 'setShaderFloat', 'setShaderFloatArray', 'setShaderSampler2D',
+			'setCameraShaders', 'setStrumShaders', 'setCustomShaderFloat', 'makeVideoSprite', 'precacheVideo']) {
+			Lua_helper.add_callback(lua, name, function(a:Dynamic, b:Dynamic, c:Dynamic, d:Dynamic, e:Dynamic) return unsupported(name));
+		}
 	}
 
 	// ------------------------------------------------------------------ callback helpers

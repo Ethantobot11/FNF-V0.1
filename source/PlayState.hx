@@ -21,6 +21,7 @@ typedef ChartNote = {
     var isSustain:Bool;
     var isSustainEnd:Bool;
     var gfNote:Bool;
+    var noteType:String;
 }
 
 class PlayState extends MusicBeatState {
@@ -49,6 +50,14 @@ class PlayState extends MusicBeatState {
 
     public var stageData:StageData.StageFile;
     public var cam:CitroCamera;
+    /** Psych-compatible camera stand-ins for Lua scripts (single camera on 3DS). */
+    public var camHUD:LuaCameraProxy = new LuaCameraProxy();
+    public var camOther:LuaCameraProxy = new LuaCameraProxy();
+    /** Psych-compatible strum groups for Lua scripts. */
+    public var playerStrums:StrumGroup = new StrumGroup();
+    public var opponentStrums:StrumGroup = new StrumGroup();
+    /** Psych-compatible camera focus point. Scripts can set camFollow.x/y (or tween it) to move the camera. */
+    public var camFollow:CamFollowPoint = new CamFollowPoint();
     public var camTargetX:Float = 0;
     public var camTargetY:Float = 0;
     public var camCurrentX:Float = 0;
@@ -118,6 +127,7 @@ class PlayState extends MusicBeatState {
 
     #if LUA_ALLOWED
     public var luaArray:Array<FunkinLua> = [];
+    public var variables:Map<String, Dynamic> = new Map();
     #end
 
     public static inline var FUNCTION_STOP:String = '##PSYCHLUA_FUNCTIONSTOP';
@@ -260,6 +270,7 @@ class PlayState extends MusicBeatState {
         camCurrentY = camTargetY;
         cam.x = camCurrentX;
         cam.y = camCurrentY;
+        camFollow.sync(camTargetX + CitroG.WIDTH / 2, camTargetY + CitroG.HEIGHT / 2);
         
         generateSong();
         generateStaticArrows();
@@ -282,6 +293,17 @@ class PlayState extends MusicBeatState {
         for (f in Paths.listFiles('data/' + SONG.songNameLower, '.lua')) addFile(f);
         addFile(Paths.resolve('stages/' + stageName + '.lua'));
         for (ev in eventNotes) addFile(Paths.resolve('custom_events/' + Std.string(ev[2]) + '.lua'));
+        // Custom note types are scripts too: load one per note type used by the chart.
+        var noteTypes:Map<String, Bool> = new Map();
+        for (section in SONG.notes) {
+            for (songNotes in section.sectionNotes) {
+                if (songNotes.length > 3 && songNotes[3] != null) {
+                    var noteType:String = Std.string(songNotes[3]).trim();
+                    if (noteType.length > 0) noteTypes.set(noteType, true);
+                }
+            }
+        }
+        for (noteType in noteTypes.keys()) addFile(Paths.resolve('custom_notetypes/' + noteType + '.lua'));
         for (f in files) {
             var script = new FunkinLua(f);
             if (!script.closed) luaArray.push(script);
@@ -445,6 +467,8 @@ class PlayState extends MusicBeatState {
             strumLineNotes.push(strum);
             add(strum);
         }
+        opponentStrums.members = strumLineNotes.slice(0, 4);
+        playerStrums.members = strumLineNotes.slice(4);
     }
 
     function generateSong():Void {
@@ -483,14 +507,15 @@ class PlayState extends MusicBeatState {
                 // Psych 0.6.3: in a gfSection the notes of lanes 0-3 are sung by girlfriend (not dad / boyfriend).
                 var gfNote:Bool = section.gfSection && rawNoteData < 4;
                 var susLength:Float = songNotes[2];
+                var noteType:String = songNotes.length > 3 && songNotes[3] != null ? Std.string(songNotes[3]).trim() : '';
 
-                addChartNote(strumTime, noteData, mustPress, false, false, gfNote);
+                addChartNote(strumTime, noteData, mustPress, false, false, gfNote, noteType);
 
                 if (susLength > 0) {
-                    addChartNote(strumTime, noteData, mustPress, true, false, gfNote);
+                    addChartNote(strumTime, noteData, mustPress, true, false, gfNote, noteType);
                     var floorSus:Int = Math.floor(susLength / holdStep);
                     for (susNote in 1...floorSus + 1) {
-                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus, gfNote);
+                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus, gfNote, noteType);
                     }
                 }
             }
@@ -502,24 +527,29 @@ class PlayState extends MusicBeatState {
         generatedMusic = true;
     }
 
-    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool, gfNote:Bool):Void {
-        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd, gfNote: gfNote});
+    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool, gfNote:Bool, noteType:String = ''):Void {
+        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd, gfNote: gfNote, noteType: noteType});
     }
 
     function spawnNote(data:ChartNote):Void {
         var note = notePool.pop();
         note.reset(data.strumTime, data.noteData, data.mustPress, data.mustPress ? 1 : 0, data.isSustain);
         note.gfNote = data.gfNote;
+        note.noteType = data.noteType;
         if (data.isSustainEnd) note.setSustainEnd();
         notes.push(note);
+        callOnLuas('onSpawnNote', [notes.length - 1, data.noteData, data.noteType, data.isSustain]);
     }
 
     public function startCountdown():Void {
         if (startedCountdown) return;
         
+        callOnLuas('onStartCountdown');
         inCutscene = false;
         startedCountdown = true;
         songPosition = -crochet * 5;
+        setOnLuas('startedCountdown', true);
+        callOnLuas('onCountdownStarted');
         
         var swagCounter:Int = 0;
         CitroTimer.start(crochet / 1000 / playbackRate, function() {
@@ -640,6 +670,10 @@ class PlayState extends MusicBeatState {
                 bpm = section.bpm;
                 crochet = 60000 / bpm;
             }
+            setOnLuas('mustHitSection', section.mustHitSection);
+            setOnLuas('gfSection', section.gfSection);
+            setOnLuas('altAnim', section.altAnim);
+            callOnLuas('onSectionHit', [currentSection]);
             if (section.gfSection) {
                 camTargetX = gf.x + gf.midWidth / 2 + gf.cameraPosition[0] * StageData.SCALE + stageData.camera_girlfriend[0] - 200;
                 camTargetY = gf.y + gf.midHeight / 2 + gf.cameraPosition[1] * StageData.SCALE + stageData.camera_girlfriend[1] - 120;
@@ -661,6 +695,11 @@ class PlayState extends MusicBeatState {
             lastStep = step;
             callOnLuas('onStepHit', [step]);
         }
+        setOnLuas('curBeat', beat);
+        setOnLuas('curDecBeat', songPosition / crochet);
+        setOnLuas('curStep', step);
+        setOnLuas('curDecStep', songPosition / (crochet / 4));
+        setOnLuas('health', health);
 
         if (practiceMode && health < 0) health = 0;
         var percent = health / 2.0;
@@ -681,6 +720,13 @@ class PlayState extends MusicBeatState {
         iconP2.y = hbY - 15;
         iconP2.setLosing(percent >= 0.8);
         
+        if (camFollow.dirty) {
+            camTargetX = camFollow.x - CitroG.WIDTH / 2;
+            camTargetY = camFollow.y - CitroG.HEIGHT / 2;
+            camFollow.dirty = false;
+        } else {
+            camFollow.sync(camTargetX + CitroG.WIDTH / 2, camTargetY + CitroG.HEIGHT / 2);
+        }
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
@@ -980,6 +1026,7 @@ class PlayState extends MusicBeatState {
         var shiftY:Float = -100 + c.cameraPosition[1];
         camTargetX = c.x + c.midWidth / 2 + shiftX * StageData.SCALE + off[0] - 200;
         camTargetY = c.y + c.midHeight / 2 + shiftY * StageData.SCALE + off[1] - 120;
+        callOnLuas('onMoveCamera', [isDad ? 'dad' : 'bf']);
     }
 
     public function spawnNoteSplash(note:Note):Void {
@@ -1001,5 +1048,33 @@ class PlayState extends MusicBeatState {
             default: "note splash purple -0";
         }
         splash.play(animName);
+    }
+}
+
+/** Focus point of the camera, compatible with Psych's camFollow object used by Lua scripts. */
+class CamFollowPoint {
+    public var dirty:Bool = false;
+    public var x(default, set):Float = 0;
+    public var y(default, set):Float = 0;
+
+    function set_x(value:Float):Float {
+        x = value;
+        dirty = true;
+        return value;
+    }
+
+    function set_y(value:Float):Float {
+        y = value;
+        dirty = true;
+        return value;
+    }
+
+    public function new() {}
+
+    /** Updates the point without marking it dirty (the camera moved on its own). */
+    public function sync(px:Float, py:Float):Void {
+        x = px;
+        y = py;
+        dirty = false;
     }
 }

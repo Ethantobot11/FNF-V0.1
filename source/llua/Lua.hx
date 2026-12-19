@@ -132,6 +132,10 @@ extern class Lua {
 		return untyped __cpp__('lua_hx_absolute_index({0}, {1})', l, index);
 	}
 
+	public static inline function pushglobaltable(l:State):Void {
+		untyped __cpp__('lua_hx_pushglobaltable({0})', l);
+	}
+
 	public static inline function openSafeLibs(l:State):Void {
 		untyped __cpp__('luaL_requiref({0}, "_G", luaopen_base, 1); lua_settop({0}, -2);', l);
 		untyped __cpp__('luaL_requiref({0}, LUA_STRLIBNAME, luaopen_string, 1); lua_settop({0}, -2);', l);
