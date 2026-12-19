@@ -1,0 +1,7 @@
+White Flash
+
+Value 1: Mode
+1: Gameplay
+2: All
+
+Value 2: Duration

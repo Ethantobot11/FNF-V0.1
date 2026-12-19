@@ -1,0 +1,8 @@
+BlackScreen covering everything including the HUD 
+and gameplay
+
+Value 1: 
+On
+Off
+
+Value 2: Duration on Steps

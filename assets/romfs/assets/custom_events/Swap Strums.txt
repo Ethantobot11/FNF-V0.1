@@ -1,0 +1,7 @@
+Swap Strums for BF and Dad
+
+Value 1: 
+On
+Off
+
+Value 2: Duration of the transition in steps

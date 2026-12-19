@@ -1,0 +1,2 @@
+value1: speed,alpha
+value2: color

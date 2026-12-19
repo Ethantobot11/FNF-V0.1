@@ -1,0 +1,4 @@
+Move Character X
+
+Value 1: Character (bf,dad,gf)
+Value 2: Position, Duration

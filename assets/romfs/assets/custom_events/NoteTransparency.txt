@@ -1,0 +1,8 @@
+Modify The Notes Opacity
+
+Value 1: Tipe
+0: Opponent
+1: Player
+2: All
+
+Value 2: Opacity, Time

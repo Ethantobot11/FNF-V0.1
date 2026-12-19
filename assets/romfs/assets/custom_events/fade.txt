@@ -1,0 +1,2 @@
+value 1: in/out 
+value 2: time it take to fade in/out

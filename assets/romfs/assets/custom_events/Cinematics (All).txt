@@ -1,0 +1,2 @@
+Value 1 : Speed of transition in steps
+Value 2 : Distance of the bars

@@ -1,0 +1,8 @@
+Move arrows in Y position
+
+Value 1: Tipe
+0: All
+1: Opponent
+2: PLayer
+
+Value 2: Distance, Seconds

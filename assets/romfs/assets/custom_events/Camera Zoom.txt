@@ -1,0 +1,9 @@
+Change zoom in gameplay
+
+Value 1: Zoom
+Value 2: Duration, Mode
+1: Lineal
+2: sineOut
+3: overshoot
+4: expoOut
+5: cubeOut

@@ -1,0 +1,6 @@
+Change the position of the camera in the gameplay
+
+Value 1: x,y
+Value 2: Duration, Mode
+1: Linear
+2: cubeOut
