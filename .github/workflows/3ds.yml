@@ -40,6 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions: write-all
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download 3DS Build
         uses: actions/download-artifact@main
         with:
@@ -62,27 +67,39 @@ jobs:
           echo "NUMBER=$NUM" >> "$GITHUB_OUTPUT"
           echo "TAG=devbuild-$NUM" >> "$GITHUB_OUTPUT"
 
-      - name: Generate install QR code
+      - name: Build release notes
+        id: notes
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.build_number.outputs.TAG }}
         run: |
-          python3 -m pip install --quiet "qrcode[pil]"
-          python3 - <<'PY'
-          import io, os, qrcode
-          url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/{os.environ['PROJECT_NAME']}.cia"
-          qr = qrcode.QRCode(border=1)
-          qr.add_data(url)
-          qr.make()
-          qr.make_image().save("QR.png")
-          buf = io.StringIO()
-          qr.print_ascii(out=buf, invert=True)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("## Install on your 3DS\n\n")
-              f.write("FBI -> Remote Install -> Scan QR Code\n\n")
-              f.write(f"`{url}`\n\n")
-              f.write("```\n" + buf.getvalue() + "```\n")
-          print(url)
-          PY
+          python3 -m pip install --quiet qrcode
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${PROJECT_NAME}.cia"
+          {
+            echo "QR<<QR_EOF"
+            python3 -c "import qrcode; q=qrcode.QRCode(border=1); q.add_data('${URL}'); q.make(); q.print_ascii(invert=True)"
+            echo "QR_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          PREV=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+          echo "previous release: $PREV"
+          {
+            echo "CONTRIB<<C_EOF"
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+              git log --format='%an' "$PREV"..HEAD | sort -u
+            else
+              git log --format='%an' -20 | sort -u
+            fi
+            echo "C_EOF"
+            echo "FILES<<F_EOF"
+            if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
+              git diff --name-only "$PREV"..HEAD | head -60
+            else
+              git show --name-only --format='' HEAD
+            fi
+            echo "F_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Publish The Release
         uses: softprops/action-gh-release@v2
@@ -93,11 +110,18 @@ jobs:
           body: |
             ## Install on your 3DS
 
-            Scan this QR code with **FBI -> Remote Install -> Scan QR Code**:
+            FBI -> Remote Install -> Scan QR Code
 
-            ![Install QR](https://github.com/${{ github.repository }}/releases/download/${{ steps.build_number.outputs.TAG }}/QR.png)
+            ```
+            ${{ steps.notes.outputs.QR }}
+            ```
 
-            Or download `FNF-V0.1.cia` below and install it with FBI.
+            ### Contributors
+            ${{ steps.notes.outputs.CONTRIB }}
+
+            ### Changed files
+            ```
+            ${{ steps.notes.outputs.FILES }}
+            ```
           files: |
             buildFiles/*cia
-            QR.png
