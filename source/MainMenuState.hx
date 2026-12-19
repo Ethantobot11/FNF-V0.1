@@ -79,6 +79,11 @@ class MainMenuState extends MusicBeatState {
             MusicBeatState.switchState(new editors.EditorMenuState());
         }
 
+        // Y = Mods menu (there is no "mods" button image yet, so it has a shortcut).
+        if (HID.keyPressed(HIDKey.Y)) {
+            MusicBeatState.switchState(new ModsState());
+        }
+
         if (controls.UI_UP_P) {
             CitroG.sound.play('romfs:/assets/sounds/scrollMenu.cwav');
             changeItem(-1);

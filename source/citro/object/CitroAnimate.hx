@@ -24,6 +24,15 @@ typedef CitroFrame = {
 class CitroAnimate extends CitroObject {
     // Parsed .cea files, shared so each file is read from romfs only once.
     static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String, scale:Float}> = new Map();
+    /**
+     * citro2d flips an image by giving it a negative width. This says where that mirrored quad ends up:
+     * true  = it extends to the LEFT of the x you give it (plain vertex math, what citro2d does as far as I know),
+     * false = it stays in place and only the texture is mirrored.
+     * If flipped characters appear shifted by their own width, flip this value.
+     */
+    public static var NEG_SCALE_DRAWS_LEFT:Bool = true;
+    // Mirrors the whole animation horizontally (used by Character for flip_x / playable characters).
+    public var flipX:Bool = false;
     // How much convert_assets.py shrank this atlas.
     public var atlasScale:Float = 1;
     // Extra per-animation offset, in screen pixels.
@@ -279,9 +288,18 @@ class CitroAnimate extends CitroObject {
         if (frm != null) {
             width = frm.frameWidth;
             height = frm.frameHeight;
-            // frameX/frameY are subtracted, and follow the sprite's scale.
-            atlasSprite.x = x - frm.offsetX * Math.abs(scale.x) - drawOffX;
-            atlasSprite.y = y - frm.offsetY * Math.abs(scale.y) - drawOffY;
+            final sx:Float = Math.abs(scale.x);
+            final sy:Float = Math.abs(scale.y);
+            if (flipX) {
+                // Mirror the trimmed frame inside its full frame box, so the character stays where it is.
+                final right:Float = (x - drawOffX) + (frm.frameWidth + frm.offsetX) * sx;
+                atlasSprite.x = NEG_SCALE_DRAWS_LEFT ? right : right - frm.srcWidth * sx;
+            } else {
+                // frameX/frameY are subtracted, and follow the sprite's scale.
+                atlasSprite.x = x - frm.offsetX * sx - drawOffX;
+            }
+            atlasSprite.y = y - frm.offsetY * sy - drawOffY;
+            atlasSprite.flipX = flipX;
             atlasSprite.scale.x = scale.x;
             atlasSprite.scale.y = scale.y;
             atlasSprite.alpha = alpha;

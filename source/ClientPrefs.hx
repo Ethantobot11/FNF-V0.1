@@ -26,6 +26,34 @@ class ClientPrefs {
     public static var keyBinds:Map<String, Array<Int>> = [];
     public static var defaultKeyBinds:Map<String, Array<Int>> = [];
 
+    /**
+     * Gameplay changers (Freeplay -> Y), same names as Psych Engine:
+     * scrolltype ('multiplicative' | 'constant'), scrollspeed, healthgain, healthloss, instakill, practice, botplay.
+     */
+    public static var gameplaySettings:Map<String, Dynamic> = new Map();
+
+    public static function defaultGameplaySettings():Map<String, Dynamic> {
+        final m:Map<String, Dynamic> = new Map();
+        m.set('scrolltype', 'multiplicative');
+        m.set('scrollspeed', 1.0);
+        m.set('healthgain', 1.0);
+        m.set('healthloss', 1.0);
+        m.set('instakill', false);
+        m.set('practice', false);
+        m.set('botplay', false);
+        return m;
+    }
+
+    public static function resetGameplaySettings():Void {
+        gameplaySettings = defaultGameplaySettings();
+        saveSettings();
+    }
+
+    public static function getGameplaySetting(name:String, ?defaultValue:Dynamic):Dynamic {
+        final v:Dynamic = gameplaySettings.get(name);
+        return v != null ? v : defaultValue;
+    }
+
     public static function init() {
         defaultData = {
             downScroll: false, middleScroll: false, ghostTapping: true, flashing: true, framerate: 60,
@@ -40,6 +68,8 @@ class ClientPrefs {
             shaders: defaultData.shaders, hitsoundVolume: defaultData.hitsoundVolume,
             botplayName: defaultData.botplayName, sickWindow: defaultData.sickWindow
         };
+
+        gameplaySettings = defaultGameplaySettings();
 
         defaultKeyBinds = [
             'note_up' => [HIDKey.X, HIDKey.UP], 'note_down' => [HIDKey.B, HIDKey.DOWN],
@@ -75,6 +105,14 @@ class ClientPrefs {
         if (Reflect.hasField(saveData, "hitsoundVolume")) data.hitsoundVolume = saveData.hitsoundVolume;
         if (Reflect.hasField(saveData, "botplayName")) data.botplayName = saveData.botplayName;
         if (Reflect.hasField(saveData, "sickWindow")) data.sickWindow = saveData.sickWindow;
+        if (Reflect.hasField(saveData, "gameplaySettings")) {
+            final saved:Dynamic = Reflect.field(saveData, "gameplaySettings");
+            if (saved != null) {
+                for (key in Reflect.fields(saved)) {
+                    if (gameplaySettings.exists(key)) gameplaySettings.set(key, Reflect.field(saved, key));
+                }
+            }
+        }
         if (Reflect.hasField(saveData, "keyBinds")) {
             var loadedBinds:Dynamic = saveData.keyBinds;
             if (loadedBinds != null) {
@@ -111,6 +149,9 @@ class ClientPrefs {
         Reflect.setField(saveData, "hitsoundVolume", data.hitsoundVolume);
         Reflect.setField(saveData, "botplayName", data.botplayName);
         Reflect.setField(saveData, "sickWindow", data.sickWindow);
+        final gs:Dynamic = {};
+        for (key in gameplaySettings.keys()) Reflect.setField(gs, key, gameplaySettings.get(key));
+        Reflect.setField(saveData, "gameplaySettings", gs);
         Reflect.setField(saveData, "keyBinds", keyBinds);
         CitroG.save.data = saveData;
         CitroG.save.flush();

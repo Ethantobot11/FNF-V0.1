@@ -7,6 +7,7 @@ import citro.object.CitroSprite;
 import citro.backend.CitroSound;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
+import options.GameplayChangersSubstate;
 import WeekData;
 import Song;
 
@@ -129,7 +130,7 @@ class FreeplayState extends MusicBeatState {
         bottomBar.bottom = false;
         CitroG.state.members.push(bottomBar);
 
-        bottomText = new CitroText(0, 220, "[A] Play  [B] Back  [L/R] Scroll  [X/Y] Difficulty");
+        bottomText = new CitroText(0, 220, "[A] Play  [B] Back  [X] Preview  [Y] Gameplay Changers  [</>] Difficulty");
         bottomText.alignment = CENTER;
         bottomText.screenCenter(X);
         bottomText.scale.set(0.35, 0.35);
@@ -161,9 +162,17 @@ class FreeplayState extends MusicBeatState {
             }
         }
 
+        // The Gameplay Changers substate is open: it reads the buttons, not us.
+        if (CitroG.substate != null) return;
+
         if (HID.keyPressed(HIDKey.B)) {
             stopPreview();
             MusicBeatState.switchState(new MainMenuState());
+            return;
+        }
+
+        if (HID.keyPressed(HIDKey.Y)) {
+            openSubstate(new GameplayChangersSubstate());
             return;
         }
 
@@ -179,12 +188,12 @@ class FreeplayState extends MusicBeatState {
                     var diffSuffix = "";
                     if (curDifficulty == 0) diffSuffix = "-easy";
                     else if (curDifficulty == 2) diffSuffix = "-hard";
-                    var songId = selected.songName.toLowerCase() + diffSuffix;
-                    var loadedSong = Song.loadFromJson(songId, selected.songName.toLowerCase());
-                    if (loadedSong == null) {
-                        trace("Difficulty file not found, loading Normal chart.");
-                        loadedSong = Song.loadFromJson(selected.songName.toLowerCase(), selected.songName.toLowerCase());
-                    }
+                    var folder = selected.songName.toLowerCase();
+                    var chartKey = Paths.chartKey(folder, folder + diffSuffix);
+                    // Fall back to the Normal chart when this difficulty has no file.
+                    var loadedSong = Paths.exists(chartKey)
+                        ? Song.loadFromJson(folder + diffSuffix, folder)
+                        : Song.loadFromJson(folder, folder);
                     
                     PlayState.SONG = loadedSong;
                     CitroG.sound.stopMusic();
@@ -239,8 +248,7 @@ class FreeplayState extends MusicBeatState {
         stopPreview();
         
         var selected = songs[curSelected];
-        var songFolder = 'romfs:/assets/songs/' + selected.songName.toLowerCase() + '/';
-        var path = songFolder + 'Inst.cwav';
+        var path = Paths.inst(selected.songName);
         
         #if sys
         if (sys.FileSystem.exists(path)) {
