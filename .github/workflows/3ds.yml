@@ -55,9 +55,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          NUM=$(gh release list --limit 200 --json name --jq '.[].name' | sed -n 's/^DevBuild \([0-9]\+\)$/\1/p' | sort -n | tail -1)
+          NUM=$(gh release list --limit 200 --json tagName --jq '.[].tagName' | sed -n 's/^devbuild-\([0-9]\+\)$/\1/p' | sort -n | tail -1)
           NUM=${NUM:-0}
           NUM=$((NUM + 1))
+          while gh release view "devbuild-$NUM" >/dev/null 2>&1; do NUM=$((NUM + 1)); done
           echo "NUMBER=$NUM" >> "$GITHUB_OUTPUT"
           echo "TAG=devbuild-$NUM" >> "$GITHUB_OUTPUT"
 
