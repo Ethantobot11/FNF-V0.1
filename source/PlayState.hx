@@ -99,7 +99,7 @@ class PlayState extends MusicBeatState {
     var hbY:Float = 30;
     var hbW:Float = 320;
     static inline var ICON_W:Float = 52.5;
-    static inline var ICON_GAP:Float = 6;
+    static inline var ICON_GAP:Float = 4;
 
     var hitThisFrame:Array<Bool> = [false, false, false, false];
     var hitDadThisFrame:Array<Bool> = [false, false, false, false];
