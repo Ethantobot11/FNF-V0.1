@@ -10,6 +10,8 @@ class HealthIcon extends CitroSprite {
     public var framesPerRow:Int = 2;
     public var useCEA:Bool = false;
     public var ceaAnim:CitroAnimate = null;
+    /** False while the icon is preloaded but not the current one (Change Character event). */
+    public var shown:Bool = true;
     var lastLosing:Bool = false;
 
     public function new(x:Float, y:Float, char:String, isPlayer:Bool) {
@@ -23,11 +25,17 @@ class HealthIcon extends CitroSprite {
             this.scale.x = -0.35;
         }
 
-        var ceaPath = 'romfs:/assets/images/icons/icon-' + char + '.cea';
-        var t3xPath = 'romfs:/assets/images/icons/icon-' + char + '.t3x';
-        
+        // Mods first, then the base game; unknown icons fall back to "face" like Psych.
+        var ceaPath:String = null;
+        var t3xPath:String = null;
         #if sys
-        if (sys.FileSystem.exists(ceaPath)) {
+        for (name in [char, 'face']) {
+            ceaPath = Paths.resolve('images/icons/icon-' + name + '.cea');
+            t3xPath = Paths.resolve('images/icons/icon-' + name + '.t3x');
+            if (ceaPath != null || t3xPath != null) break;
+        }
+
+        if (ceaPath != null) {
             useCEA = true;
             ceaAnim = new CitroAnimate(ceaPath);
             ceaAnim.scale.set(0.35, 0.35);
@@ -35,7 +43,7 @@ class HealthIcon extends CitroSprite {
             ceaAnim.bottom = false;
             ceaAnim.play('idle');
             this.visible = false;
-        } else if (sys.FileSystem.exists(t3xPath)) {
+        } else if (t3xPath != null) {
             useCEA = false;
             this.loadGraphic(t3xPath);
             if (sheetWidth > 0 && frameW > 0) {
@@ -47,6 +55,13 @@ class HealthIcon extends CitroSprite {
             this.makeGraphic(30, 30, 0xFFFFFFFF);
         }
         #end
+    }
+
+    /** Shows or hides the icon (works for both the CEA and the plain image kind). */
+    public function setShown(value:Bool):Void {
+        shown = value;
+        if (!useCEA) this.visible = value;
+        else if (ceaAnim != null) ceaAnim.visible = value;
     }
 
     public function setFrameIndex(index:Int):Void {
@@ -70,6 +85,7 @@ class HealthIcon extends CitroSprite {
     }
 
     override public function update():Bool {
+        if (!shown) return false;
         if (useCEA && ceaAnim != null) {
             ceaAnim.x = this.x;
             ceaAnim.y = this.y;
@@ -81,5 +97,13 @@ class HealthIcon extends CitroSprite {
             ceaAnim.update();
         }
         return super.update();
+    }
+
+    override function destroy() {
+        if (ceaAnim != null) {
+            ceaAnim.destroy();
+            ceaAnim = null;
+        }
+        super.destroy();
     }
 }

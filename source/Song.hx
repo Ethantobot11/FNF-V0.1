@@ -12,6 +12,7 @@ class Song {
     public var stage:String;
     public var arrowSkin:String;
     public var needsVoices:Bool;
+    /** Flat list: [time, -1, eventName, value1, value2]. */
     public var events:Array<Dynamic>;
     public var songNameLower:String;
 
@@ -28,10 +29,21 @@ class Song {
         this.songNameLower = lowerName;
     }
 
+    static inline function str(v:Dynamic):String {
+        return v == null ? "" : Std.string(v);
+    }
+
+    /**
+     * @param jsonInput chart file name without .json, e.g. "tutorial" or "tutorial-hard"
+     * @param folder    song folder inside data/ (defaults to jsonInput). Charts are looked up in mods first, then romfs:/assets/data/<folder>/
+     */
     public static function loadFromJson(jsonInput:String, ?folder:String):Song {
-        var lowerName = jsonInput.toLowerCase();
-        var path = 'romfs:/assets/data/' + lowerName + '/' + lowerName + '.json';
-        var data = JsonUtil.loadJson(path);
+        var chartName = Paths.formatSong(jsonInput);
+        var folderName = Paths.formatSong(folder != null ? folder : jsonInput);
+
+        var chartKey = Paths.chartKey(folderName, chartName);
+        if (!Paths.exists(chartKey)) chartKey = Paths.chartKey(folderName, folderName);
+        var data = JsonUtil.loadJson(Paths.getPath(chartKey));
         
         var bpm:Float = 150;
         var notes:Array<SwagSection> = [];
@@ -59,6 +71,14 @@ class Song {
                         var secBpm = JsonUtil.getFieldTrimmed(sec, "bpm");
                         var changeBpm = JsonUtil.getFieldTrimmed(sec, "changeBPM");
                         var altAnim = JsonUtil.getFieldTrimmed(sec, "altAnim");
+
+                        // Old charts keep their events inside the notes as lane -1.
+                        if (secNotes != null) {
+                            var oldNotes:Array<Dynamic> = cast secNotes;
+                            for (n in oldNotes) {
+                                if (n != null && n.length >= 3 && n[1] == -1) evts.push([n[0], -1, str(n[2]), str(n.length > 3 ? n[3] : null), str(n.length > 4 ? n[4] : null)]);
+                            }
+                        }
                         
                         notes.push({ 
                             sectionNotes: secNotes != null ? cast secNotes : [], 
@@ -78,13 +98,18 @@ class Song {
                 var rawGf = JsonUtil.getFieldTrimmed(songData, "gfVersion"); if (rawGf != null) gf = Std.string(rawGf);
                 var rawStg = JsonUtil.getFieldTrimmed(songData, "stage"); if (rawStg != null) stg = Std.string(rawStg);
                 var rawSkin = JsonUtil.getFieldTrimmed(songData, "arrowSkin"); if (rawSkin != null) skin = Std.string(rawSkin);
+
+                // Psych 0.6 format: "events": [[time, [[name, value1, value2], ...]], ...]
+                var rawEvts = JsonUtil.getFieldTrimmed(songData, "events");
+                if (rawEvts != null) addPsychEvents(evts, cast rawEvts);
             }
         }
 
-        var eventsPath = 'romfs:/assets/data/' + lowerName + '/events.json';
-        var eventsData = JsonUtil.loadJson(eventsPath);
-        if (eventsData != null) {
-            var eSongData = JsonUtil.getFieldTrimmed(eventsData, "song");
+        // Separate events file (same format as a chart, or the Psych 0.6 "events" list).
+        var eventsKey = Paths.chartKey(folderName, 'events');
+        if (Paths.exists(eventsKey)) {
+            var eventsData = JsonUtil.loadJson(Paths.getPath(eventsKey));
+            var eSongData = eventsData != null ? JsonUtil.getFieldTrimmed(eventsData, "song") : null;
             if (eSongData != null) {
                 var rawEvents = JsonUtil.getFieldTrimmed(eSongData, "notes");
                 if (rawEvents != null) {
@@ -101,9 +126,23 @@ class Song {
                         }
                     }
                 }
+                var rawEvts2 = JsonUtil.getFieldTrimmed(eSongData, "events");
+                if (rawEvts2 != null) addPsychEvents(evts, cast rawEvts2);
             }
         }
 
-        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, lowerName);
+        return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, folderName);
+    }
+
+    static function addPsychEvents(out:Array<Dynamic>, list:Array<Dynamic>):Void {
+        for (ev in list) {
+            if (ev == null || ev.length < 2 || !Std.isOfType(ev[1], Array)) continue;
+            var time:Float = Std.parseFloat(Std.string(ev[0]));
+            var sub:Array<Dynamic> = cast ev[1];
+            for (e in sub) {
+                if (e == null || e.length < 1) continue;
+                out.push([time, -1, str(e[0]), str(e.length > 1 ? e[1] : null), str(e.length > 2 ? e[2] : null)]);
+            }
+        }
     }
 }

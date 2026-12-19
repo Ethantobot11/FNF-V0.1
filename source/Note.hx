@@ -11,6 +11,8 @@ class Note extends CitroAnimate {
     public var wasGoodHit:Bool = false;
     public var isSustainNote:Bool = false;
     public var isSustainEnd:Bool = false;
+    /** True when the girlfriend has to sing this note (gfSection chart + lane 0-3, same rule as Psych 0.6.3). */
+    public var gfNote:Bool = false;
     public var distance:Float = 0;
     public var player:Int;
     public var sustainLength:Float = 0;
@@ -27,7 +29,7 @@ class Note extends CitroAnimate {
         this.noteData = noteData;
         this.mustPress = mustPress;
         this.player = player;
-        super('romfs:/assets/images/NOTE_assets.cea');
+        super(Paths.cea('NOTE_assets'));
         this.scale.set(0.5, 0.5);
         this.bottom = false;
         reset(strumTime, noteData, mustPress, player, isSustain);
@@ -41,6 +43,7 @@ class Note extends CitroAnimate {
         this.isSustainNote = isSustain;
         this.isSustainEnd = false;
         this.wasGoodHit = false;
+        this.gfNote = false;
         this.visible = true;
         this.exists = true;
         var spacing:Float = 40.0;

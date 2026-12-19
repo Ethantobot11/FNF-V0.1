@@ -21,7 +21,10 @@ class Character extends CitroAnimate {
     public var holdTimer:Float = 0;
     public var midWidth:Float = 0;
     public var midHeight:Float = 0;
-    public var flipX:Bool = false;
+    /** True for the playable side (boyfriend). Psych rule: the sprite is mirrored when flip_x != isPlayer. */
+    public var isPlayer:Bool = false;
+    /** flip_x exactly as written in the character json (the mirroring itself is CitroAnimate.flipX). */
+    public var jsonFlipX:Bool = false;
 
     var animOffsets:Map<String, Array<Float>> = new Map();
     var lastAnim:String = "";
@@ -95,20 +98,25 @@ class Character extends CitroAnimate {
         hardcodedAnims.set("gf", gf);
     }
 
-    public function new(x:Float, y:Float, charName:String) {
+    /**
+     * @param playerChar true for the playable side (boyfriend): it flips like Psych Engine does.
+     */
+    public function new(x:Float, y:Float, charName:String, ?playerChar:Bool = false) {
         initHardcoded();
+        isPlayer = playerChar;
 
         var imagePath:String = "characters/" + charName.toUpperCase();
-        var sdmcPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
-        var romfsPath = findCaseInsensitivePath("romfs:/assets/characters/" + charName + ".json");
 
+        // Character json: legacy sdmc:/FNF/characters/, then mods, then the base game.
         var data:Dynamic = null;
         #if sys
-        if (FileSystem.exists(sdmcPath)) {
-            data = JsonUtil.loadJson(sdmcPath);
-        } else if (FileSystem.exists(romfsPath)) {
-            data = JsonUtil.loadJson(romfsPath);
+        var legacyPath = findCaseInsensitivePath("sdmc:/FNF/characters/" + charName + ".json");
+        var jsonPath:String = FileSystem.exists(legacyPath) ? legacyPath : Paths.resolve('characters/' + charName + '.json');
+        if (jsonPath == null) {
+            var romfsPath = findCaseInsensitivePath("romfs:/assets/characters/" + charName + ".json");
+            if (FileSystem.exists(romfsPath)) jsonPath = romfsPath;
         }
+        if (jsonPath != null) data = JsonUtil.loadJson(jsonPath);
         #end
 
         if (data != null && Reflect.fields(data).length > 0) {
@@ -154,7 +162,7 @@ class Character extends CitroAnimate {
             if (rawSing != null) singDuration = Std.parseFloat(Std.string(rawSing));
             var rawFlipX = JsonUtil.getFieldTrimmed(data, "flip_x");
             if (rawFlipX != null) {
-                flipX = (rawFlipX == true);
+                jsonFlipX = (rawFlipX == true);
             }
 
             loadCharacterJson(data);
@@ -174,11 +182,15 @@ class Character extends CitroAnimate {
             }
         }
 
-        var ceaPath = findCaseInsensitivePath('romfs:/assets/images/' + imagePath + '.cea');
+        var ceaKey:String = 'images/' + imagePath + '.cea';
+        var ceaPath:String = Paths.resolve(ceaKey);
+        if (ceaPath == null) ceaPath = findCaseInsensitivePath(Paths.BASE + ceaKey);
         super(ceaPath);
-        if (flipX && atlasSprite != null) {
-            atlasSprite.flipX = true;
-        }
+
+        // Same rule as Psych Engine: json flip_x, inverted for the playable side.
+        flipX = isPlayer ? !jsonFlipX : jsonFlipX;
+        // Psych also swaps the LEFT/RIGHT animations of a non-bf character used as player.
+        if (isPlayer && !charName.toLowerCase().startsWith("bf")) swapLeftRight();
 
         this.x = x + positionArray[0] * StageData.SCALE;
         this.y = y + positionArray[1] * StageData.SCALE;
@@ -191,6 +203,21 @@ class Character extends CitroAnimate {
         dance();
         midWidth = this.width * size;
         midHeight = this.height * size;
+    }
+
+    static function swapKey<T>(m:Map<String, T>, a:String, b:String):Void {
+        var va = m.get(a);
+        var vb = m.get(b);
+        if (vb != null) m.set(a, vb) else m.remove(a);
+        if (va != null) m.set(b, va) else m.remove(b);
+    }
+
+    function swapLeftRight():Void {
+        for (suffix in ["", "miss", "-alt", "-loop"]) {
+            swapKey(animMap, "singLEFT" + suffix, "singRIGHT" + suffix);
+            swapKey(animLoopMap, "singLEFT" + suffix, "singRIGHT" + suffix);
+            swapKey(animOffsets, "singLEFT" + suffix, "singRIGHT" + suffix);
+        }
     }
 
     public function dance():Void {

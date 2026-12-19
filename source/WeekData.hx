@@ -68,18 +68,9 @@ class WeekData {
 		this.fileName = fileName;
 	}
 
-	public static function reloadWeekFiles(isStoryMode:Null<Bool> = false) {
-		weeksList = [];
-		weeksLoaded.clear();
-		
-		#if sys
-		var weeksDir = "romfs:/assets/weeks/";
-		
-		if (!FileSystem.exists(weeksDir)) {
-			trace("Weeks directory not found: " + weeksDir);
-			return;
-		}
-
+	/** Week names found in one weeks/ folder (weekList.txt if present, otherwise every .json). */
+	#if sys
+	static function readWeekNames(weeksDir:String):Array<String> {
 		var weekNames:Array<String> = [];
 		var weekListPath = weeksDir + "weekList.txt";
 		
@@ -109,26 +100,46 @@ class WeekData {
 				}
 			}
 		}
+		return weekNames;
+	}
+	#end
 
-		for (weekName in weekNames) {
-			if (weeksLoaded.exists(weekName)) continue;
-			
-			var path = weeksDir + weekName + ".json";
-			var data = JsonUtil.loadJson(path);
-			
-			if (data != null) {
-				var weekData = new WeekData(data, weekName);
-				var shouldLoad = true;
-				if (isStoryMode != null) {
-					if (isStoryMode && weekData.hideStoryMode) shouldLoad = false;
-					if (!isStoryMode && weekData.hideFreeplay) shouldLoad = false;
-				} else {
-					if (weekData.hideFreeplay) shouldLoad = false;
-				}
+	/** Loads the weeks of every enabled mod (top of the list first) and then the base game. A mod week hides a base week with the same file name. */
+	public static function reloadWeekFiles(isStoryMode:Null<Bool> = false) {
+		weeksList = [];
+		weeksLoaded.clear();
+		
+		#if sys
+		var roots:Array<String> = ModManager.activePaths().copy();
+		roots.push(Paths.BASE);
+
+		for (root in roots) {
+			var weeksDir = root + "weeks/";
+			if (!FileSystem.exists(weeksDir)) {
+				if (root == Paths.BASE) trace("Weeks directory not found: " + weeksDir);
+				continue;
+			}
+
+			for (weekName in readWeekNames(weeksDir)) {
+				if (weeksLoaded.exists(weekName)) continue;
 				
-				if (shouldLoad) {
-					weeksLoaded.set(weekName, weekData);
-					weeksList.push(weekName);
+				var path = weeksDir + weekName + ".json";
+				var data = JsonUtil.loadJson(path);
+				
+				if (data != null) {
+					var weekData = new WeekData(data, weekName);
+					var shouldLoad = true;
+					if (isStoryMode != null) {
+						if (isStoryMode && weekData.hideStoryMode) shouldLoad = false;
+						if (!isStoryMode && weekData.hideFreeplay) shouldLoad = false;
+					} else {
+						if (weekData.hideFreeplay) shouldLoad = false;
+					}
+					
+					if (shouldLoad) {
+						weeksLoaded.set(weekName, weekData);
+						weeksList.push(weekName);
+					}
 				}
 			}
 		}
