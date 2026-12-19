@@ -18,18 +18,26 @@ import haxe3ds.services.HID.HIDKey;
 static bool vtest_ready = false;
 static bool vtest_mvd = false;
 static bool vtest_tex_ready = false;
-static bool vtest_first_frame = true;
 static C3D_Tex vtest_tex;
 static Tex3DS_SubTexture vtest_sub;
-static MVDSTD_Config vtest_cfg;
-static u8* vtest_in = NULL;
-static u8* vtest_out = NULL;
-static u8* vtest_file = NULL;
-static u32 vtest_file_size = 0;
-static u32 vtest_pos = 0;
 static u32 vtest_w = 0;
 static u32 vtest_h = 0;
 static u32 vtest_out_size = 0;
+static u8* vtest_out = NULL;
+
+static MVDSTD_Config vtest_cfg;
+static u8* vtest_in = NULL;
+static u8* vtest_file = NULL;
+static u32 vtest_file_size = 0;
+static u32 vtest_pos = 0;
+
+static u8* vseq_file = NULL;
+static u32 vseq_size = 0;
+static u32 vseq_pos = 0;
+static u32 vseq_data = 0;
+static u32 vseq_count = 0;
+static u32 vseq_frame = 0;
+static u32 vseq_fps = 30;
 
 static u32 vtest_find_start(u32 from) {
     u32 i = from;
@@ -40,50 +48,31 @@ static u32 vtest_find_start(u32 from) {
     return vtest_file_size;
 }
 
-static void vtest_free() {
-    if (vtest_tex_ready) { C3D_TexDelete(&vtest_tex); vtest_tex_ready = false; }
-    if (vtest_mvd) { mvdstdExit(); vtest_mvd = false; }
-    if (vtest_in) { linearFree(vtest_in); vtest_in = NULL; }
-    if (vtest_out) { linearFree(vtest_out); vtest_out = NULL; }
-    if (vtest_file) { free(vtest_file); vtest_file = NULL; }
-    vtest_file_size = 0;
-    vtest_pos = 0;
+static u16 vseq_read16(u8* p) {
+    return (u16)(p[0] | (p[1] << 8));
 }
 
-extern "C" bool vtest_load(const char* path, int w, int h) {
-    if (vtest_ready) return true;
-    FILE* f = fopen(path, "rb");
-    if (!f) return false;
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (size <= 0) { fclose(f); return false; }
-    vtest_file = (u8*)malloc(size);
-    if (!vtest_file) { fclose(f); return false; }
-    if (fread(vtest_file, 1, size, f) != (size_t)size) { fclose(f); vtest_free(); return false; }
-    fclose(f);
-    vtest_file_size = (u32)size;
+static u32 vseq_read32(u8* p) {
+    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+}
+
+static bool vtest_init_common(int w, int h) {
+    if (vtest_out != NULL) return true;
     vtest_w = (u32)w;
     vtest_h = (u32)h;
     vtest_out_size = vtest_w * vtest_h * 2;
-    vtest_in = (u8*)linearAlloc(512 * 1024);
     vtest_out = (u8*)linearAlloc(vtest_out_size);
-    if (!vtest_in || !vtest_out) { vtest_free(); return false; }
-
-    Result r = mvdstdInit(MVDMODE_VIDEOPROCESSING, MVD_INPUT_H264, MVD_OUTPUT_BGR565, MVD_DEFAULT_WORKBUF_SIZE, NULL);
-    if (r != 0) { vtest_free(); return false; }
-    vtest_mvd = true;
-
-    memset(&vtest_cfg, 0, sizeof(vtest_cfg));
-    mvdstdGenerateDefaultConfig(&vtest_cfg, vtest_w, vtest_h, vtest_w, vtest_h, NULL, NULL, NULL);
-    vtest_cfg.physaddr_outdata0 = osConvertVirtToPhys(vtest_out);
-    if (MVDSTD_SetConfig(&vtest_cfg) != 0) { vtest_free(); return false; }
+    if (!vtest_out) return false;
 
     u32 tw = 1;
     while (tw < vtest_w) tw <<= 1;
     u32 th = 1;
     while (th < vtest_h) th <<= 1;
-    if (!C3D_TexInit(&vtest_tex, (u16)tw, (u16)th, GPU_RGB565)) { vtest_free(); return false; }
+    if (!C3D_TexInit(&vtest_tex, (u16)tw, (u16)th, GPU_RGB565)) {
+        linearFree(vtest_out);
+        vtest_out = NULL;
+        return false;
+    }
     vtest_tex_ready = true;
     C3D_TexSetFilter(&vtest_tex, GPU_LINEAR, GPU_LINEAR);
     C3D_TexSetWrap(&vtest_tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
@@ -95,9 +84,78 @@ extern "C" bool vtest_load(const char* path, int w, int h) {
     vtest_sub.top = 0.0f;
     vtest_sub.right = (float)vtest_w / (float)tw;
     vtest_sub.bottom = (float)vtest_h / (float)th;
+    return true;
+}
+
+extern "C" bool vtest_is_new_model() {
+    if (R_FAILED(cfguInit())) return false;
+    u8 model = 0;
+    Result r = CFGU_GetSystemModel(&model);
+    cfguExit();
+    if (R_FAILED(r)) return false;
+    return model == CFG_MODEL_N3DS || model == CFG_MODEL_N3DSXL || model == CFG_MODEL_N2DSXL;
+}
+
+extern "C" bool vtest_mvd_load(const char* path, int w, int h) {
+    if (vtest_ready) return true;
+    if (!vtest_is_new_model()) return false;
+
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (size <= 0) { fclose(f); return false; }
+    vtest_file = (u8*)malloc(size);
+    if (!vtest_file) { fclose(f); return false; }
+    if (fread(vtest_file, 1, size, f) != (size_t)size) { fclose(f); return false; }
+    fclose(f);
+    vtest_file_size = (u32)size;
+
+    if (!vtest_init_common(w, h)) return false;
+    vtest_in = (u8*)linearAlloc(512 * 1024);
+    if (!vtest_in) return false;
+
+    Result r = mvdstdInit(MVDMODE_VIDEOPROCESSING, MVD_INPUT_H264, MVD_OUTPUT_BGR565, MVD_DEFAULT_WORKBUF_SIZE, NULL);
+    if (r != 0) return false;
+    vtest_mvd = true;
+
+    memset(&vtest_cfg, 0, sizeof(vtest_cfg));
+    mvdstdGenerateDefaultConfig(&vtest_cfg, vtest_w, vtest_h, vtest_w, vtest_h, NULL, NULL, NULL);
+    vtest_cfg.physaddr_outdata0 = osConvertVirtToPhys(vtest_out);
+    if (MVDSTD_SetConfig(&vtest_cfg) != 0) return false;
 
     vtest_pos = 0;
-    vtest_first_frame = true;
+    vtest_ready = true;
+    return true;
+}
+
+extern "C" bool vseq_load(const char* path) {
+    if (vtest_ready) return true;
+
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (size < 16) { fclose(f); return false; }
+    vseq_file = (u8*)malloc(size);
+    if (!vseq_file) { fclose(f); return false; }
+    if (fread(vseq_file, 1, size, f) != (size_t)size) { fclose(f); return false; }
+    fclose(f);
+    vseq_size = (u32)size;
+    if (memcmp(vseq_file, "VSEQ", 4) != 0) return false;
+
+    u32 w = vseq_read16(vseq_file + 4);
+    u32 h = vseq_read16(vseq_file + 6);
+    vseq_fps = vseq_read16(vseq_file + 8);
+    vseq_count = vseq_read32(vseq_file + 12);
+    if (w == 0 || h == 0 || vseq_count == 0 || vseq_fps == 0) return false;
+    if (!vtest_init_common((int)w, (int)h)) return false;
+
+    vseq_data = 16;
+    vseq_pos = vseq_data;
+    vseq_frame = 0;
     vtest_ready = true;
     return true;
 }
@@ -106,6 +164,18 @@ extern "C" void vtest_attach(C2D_Image* img) {
     if (!vtest_ready) return;
     img->tex = &vtest_tex;
     img->subtex = &vtest_sub;
+}
+
+extern "C" int vtest_width() {
+    return (int)vtest_w;
+}
+
+extern "C" int vtest_height() {
+    return (int)vtest_h;
+}
+
+extern "C" int vseq_get_fps() {
+    return (int)vseq_fps;
 }
 
 extern "C" int vtest_advance() {
@@ -143,7 +213,6 @@ extern "C" int vtest_advance() {
             }
             C3D_TexUpload(&vtest_tex, vtest_out);
             C3D_TexFlush(&vtest_tex);
-            vtest_first_frame = false;
             return 1;
         }
         if (r == MVD_STATUS_BUSY) return 0;
@@ -153,20 +222,75 @@ extern "C" int vtest_advance() {
     return 0;
 }
 
+extern "C" int vseq_advance() {
+    if (!vtest_ready || vseq_file == NULL) return -1;
+    if (vseq_frame >= vseq_count) {
+        vseq_pos = vseq_data;
+        vseq_frame = 0;
+    }
+    if (vseq_pos + 4 > vseq_size) return -1;
+    u32 fsize = vseq_read32(vseq_file + vseq_pos);
+    vseq_pos += 4;
+    if (vseq_pos + fsize > vseq_size) return -1;
+
+    u8* src = vseq_file + vseq_pos;
+    u8* end = src + fsize;
+    vseq_pos += fsize;
+
+    u16* dst = (u16*)vtest_out;
+    u32 total = vtest_w * vtest_h;
+    u32 i = 0;
+    while (i < total && src < end) {
+        u8 ctrl = *src++;
+        if (ctrl & 0x80) {
+            u32 count = (ctrl & 0x7F) + 1;
+            if (src + 2 > end) break;
+            u16 col = vseq_read16(src);
+            src += 2;
+            while (count-- > 0 && i < total) dst[i++] = col;
+        } else {
+            u32 count = ctrl + 1;
+            while (count-- > 0 && i < total) {
+                if (src + 2 > end) break;
+                dst[i++] = vseq_read16(src);
+                src += 2;
+            }
+        }
+    }
+    while (i < total) dst[i++] = 0;
+
+    GSPGPU_FlushDataCache(vtest_out, vtest_out_size);
+    C3D_TexUpload(&vtest_tex, vtest_out);
+    C3D_TexFlush(&vtest_tex);
+    vseq_frame++;
+    return 1;
+}
+
 extern "C" void vtest_shutdown() {
-    if (!vtest_ready) return;
     vtest_ready = false;
-    vtest_free();
+    if (vtest_tex_ready) { C3D_TexDelete(&vtest_tex); vtest_tex_ready = false; }
+    if (vtest_mvd) { mvdstdExit(); vtest_mvd = false; }
+    if (vtest_in) { linearFree(vtest_in); vtest_in = NULL; }
+    if (vtest_out) { linearFree(vtest_out); vtest_out = NULL; }
+    if (vtest_file) { free(vtest_file); vtest_file = NULL; }
+    if (vseq_file) { free(vseq_file); vseq_file = NULL; }
+    vtest_file_size = 0;
+    vtest_pos = 0;
+    vseq_size = 0;
+    vseq_pos = 0;
+    vseq_count = 0;
+    vseq_frame = 0;
 }
 ')
 class VideoTestState extends MusicBeatState {
-    static inline var VIDEO_W:Int = 320;
-    static inline var VIDEO_H:Int = 240;
-    static inline var VIDEO_FPS:Float = 30;
+    static inline var MVD_W:Int = 320;
+    static inline var MVD_H:Int = 240;
 
     var videoSprite:CitroSprite;
     var statusText:CitroText;
     var failed:Bool = false;
+    var mode:Int = 0;
+    var fps:Float = 30;
     var frameTimer:Float = 0;
 
     public function new() {
@@ -175,6 +299,7 @@ class VideoTestState extends MusicBeatState {
 
     override public function create():Void {
         super.create();
+        CitroG.sound.stopMusic();
 
         statusText = new CitroText(10, 10, '');
         statusText.bottom = false;
@@ -188,26 +313,50 @@ class VideoTestState extends MusicBeatState {
         hint.loadFont(Paths.font('vcr.bcfnt'));
         add(hint);
 
-        var path:Null<String> = Paths.resolve('videos/test.h264');
-        if (path == null) {
-            statusText.text = 'videos/test.h264 not found';
+        var h264:Null<String> = Paths.resolve('videos/test.h264');
+        var vseq:Null<String> = Paths.resolve('videos/test.vseq');
+
+        var ok:Bool = false;
+        if (h264 != null && untyped __cpp__('vtest_is_new_model()')) {
+            ok = untyped __cpp__('vtest_mvd_load({0}.c_str(), {1}, {2})', h264, MVD_W, MVD_H);
+            if (ok) mode = 1;
+            else untyped __cpp__('vtest_shutdown()');
+        }
+        if (!ok && vseq != null) {
+            ok = untyped __cpp__('vseq_load({0}.c_str())', vseq);
+            if (ok) {
+                mode = 2;
+                var fpsInt:Int = untyped __cpp__('vseq_get_fps()');
+                fps = fpsInt;
+            }
+        }
+        if (!ok) {
+            untyped __cpp__('vtest_shutdown()');
+            statusText.text = 'no playable video found';
             failed = true;
             return;
         }
 
-        videoSprite = new CitroSprite((CitroG.WIDTH - VIDEO_W) / 2, 0);
+        var vw:Int = untyped __cpp__('vtest_width()');
+        var vh:Int = untyped __cpp__('vtest_height()');
+        if (vw <= 0 || vh <= 0) {
+            untyped __cpp__('vtest_shutdown()');
+            statusText.text = 'invalid video';
+            failed = true;
+            return;
+        }
+
+        videoSprite = new CitroSprite(0, 0);
         videoSprite.bottom = false;
         videoSprite.makeGraphic(1, 1, 0xFF000000);
         add(videoSprite);
-
-        var ok:Bool = untyped __cpp__('vtest_load({0}.c_str(), {1}, {2})', path, VIDEO_W, VIDEO_H);
-        if (!ok) {
-            videoSprite.visible = false;
-            statusText.text = 'MVD init failed (needs a New 3DS)';
-            failed = true;
-            return;
-        }
         untyped __cpp__('vtest_attach(&{0}->image)', videoSprite);
+
+        var s:Float = Math.min(CitroG.WIDTH / vw, CitroG.HEIGHT / vh);
+        videoSprite.scale.set(s, s);
+        videoSprite.x = (CitroG.WIDTH - vw * s) / 2;
+        videoSprite.y = (CitroG.HEIGHT - vh * s) / 2;
+        statusText.text = mode == 1 ? 'MVD H.264' : 'software playback';
     }
 
     override public function update(delta:Int):Void {
@@ -221,9 +370,11 @@ class VideoTestState extends MusicBeatState {
         if (failed) return;
 
         frameTimer += delta / 1000.0;
-        if (frameTimer >= 1 / VIDEO_FPS) {
-            frameTimer = 0;
-            var result:Int = untyped __cpp__('vtest_advance()');
+        var frameDuration:Float = 1 / fps;
+        if (frameTimer >= frameDuration) {
+            frameTimer -= frameDuration;
+            if (frameTimer > frameDuration) frameTimer = 0;
+            var result:Int = mode == 1 ? untyped __cpp__('vtest_advance()') : untyped __cpp__('vseq_advance()');
             if (result < 0) {
                 statusText.text = 'video decode error';
                 failed = true;
