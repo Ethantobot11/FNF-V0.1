@@ -774,6 +774,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "makeLuaSprite", function(tag:Dynamic, image:Dynamic, x:Dynamic, y:Dynamic) {
 			var t:String = str(tag).replace('.', '');
+			if (t == 'iconP1' || t == 'iconP2') return null;
 			if (sprites.exists(t)) {
 				var old = sprites.get(t);
 				if (old.wasAdded && PlayState.instance != null) PlayState.instance.cam.members.remove(old);
@@ -790,6 +791,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "makeAnimatedLuaSprite", function(tag:Dynamic, image:Dynamic, x:Dynamic, y:Dynamic, spriteType:Dynamic) {
 			var t:String = str(tag).replace('.', '');
+			if (t == 'iconP1' || t == 'iconP2') return null;
 			if (sprites.exists(t)) {
 				var old = sprites.get(t);
 				if (old.wasAdded && PlayState.instance != null) PlayState.instance.cam.members.remove(old);
