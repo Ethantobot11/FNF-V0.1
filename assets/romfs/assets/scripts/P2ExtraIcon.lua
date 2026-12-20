@@ -6,8 +6,8 @@ local customDrainValues = {
 }
 local defaultDrain = 0.02
 
-local hbX = 270
-local hbY = 610
+local hbX = 440
+local hbY = 620
 -- =================================================
 
 local dadHitDrainAmount = 0.02
@@ -223,21 +223,29 @@ function onUpdatePost(elapsed)
             end
         end
 
-        -- Classic FNF HUD layout: opponent icon on the left, GF icon next to
-        -- it and the player icon on the right, all fully on screen.
-        ensureOrder('iconP1', 55)
-        setProperty('iconP2.x', 16)
-        setProperty('iconP2.y', hbY - 150)
-        ensureOrder('iconP2', 50)
-
-        if icon3Ready then
-            setProperty('icon3.x', 160)
-            setProperty('icon3.y', hbY - 150)
-            ensureOrder('icon3', 45)
+        -- Same placement as the original Psych script.
+        if activeGfMode then
+            if icon3Ready then
+                setProperty('icon3.x', hbX - 30)
+                setProperty('icon3.y', hbY - 65)
+                ensureOrder('icon3', 45)
+            end
+            setProperty('iconP2.x', hbX - 95)
+            setProperty('iconP2.y', hbY - 90)
+            ensureOrder('iconP2', 50)
+        else
+            setProperty('iconP2.x', hbX - 60)
+            setProperty('iconP2.y', hbY - 65)
+            ensureOrder('iconP2', 50)
+            if icon3Ready then
+                setProperty('icon3.x', hbX - 85)
+                setProperty('icon3.y', hbY - 85)
+                ensureOrder('icon3', 45)
+            end
         end
 
-        setProperty('iconP1.x', 832)
-        setProperty('iconP1.y', hbY - 150)
+        setProperty('iconP1.x', hbX + 380)
+        setProperty('iconP1.y', hbY - 55)
 
         if activeGfMode ~= lastGfMode then
             lastGfMode = activeGfMode

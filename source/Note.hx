@@ -102,7 +102,9 @@ class Note extends CitroAnimate {
         }
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
-        
+
+        // Notes spawn up to 800 ms early; skip drawing the ones still offscreen.
+        if (!isOnScreen()) return false;
         return super.update();
     }
 

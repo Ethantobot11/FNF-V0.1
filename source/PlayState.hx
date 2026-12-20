@@ -402,22 +402,31 @@ class PlayState extends MusicBeatState {
         name = name.trim();
         var next:Character = findInMap(charMaps[type], name);
         if (next == null) {
-            
             next = makeCharacter(type, name);
             charMaps[type].set(name, next);
             cam.add(next);
+            trace('[Change Character] ' + name + ' : created');
         }
 
         // If the atlas failed to load (for example because the 3DS ran out of
         // texture memory) do not hide the character we already have.
         if (next.atlasSprite == null) {
-            trace('[ChangeCharacter] ' + name + ' has no loaded atlas; keeping the current character.');
+            trace('[Change Character] ' + name + ' : atlas failed, keeping current');
+            return;
+        }
+
+        var cur:Character = switch (type) {
+            case 1: dad;
+            case 2: gf;
+            default: boyfriend;
+        };
+        if (cur == next) {
+            trace('[Change Character] ' + name + ' : already active');
             return;
         }
 
         switch (type) {
             case 0:
-                if (boyfriend == next) return;
                 var bfAlpha:Float = boyfriend.alpha;
                 boyfriend.visible = false;
                 boyfriend = next;
@@ -428,7 +437,6 @@ class PlayState extends MusicBeatState {
                 healthBarBf.color = boyfriend.healthColor;
                 setOnLuas('boyfriendName', boyfriend.characterName);
             case 1:
-                if (dad == next) return;
                 var wasGf:Bool = dad.characterName.toLowerCase().startsWith('gf');
                 var dadAlpha:Float = dad.alpha;
                 dad.visible = false;
@@ -444,7 +452,6 @@ class PlayState extends MusicBeatState {
                 }
                 setOnLuas('dadName', dad.characterName);
             default:
-                if (gf == next) return;
                 var gfAlpha:Float = gf.alpha;
                 gf.visible = false;
                 gf = next;
@@ -453,6 +460,7 @@ class PlayState extends MusicBeatState {
                 gf.dance();
                 setOnLuas('gfName', gf.characterName);
         }
+        trace('[Change Character] ' + name + ' : switched');
     }
 
     function swapIcon(type:Int, old:HealthIcon, iconName:String, isPlayer:Bool):HealthIcon {

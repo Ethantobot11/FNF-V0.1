@@ -49,8 +49,8 @@ class CharacterEditorState extends MusicBeatState {
         stageFront.scale.set(0.55, 0.55);
         CitroG.state.members.push(stageFront);
         
-        loadCharacterVisuals(daAnim);
         setupUI();
+        loadCharacterVisuals(daAnim);
         playCurrentAnim();
     }
     
