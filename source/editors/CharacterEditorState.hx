@@ -18,7 +18,6 @@ using StringTools;
 
 class CharacterEditorState extends MusicBeatState {
     public var char:Character;
-    public var ghostChar:Character;
     public var infoText:CitroText;
     public var animText:CitroText;
     public var offsetText:CitroText;
@@ -83,7 +82,6 @@ class CharacterEditorState extends MusicBeatState {
         if (animName == null) animName = "bf";
         if (char != null) {
             CitroG.state.members.remove(char);
-            CitroG.state.members.remove(ghostChar);
         }
         
         daAnim = animName;
@@ -91,10 +89,6 @@ class CharacterEditorState extends MusicBeatState {
         char.scale.set(0.6, 0.6);
         CitroG.state.members.push(char);
         
-        ghostChar = new Character(char.x, char.y, daAnim);
-        ghostChar.scale.set(0.6, 0.6);
-        ghostChar.alpha = 0.5;
-        CitroG.state.members.push(ghostChar);
         
         infoText.text = "Character: " + daAnim;
         var sdmcPath = "sdmc:/FNF/characters/" + daAnim + ".json";
@@ -149,8 +143,6 @@ class CharacterEditorState extends MusicBeatState {
         char.addOffset(animName, offset[0], offset[1]);
         char.playAnim(animName, true);
         char.looped = true;
-        ghostChar.playAnim(animName, true);
-        ghostChar.looped = true;
     }
     
     override public function update(delta:Int):Void {
@@ -189,7 +181,6 @@ class CharacterEditorState extends MusicBeatState {
                 if (HID.keyHeld(HIDKey.RIGHT)) s += 0.01 * moveSpeed;
                 s = Math.max(0.1, s);
                 char.scale.set(s, s);
-                ghostChar.scale.set(s, s);
                 offsetText.text = "Scale: " + Std.int(s * 100) / 100;
             case MODE_POSITION:
                 if (HID.keyHeld(HIDKey.LEFT)) char.x -= moveSpeed;
@@ -200,7 +191,6 @@ class CharacterEditorState extends MusicBeatState {
             case MODE_FLIP:
                 if (HID.keyPressed(HIDKey.LEFT) || HID.keyPressed(HIDKey.RIGHT)) {
                     char.flipX = !char.flipX;
-                    ghostChar.flipX = !ghostChar.flipX;
                 }
                 offsetText.text = "Flip X: " + char.flipX;
         }
@@ -210,8 +200,6 @@ class CharacterEditorState extends MusicBeatState {
         if (HID.keyPressed(HIDKey.Y)) saveCharacter();
         if (HID.keyPressed(HIDKey.X)) loadCharacter();
 
-        ghostChar.x = char.x;
-        ghostChar.y = char.y;
     }
     
     function resetMode():Void {
@@ -223,13 +211,11 @@ class CharacterEditorState extends MusicBeatState {
                 char.looped = true;
             case MODE_SCALE:
                 char.scale.set(0.6, 0.6);
-                ghostChar.scale.set(0.6, 0.6);
             case MODE_POSITION:
                 char.x = CitroG.WIDTH / 2;
                 char.y = 160;
             case MODE_FLIP:
                 char.flipX = false;
-                ghostChar.flipX = false;
         }
     }
 
