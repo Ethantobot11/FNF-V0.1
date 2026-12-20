@@ -2,13 +2,11 @@ function onCreate()
 	if not hideHud then
 	makeAnimatedLuaSprite('icon3', nil, getProperty('iconP1.x'), getProperty('iconP1.y'))
 	loadGraphic('icon3', 'icons/icon-'..getProperty('gf.healthIcon'), 150)
-	addAnimation('icon3', 'icons/icon-'..getProperty('gf.healthIcon'), {0, 1}, 0, true)
-	addAnimation('icon3', 'icons/icon-'..getProperty('gf.healthIcon'), {1, 0}, 0, true)
+	setObjectCamera('icon3', 'hud')
 	addLuaSprite('icon3', true)
-  	setProperty('icon3.flipX', true)
+	setProperty('icon3.flipX', true)
 	--setProperty('icon3.antialiasing', false)
 	setObjectOrder('icon3', getObjectOrder('iconP1') - 1)
-	setObjectCamera('icon3', 'hud')
 	end
 end
 function onUpdatePost()
@@ -20,9 +18,7 @@ function onUpdatePost()
 	setObjectOrder('icon3', getObjectOrder('iconP1') - 1)
 	setProperty('icon3.angle', getProperty('iconP1.angle'))
 	end
-	if getProperty('health') < 0.4 then
-		setProperty('icon3.animation.curAnim.curFrame', '1')
-	else
-		setProperty('icon3.animation.curAnim.curFrame', '0')
+	if luaSpriteExists('icon3') then
+		setProperty('icon3.frame', getProperty('health') < 0.4 and 1 or 0)
 	end
 end

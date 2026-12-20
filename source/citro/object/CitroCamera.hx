@@ -25,12 +25,28 @@ class CitroCamera extends CitroObject {
 	
 	public var zoom:Float = 1;
 
+	/** Psych-compatible camera fields used by modcharts. */
+	public var initialZoom:Float = 1;
+	public var targetOffset:CitroVector2D;
+	public var _fxShakeIntensity:Float = 0;
+	public var _fxShakeDuration:Float = 0;
+
+	public var scaleX(get, set):Float;
+	public var scaleY(get, set):Float;
+
+	function get_scaleX():Float return scale.x;
+	function set_scaleX(v:Float):Float { scale.x = v; return v; }
+	function get_scaleY():Float return scale.y;
+	function set_scaleY(v:Float):Float { scale.y = v; return v; }
+
 	
 	public function new(bottom:Bool = false) {
 		super();
 
 		bottomCam = bottom;
 		scX = bottom ? 160 : 200;
+		targetOffset = new CitroVector2D();
+		targetOffset.set(0, 0);
 	}
 
 	override function update():Bool {

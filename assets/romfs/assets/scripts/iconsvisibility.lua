@@ -9,7 +9,7 @@ end
 
 function onStepHit()
     if curStep == showIconsAtStep then
-        setProperty('iconP1.visible', false)
-        setProperty('iconP2.visible', false)
+        setProperty('iconP1.visible', true)
+        setProperty('iconP2.visible', true)
     end
 end

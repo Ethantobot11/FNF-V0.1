@@ -288,7 +288,7 @@ class Character extends CitroAnimate {
             if (atlasName != null) animMap.set(animName, atlasName);
         }
 
-        if (this.play(atlasName != null ? atlasName : animName)) {
+        if (this.play(atlasName != null ? atlasName : animName, force)) {
             lastAnim = animName;
             var off = animOffsets.get(animName);
             drawOffX = off != null ? off[0] : 0;

@@ -21,11 +21,11 @@ end
 end
 
 function onCreatePost()
-makeLuaSprite('flas','',-20,-20)
-makeGraphic('flas',1080,720,'ffffff')
-scaleObject('flas',2.5,2.5)
+-- A single screen-sized quad is already enough on the 3DS; the old
+-- 1080x720 * 2.5 flash covered 7 screens and destroyed the fill rate.
+makeLuaSprite('flas','',0,0)
+makeGraphic('flas',1280,720,'ffffff')
 setObjectCamera('flas','other')
-setBlendMode('flas','ADD')
 setProperty('flas.alpha',0)
 doTweenAlpha('flast','flas',0,0.7,'linear')
 addLuaSprite('flas', true);

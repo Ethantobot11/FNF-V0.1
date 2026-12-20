@@ -39,7 +39,6 @@ class HealthIcon extends CitroSprite {
             ceaAnim.play('idle');
             
             ceaAnim.flipX = isPlayer;
-            this.visible = false;
         } else if (t3xPath != null) {
             useCEA = false;
             this.loadGraphic(t3xPath);
@@ -101,6 +100,7 @@ class HealthIcon extends CitroSprite {
             ceaAnim.y = this.y;
             ceaAnim.scale.set(scale.x, scale.y);
             ceaAnim.alpha = this.alpha;
+            ceaAnim.visible = this.visible;
             ceaAnim.update();
         }
         return super.update();

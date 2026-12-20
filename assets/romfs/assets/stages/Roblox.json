@@ -3,7 +3,7 @@
 	"defaultZoom": 0.9,
 	"stageUI": "",
 
-	"boyfriend": [70, 40],
+	"boyfriend": [770, 100],
 	"girlfriend": [50, 40],
 	"opponent": [100, 40],
 	"hide_girlfriend": false,

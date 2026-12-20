@@ -278,6 +278,13 @@ end
 
 function updateCam(t, dt)
 	if (not cams.isReady) then return end
+
+	-- Nothing to update unless a shake or scroll was requested. Walking every
+	-- camera property each frame is very expensive on a 2DS.
+	local shakeI = t.getProperty("_fxShakeIntensity")
+	if ((shakeI == nil or shakeI <= 0) and t.fxShakeDuration <= 0 and t.scrollOffset.x == 0 and t.scrollOffset.y == 0) then
+		return
+	end
 	
 	local scaleModeX = t.ignoreScaleMode and 1 or getPropertyFromClass("flixel.FlxG", "scaleMode.scale.x")
 	local scaleModeY = t.ignoreScaleMode and 1 or getPropertyFromClass("flixel.FlxG", "scaleMode.scale.y")
@@ -416,6 +423,7 @@ function updateCam(t, dt)
 end
 
 function updateCamEarly(t, dt)
+	if (t._lastScrollOffset.x == 0 and t._lastScrollOffset.y == 0) then return end
 	if (t == cams.game) then
 		setProperty("camFollowPos.x", getProperty("camFollowPos.x") - t._lastScrollOffset.x)
 		setProperty("camFollowPos.y", getProperty("camFollowPos.y") - t._lastScrollOffset.y)

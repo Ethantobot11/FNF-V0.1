@@ -8,6 +8,7 @@ import llua.Lua_helper;
 import citro.CitroG;
 import citro.object.CitroObject;
 import citro.object.CitroSprite;
+import citro.object.CitroAnimate;
 import citro.object.CitroText;
 import citro.object.CitroCamera;
 import citro.backend.CitroTween;
@@ -26,15 +27,30 @@ class FunkinLua {
 	public static inline var Function_Continue:String = '##PSYCHLUA_FUNCTIONCONTINUE';
 	public static inline var Function_StopLua:String = '##PSYCHLUA_FUNCTIONSTOPLUA';
 
+	/** Lua scripts keep working in Psych's 1280x720 space; the port scales values at the boundary. */
+	public static inline var VS:Float = StageData.SCALE;
+	public static inline function vs(v:Float):Float return v * VS;
+	public static inline function uvs(v:Float):Float return v / VS;
+
+	static function coordinateScale(path:String, root:Dynamic):Float {
+		return VS;
+	}
+
 	public var lua:State = null;
 	public var scriptName:String = '';
 	public var closed:Bool = false;
 
-	var sprites:Map<String, ModchartSprite> = new Map();
+	var sprites:Map<String, CitroObject> = new Map();
 	var texts:Map<String, ModchartText> = new Map();
+	var spriteCam:Map<String, String> = new Map();
+	var textCam:Map<String, String> = new Map();
+	var spriteAdded:Map<String, Bool> = new Map();
 	var sounds:Map<String, CitroSound> = new Map();
 	var tweenTargets:Map<String, Dynamic> = new Map();
 	var timerCancelled:Map<String, Bool> = new Map();
+	var funcCache:Map<String, Bool> = new Map();
+	var lastSet:Map<String, Dynamic> = new Map();
+	var loggedErrors:Int = 0;
 
 	public function new(script:String) {
 		lua = LuaL.newstate();
@@ -80,10 +96,10 @@ class FunkinLua {
 		set('week', 1);
 		set('seenCutscene', false);
 
-		set('cameraX', 0);
-		set('cameraY', 0);
-		set('screenWidth', CitroG.WIDTH);
-		set('screenHeight', CitroG.HEIGHT);
+		set('cameraX', ps != null && ps.cam != null ? ps.cam.x / VS : 0);
+		set('cameraY', ps != null && ps.cam != null ? ps.cam.y / VS : 0);
+		set('screenWidth', CitroG.WIDTH / VS);
+		set('screenHeight', CitroG.HEIGHT / VS);
 
 		set('curBeat', 0);
 		set('curStep', 0);
@@ -114,19 +130,19 @@ class FunkinLua {
 
 		for (i in 0...4) {
 			var strum = ps != null && i < ps.strumLineNotes.length ? ps.strumLineNotes[i] : null;
-			set('defaultOpponentStrumX' + i, strum != null ? strum.staticX : 0);
-			set('defaultOpponentStrumY' + i, strum != null ? strum.staticY : 0);
+			set('defaultOpponentStrumX' + i, strum != null ? strum.staticX / VS : 0);
+			set('defaultOpponentStrumY' + i, strum != null ? strum.staticY / VS : 0);
 			var pStrum = ps != null && i + 4 < ps.strumLineNotes.length ? ps.strumLineNotes[i + 4] : null;
-			set('defaultPlayerStrumX' + i, pStrum != null ? pStrum.staticX : 0);
-			set('defaultPlayerStrumY' + i, pStrum != null ? pStrum.staticY : 0);
+			set('defaultPlayerStrumX' + i, pStrum != null ? pStrum.staticX / VS : 0);
+			set('defaultPlayerStrumY' + i, pStrum != null ? pStrum.staticY / VS : 0);
 		}
 
-		set('defaultBoyfriendX', ps != null && ps.boyfriend != null ? ps.boyfriend.x : 0);
-		set('defaultBoyfriendY', ps != null && ps.boyfriend != null ? ps.boyfriend.y : 0);
-		set('defaultOpponentX', ps != null && ps.dad != null ? ps.dad.x : 0);
-		set('defaultOpponentY', ps != null && ps.dad != null ? ps.dad.y : 0);
-		set('defaultGirlfriendX', ps != null && ps.gf != null ? ps.gf.x : 0);
-		set('defaultGirlfriendY', ps != null && ps.gf != null ? ps.gf.y : 0);
+		set('defaultBoyfriendX', ps != null && ps.boyfriend != null ? ps.boyfriend.x / VS : 0);
+		set('defaultBoyfriendY', ps != null && ps.boyfriend != null ? ps.boyfriend.y / VS : 0);
+		set('defaultOpponentX', ps != null && ps.dad != null ? ps.dad.x / VS : 0);
+		set('defaultOpponentY', ps != null && ps.dad != null ? ps.dad.y / VS : 0);
+		set('defaultGirlfriendX', ps != null && ps.gf != null ? ps.gf.x / VS : 0);
+		set('defaultGirlfriendY', ps != null && ps.gf != null ? ps.gf.y / VS : 0);
 
 		set('boyfriendName', song != null ? song.player1 : 'bf');
 		set('dadName', song != null ? song.player2 : 'dad');
@@ -147,16 +163,22 @@ class FunkinLua {
 			close();
 			return;
 		}
-		call('onCreate', []);
 	}
 
 	public function close():Void {
 		closed = true;
 		for (spr in sprites) {
+			if (PlayState.instance != null) {
+				PlayState.instance.cam.members.remove(spr);
+				PlayState.instance.members.remove(spr);
+			}
 			spr.visible = false;
 			spr.destroy();
 		}
-		for (txt in texts) txt.destroy();
+		for (txt in texts) {
+			if (PlayState.instance != null) PlayState.instance.members.remove(txt);
+			txt.destroy();
+		}
 		for (snd in sounds) snd.stop();
 		sprites = new Map();
 		texts = new Map();
@@ -172,6 +194,8 @@ class FunkinLua {
 
 	public function set(variable:String, data:Dynamic):Void {
 		if (closed || lua == null) return;
+		if (lastSet.exists(variable) && lastSet.get(variable) == data) return;
+		lastSet.set(variable, data);
 		Convert.toLua(lua, data);
 		Lua.setglobal(lua, variable);
 	}
@@ -179,16 +203,23 @@ class FunkinLua {
 	public function call(func:String, ?args:Array<Dynamic>):Dynamic {
 		if (closed || lua == null) return Function_Continue;
 		if (args == null) args = [];
+		if (funcCache.get(func) == false) return Function_Continue;
 
 		Lua.getglobal(lua, func);
 		if (Lua.type(lua, -1) != Lua.LUA_TFUNCTION) {
+			funcCache.set(func, false);
 			Lua.pop(lua, 1);
 			return Function_Continue;
 		}
+		funcCache.set(func, true);
 		for (a in args) Convert.toLua(lua, a);
 		var status:Int = Lua.pcall(lua, args.length, 1, 0);
 		if (status != Lua.LUA_OK) {
-			trace('[lua ' + scriptName + '] ' + func + ': ' + Lua.tostring(lua, -1));
+			if (loggedErrors < 5) {
+				loggedErrors++;
+				trace('[lua ' + scriptName + '] ' + func + ': ' + Lua.tostring(lua, -1));
+				if (loggedErrors == 5) trace('[lua ' + scriptName + '] further Lua errors suppressed.');
+			}
 			Lua.pop(lua, 1);
 			return Function_Continue;
 		}
@@ -263,7 +294,11 @@ class FunkinLua {
 			var map:Map<Dynamic, Dynamic> = cast obj;
 			return map.get(field);
 		}
-		return Reflect.getProperty(obj, field);
+		try {
+			return Reflect.getProperty(obj, field);
+		} catch (e:Dynamic) {
+			return null;
+		}
 	}
 
 	static function setFieldSafe(obj:Dynamic, field:String, value:Dynamic):Bool {
@@ -315,6 +350,7 @@ class FunkinLua {
 			case 'dadGroup': 'dad';
 			case 'gfGroup': 'gf';
 			case 'healthBar': 'healthBarBf';
+			case 'healthBarBG': 'healthBarBg';
 			default: name;
 		}
 	}
@@ -341,40 +377,179 @@ class FunkinLua {
 		return cur;
 	}
 
+	function resolveRoot(name:String):Dynamic {
+		if (sprites.exists(name)) return sprites.get(name);
+		if (texts.exists(name)) return texts.get(name);
+		var o:Dynamic = getVarInArray(getInstance(), name);
+		if (o == null && PlayState.instance != null) o = getVarInArray(PlayState.instance.cam, name);
+		return o;
+	}
+
 	function getObject(name:String):Dynamic {
 		if (name == null) return null;
 		if (sprites.exists(name)) return sprites.get(name);
 		if (texts.exists(name)) return texts.get(name);
-		var o:Dynamic = getVarInArray(getInstance(), name);
-		if (o == null) o = getVarInArray(PlayState.instance != null ? PlayState.instance.cam : null, name);
-		if (o == null && name.indexOf('.') == -1) {
-			Lua.getglobal(lua, name);
-			o = Convert.fromLua(lua, -1);
-			Lua.pop(lua, 1);
+		var parts:Array<String> = splitPath(name);
+		var cur:Dynamic = resolveRoot(parts[0]);
+		if (cur != null) {
+			var i:Int = 1;
+			while (i < parts.length) {
+				cur = getOne(cur, parts[i]);
+				if (cur == null) return null;
+				i++;
+			}
+			return cur;
 		}
-		return o;
+		if (parts.length == 1) {
+			Lua.getglobal(lua, parts[0]);
+			var o:Dynamic = Convert.fromLua(lua, -1);
+			Lua.pop(lua, 1);
+			return o;
+		}
+		return null;
+	}
+
+	static function lastField(path:String):String {
+		var idx:Int = path.lastIndexOf('.');
+		return idx == -1 ? path : path.substr(idx + 1);
+	}
+
+	static function isXY(field:String):Bool {
+		var f:String = field.toLowerCase();
+		return f == 'x' || f == 'y';
+	}
+
+	static function isRawPath(path:String):Bool {
+		return path.toLowerCase().indexOf('scalemode') != -1;
+	}
+
+	/** Lua often hands us numeric strings ("0.35"); make them match the target field type. */
+	static function coerceForField(holder:Dynamic, field:String, value:Dynamic):Dynamic {
+		if (holder == null) return value;
+		var cur:Dynamic = getFieldSafe(holder, field);
+		if (Std.isOfType(cur, Float)) {
+			if (Std.isOfType(value, Int)) return (cast value : Float);
+			if (Std.isOfType(value, String)) {
+				var f:Float = Std.parseFloat(str(value));
+				return Math.isNaN(f) ? value : f;
+			}
+			return value;
+		}
+		if (!Std.isOfType(value, String)) return value;
+		if (Std.isOfType(cur, Int)) {
+			var i:Null<Int> = Std.parseInt(str(value));
+			return i == null ? value : i;
+		}
+		if (Std.isOfType(cur, Bool)) return boolVal(value, false);
+		return value;
+	}
+
+	static function convertGet(path:String, root:Dynamic, value:Dynamic):Dynamic {
+		if (root == null || value == null || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
+		var field:String = lastField(path);
+		var s:Float = coordinateScale(path, root);
+		if (isXY(field)) return num(value, 0) / s;
+		if (Std.isOfType(root, CitroText)) {
+			var txt:CitroText = cast root;
+			if (field == 'width') return (txt.fieldWidth > 0 ? txt.fieldWidth : num(value, 0)) / s;
+			if (field == 'height') return num(value, 0) / s;
+		}
+		return value;
+	}
+
+	static function convertSet(path:String, root:Dynamic, holder:Dynamic, field:String, value:Dynamic):Dynamic {
+		if (value == null || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
+		var s:Float = coordinateScale(path, root);
+		if (isXY(field)) return num(value, 0) * s;
+		if (Std.isOfType(holder, CitroText) && (field == 'width' || field == 'height')) return num(value, 0) * s;
+		return value;
+	}
+
+	function classObject(classVar:String):Dynamic {
+		switch (classVar.toLowerCase()) {
+			case 'flixel.flxg', 'flxg':
+				var cam:Dynamic = PlayState.instance != null ? PlayState.instance.cam : null;
+				return {
+					width: CitroG.WIDTH / VS,
+					height: CitroG.HEIGHT / VS,
+					scaleMode: {scale: {x: 1.0, y: 1.0}},
+					sound: {music: {pitch: 1.0}},
+					camera: cam,
+					camGame: cam
+				};
+			case 'states.playstate', 'playstate':
+				return PlayState.instance != null ? PlayState.instance : PlayState;
+			default:
+				var cl:Class<Dynamic> = Type.resolveClass(classVar);
+				if (cl == null) cl = Type.resolveClass(classVar.split('.').pop());
+				return cl;
+		}
+	}
+
+	function getLuaProperty(path:String):Dynamic {
+		var parts:Array<String> = splitPath(path);
+		var cur:Dynamic = resolveRoot(parts[0]);
+		if (cur == null) {
+			if (parts.length != 1) return null;
+			Lua.getglobal(lua, parts[0]);
+			var o:Dynamic = Convert.fromLua(lua, -1);
+			Lua.pop(lua, 1);
+			return convertGet(path, null, o);
+		}
+		var root:Dynamic = cur;
+		var i:Int = 1;
+		while (i < parts.length) {
+			cur = getOne(cur, parts[i]);
+			if (cur == null) return null;
+			i++;
+		}
+		return convertGet(path, root, cur);
 	}
 
 	function setObjectProperty(path:String, value:Dynamic):Bool {
 		if (path == null) return false;
-		var idx:Int = path.lastIndexOf('.');
-		if (idx == -1) {
-			if (sprites.exists(path)) return setFieldSafe(sprites.get(path), 'x', value);
-			var field:String = alias(path);
+		var parts:Array<String> = splitPath(path);
+		if (parts.length == 1) {
+			var tag:String = parts[0];
+			if (sprites.exists(tag)) return setFieldSafe(sprites.get(tag), 'x', convertSet(path, sprites.get(tag), sprites.get(tag), 'x', coerceForField(sprites.get(tag), 'x', value)));
+			if (texts.exists(tag)) return setFieldSafe(texts.get(tag), 'x', convertSet(path, texts.get(tag), texts.get(tag), 'x', coerceForField(texts.get(tag), 'x', value)));
 			var target:Dynamic = getInstance();
-			if (target != null && Reflect.hasField(target, field)) return setFieldSafe(target, field, value);
+			if (target != null && Reflect.hasField(target, tag)) return setFieldSafe(target, tag, coerceForField(target, tag, value));
 			Convert.toLua(lua, value);
 			Lua.setglobal(lua, path);
 			return true;
 		}
-		var rootName:String = path.split('.')[0];
-		var root:Dynamic = getObject(rootName);
-		if (Std.isOfType(root, HealthIcon) && path.indexOf('.scale.') != -1 && (Std.isOfType(value, Int) || Std.isOfType(value, Float))) {
-			value = num(value, 1) * 0.35;
+		var root:Dynamic = resolveRoot(parts[0]);
+		if (root != null) {
+			var holder:Dynamic = root;
+			var i:Int = 1;
+			while (i < parts.length - 1) {
+				holder = getOne(holder, parts[i]);
+				if (holder == null) return false;
+				i++;
+			}
+			var field:String = parts[parts.length - 1];
+			if (Std.isOfType(holder, CitroText) && field == 'width') {
+				(cast holder:CitroText).fieldWidth = vs(num(value, 0));
+				return true;
+			}
+			if (Std.isOfType(holder, CitroSprite) && field == 'frame') {
+				(cast holder:CitroSprite).frame = intVal(value, 0);
+				return true;
+			}
+			if (Std.isOfType(holder, PlayState.CamFollowPoint) && (field == 'x' || field == 'y')) {
+				var cf:PlayState.CamFollowPoint = cast holder;
+				var v:Float = num(value, 0) * coordinateScale(path, root);
+				if (field == 'x') cf.x = v; else cf.y = v;
+				return true;
+			}
+			return setFieldSafe(holder, field, convertSet(path, root, holder, field, coerceForField(holder, field, value)));
 		}
+		var idx:Int = path.lastIndexOf('.');
 		var obj:Dynamic = getVarInArray(getInstance(), path.substr(0, idx));
-		if (obj == null) obj = getVarInArray(PlayState.instance != null ? PlayState.instance.cam : null, path.substr(0, idx));
-		return setFieldSafe(obj, path.substr(idx + 1), value);
+		if (obj == null && PlayState.instance != null) obj = getVarInArray(PlayState.instance.cam, path.substr(0, idx));
+		var field:String = path.substr(idx + 1);
+		return setFieldSafe(obj, field, convertSet(path, obj, obj, field, coerceForField(obj, field, value)));
 	}
 
 	public static function getInstance():Dynamic {
@@ -409,12 +584,12 @@ class FunkinLua {
 		if (o == null) return 0;
 		if (Std.isOfType(o, CitroCamera)) {
 			var cam:CitroCamera = cast o;
-			return axis == 'x' ? cam.x + CitroG.WIDTH / 2 : cam.y + CitroG.HEIGHT / 2;
+			return (axis == 'x' ? cam.x + CitroG.WIDTH / 2 : cam.y + CitroG.HEIGHT / 2) / VS;
 		}
 		var pos:Float = num(Reflect.getProperty(o, axis), 0);
 		var size:Float = num(getVarInArray(o, axis == 'x' ? 'width' : 'height'), 0);
 		var sc:Float = num(getVarInArray(o, axis == 'x' ? 'scale.x' : 'scale.y'), 1);
-		return pos + size * sc / 2;
+		return (pos + size * sc / 2) / VS;
 	}
 
 	static function groupAt(group:Dynamic, index:Int):Dynamic {		if (group == null) return null;
@@ -452,8 +627,20 @@ class FunkinLua {
 
 	static function colorFromHex(color:String):Int {
 		var c:String = color == null ? 'FFFFFF' : color.trim();
-		var v:Null<Int> = Std.parseInt(c);
-		if (v == null) return 0xFFFFFFFF;
+		if (c.startsWith('#')) c = c.substr(1);
+		if (c.startsWith('0x') || c.startsWith('0X')) c = c.substr(2);
+		if (c.length == 0) return 0xFFFFFFFF;
+		// Six-digit (or shorter) colors have no alpha; Psych treats them as opaque.
+		if (c.length <= 6) c = 'FF' + c;
+		while (c.length < 8) c = '0' + c;
+		var v:Int = 0;
+		for (i in 0...8) {
+			var ch:String = c.charAt(i).toLowerCase();
+			var code:Int = ch.charCodeAt(0);
+			var d:Int = code >= 48 && code <= 57 ? code - 48 : (code >= 97 && code <= 102 ? code - 87 : -1);
+			if (d < 0) return 0xFFFFFFFF;
+			v = (v << 4) | d;
+		}
 		return v;
 	}
 
@@ -528,7 +715,10 @@ class FunkinLua {
 				return null;
 			}
 			var s:FunkinLua = new FunkinLua(path);
-			if (!s.closed && PlayState.instance != null) PlayState.instance.luaArray.push(s);
+			if (!s.closed && PlayState.instance != null) {
+				PlayState.instance.luaArray.push(s);
+				s.call('onCreate', []);
+			}
 			return null;
 		});
 		Lua_helper.add_callback(lua, "removeLuaScript", function(luaFile:Dynamic) {
@@ -583,8 +773,7 @@ class FunkinLua {
 
 		
 		Lua_helper.add_callback(lua, "getProperty", function(variable:Dynamic) {
-			var v:Dynamic = getObject(str(variable));
-			return v;
+			return getLuaProperty(str(variable));
 		});
 		Lua_helper.add_callback(lua, "setProperty", function(variable:Dynamic, value:Dynamic) {
 			return setObjectProperty(str(variable), value);
@@ -592,7 +781,8 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "getPropertyFromGroup", function(obj:Dynamic, index:Dynamic, variable:Dynamic) {
 			var group:Dynamic = getObject(str(obj));
 			var member:Dynamic = groupAt(group, intVal(index, 0));
-			return member == null ? null : getVarInArray(member, str(variable));
+			var path:String = str(variable);
+			return member == null ? null : convertGet(path, member, getVarInArray(member, path));
 		});
 		Lua_helper.add_callback(lua, "setPropertyFromGroup", function(obj:Dynamic, index:Dynamic, variable:Dynamic, value:Dynamic) {
 			var group:Dynamic = getObject(str(obj));
@@ -600,9 +790,10 @@ class FunkinLua {
 			if (member == null) return false;
 			var path:String = str(variable);
 			var dot:Int = path.lastIndexOf('.');
-			if (dot == -1) return setFieldSafe(member, path, value);
+			if (dot == -1) return setFieldSafe(member, path, convertSet(path, member, member, path, coerceForField(member, path, value)));
 			var holder:Dynamic = getVarInArray(member, path.substr(0, dot));
-			return setFieldSafe(holder, path.substr(dot + 1), value);
+			var field:String = path.substr(dot + 1);
+			return setFieldSafe(holder, field, convertSet(path, member, holder, field, coerceForField(holder, field, value)));
 		});
 		Lua_helper.add_callback(lua, "removeFromGroup", function(obj:Dynamic, index:Dynamic, dontDestroy:Dynamic) {
 			var group:Dynamic = getObject(str(obj));
@@ -621,53 +812,62 @@ class FunkinLua {
 			return null;
 		});
 		Lua_helper.add_callback(lua, "getPropertyFromClass", function(classVar:Dynamic, variable:Dynamic) {
-			var cl:Class<Dynamic> = Type.resolveClass(str(classVar));
+			var cl:Dynamic = classObject(str(classVar));
 			if (cl == null) return null;
-			return getVarInArray(cl, str(variable));
+			var path:String = str(variable);
+			return convertGet(path, cl, getVarInArray(cl, path));
 		});
 		Lua_helper.add_callback(lua, "setPropertyFromClass", function(classVar:Dynamic, variable:Dynamic, value:Dynamic) {
-			var cl:Class<Dynamic> = Type.resolveClass(str(classVar));
+			var cl:Dynamic = classObject(str(classVar));
 			if (cl == null) return false;
 			var path:String = str(variable);
 			var dot:Int = path.lastIndexOf('.');
-			if (dot == -1) return setFieldSafe(cl, path, value);
+			if (dot == -1) return setFieldSafe(cl, path, convertSet(path, cl, cl, path, coerceForField(cl, path, value)));
 			var holder:Dynamic = getVarInArray(cl, path.substr(0, dot));
-			return setFieldSafe(holder, path.substr(dot + 1), value);
+			var field:String = path.substr(dot + 1);
+			return setFieldSafe(holder, field, convertSet(path, cl, holder, field, coerceForField(holder, field, value)));
 		});
 		Lua_helper.add_callback(lua, "getObjectOrder", function(obj:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
 			if (o == null || PlayState.instance == null) return -1;
-			return PlayState.instance.cam.members.indexOf(o);
+			var idx:Int = PlayState.instance.cam.members.indexOf(cast o);
+			if (idx != -1) return idx;
+			return PlayState.instance.members.indexOf(cast o);
 		});
 		Lua_helper.add_callback(lua, "setObjectOrder", function(obj:Dynamic, position:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
 			if (o == null || PlayState.instance == null) return null;
-			var members:Array<CitroObject> = PlayState.instance.cam.members;
-			members.remove(cast o);
+			var stateObj:CitroObject = cast o;
+			var members:Array<CitroObject>;
+			if (PlayState.instance.members.indexOf(stateObj) != -1) members = PlayState.instance.members;
+			else if (PlayState.instance.cam.members.indexOf(stateObj) != -1) members = PlayState.instance.cam.members;
+			else members = stateObj.bottom ? PlayState.instance.members : PlayState.instance.cam.members;
+			PlayState.instance.cam.members.remove(stateObj);
+			PlayState.instance.members.remove(stateObj);
 			var pos:Int = intVal(position, 0);
 			if (pos < 0) pos = 0;
 			if (pos > members.length) pos = members.length;
-			members.insert(pos, cast o);
+			members.insert(pos, stateObj);
 			return null;
 		});
 
 		
 		Lua_helper.add_callback(lua, "getCharacterX", function(type:Dynamic) {
 			var c = charOf(str(type));
-			return c == null ? 0 : c.x;
+			return c == null ? 0 : c.x / VS;
 		});
 		Lua_helper.add_callback(lua, "setCharacterX", function(type:Dynamic, value:Dynamic) {
 			var c = charOf(str(type));
-			if (c != null) c.x = num(value, 0);
+			if (c != null) c.x = vs(num(value, 0));
 			return null;
 		});
 		Lua_helper.add_callback(lua, "getCharacterY", function(type:Dynamic) {
 			var c = charOf(str(type));
-			return c == null ? 0 : c.y;
+			return c == null ? 0 : c.y / VS;
 		});
 		Lua_helper.add_callback(lua, "setCharacterY", function(type:Dynamic, value:Dynamic) {
 			var c = charOf(str(type));
-			if (c != null) c.y = num(value, 0);
+			if (c != null) c.y = vs(num(value, 0));
 			return null;
 		});
 		Lua_helper.add_callback(lua, "characterDance", function(character:Dynamic) {
@@ -736,12 +936,12 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "getScreenPositionX", function(variable:Dynamic) {
 			var o:Dynamic = getObject(str(variable));
 			var cam:CitroCamera = cameraFromString('');
-			return o == null ? 0 : num(Reflect.getProperty(o, 'x'), 0) - (cam != null ? cam.x : 0);
+			return o == null ? 0 : (num(Reflect.getProperty(o, 'x'), 0) - (cam != null ? cam.x : 0)) / VS;
 		});
 		Lua_helper.add_callback(lua, "getScreenPositionY", function(variable:Dynamic) {
 			var o:Dynamic = getObject(str(variable));
 			var cam:CitroCamera = cameraFromString('');
-			return o == null ? 0 : num(Reflect.getProperty(o, 'y'), 0) - (cam != null ? cam.y : 0);
+			return o == null ? 0 : (num(Reflect.getProperty(o, 'y'), 0) - (cam != null ? cam.y : 0)) / VS;
 		});
 
 		
@@ -754,9 +954,19 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "loadGraphic", function(variable:Dynamic, image:Dynamic, gridX:Dynamic, gridY:Dynamic) {
 			var o:Dynamic = getObject(str(variable));
 			if (o == null || image == null) return null;
-			if (Std.isOfType(o, CitroSprite)) {
+			var img:String = str(image);
+			if (Std.isOfType(o, CitroAnimate)) {
+				if (Paths.exists('images/' + img + '.cea')) {
+					var anim:CitroAnimate = cast o;
+					anim.reloadCEA(Paths.cea(img), null);
+				}
+			} else if (Std.isOfType(o, CitroSprite)) {
 				var spr:CitroSprite = cast o;
-				if (Paths.exists('images/' + str(image) + '.t3x')) spr.loadGraphic(Paths.image(str(image)));
+				if (Paths.exists('images/' + img + '.t3x')) {
+					var gw:Float = num(gridX, 0);
+					var gh:Float = num(gridY, gw > 0 ? gw : 0);
+					spr.loadGraphic(Paths.image(img), gw, gh);
+				}
 			}
 			return null;
 		});
@@ -772,16 +982,23 @@ class FunkinLua {
 			}
 			return null;
 		});
+		function removeOldSprite(t:String):Void {
+			if (!sprites.exists(t)) return;
+			var old:CitroObject = sprites.get(t);
+			if (spriteAdded.get(t) == true && PlayState.instance != null) {
+				PlayState.instance.cam.members.remove(old);
+				PlayState.instance.remove(old);
+			}
+			old.destroy();
+			sprites.remove(t);
+			spriteAdded.remove(t);
+		}
 		Lua_helper.add_callback(lua, "makeLuaSprite", function(tag:Dynamic, image:Dynamic, x:Dynamic, y:Dynamic) {
 			var t:String = str(tag).replace('.', '');
 			if (t == 'iconP1' || t == 'iconP2') return null;
-			if (sprites.exists(t)) {
-				var old = sprites.get(t);
-				if (old.wasAdded && PlayState.instance != null) PlayState.instance.cam.members.remove(old);
-				old.destroy();
-				sprites.remove(t);
-			}
-			var spr:ModchartSprite = new ModchartSprite(num(x, 0), num(y, 0));
+			removeOldSprite(t);
+			var spr:ModchartSprite = new ModchartSprite(vs(num(x, 0)), vs(num(y, 0)));
+			spr.scale.set(VS, VS);
 			var img:String = str(image);
 			if (img.length > 0 && Paths.exists('images/' + img + '.t3x')) spr.loadGraphic(Paths.image(img));
 			else spr.makeGraphic(1, 1, asColor(0xFFFFFFFF));
@@ -792,17 +1009,22 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "makeAnimatedLuaSprite", function(tag:Dynamic, image:Dynamic, x:Dynamic, y:Dynamic, spriteType:Dynamic) {
 			var t:String = str(tag).replace('.', '');
 			if (t == 'iconP1' || t == 'iconP2') return null;
-			if (sprites.exists(t)) {
-				var old = sprites.get(t);
-				if (old.wasAdded && PlayState.instance != null) PlayState.instance.cam.members.remove(old);
-				old.destroy();
-				sprites.remove(t);
-			}
-			var spr:ModchartSprite = new ModchartSprite(num(x, 0), num(y, 0));
+			removeOldSprite(t);
 			var img:String = str(image);
-			if (img.length > 0 && Paths.exists('images/' + img + '.t3x')) spr.loadGraphic(Paths.image(img));
-			spr.visible = false;
-			sprites.set(t, spr);
+			if (img.length > 0 && Paths.exists('images/' + img + '.cea')) {
+				var anim:ModchartAnimate = new ModchartAnimate(Paths.cea(img));
+				anim.x = vs(num(x, 0));
+				anim.y = vs(num(y, 0));
+				anim.scale.set(VS, VS);
+				anim.visible = false;
+				sprites.set(t, anim);
+			} else {
+				var spr:ModchartSprite = new ModchartSprite(vs(num(x, 0)), vs(num(y, 0)));
+				spr.scale.set(VS, VS);
+				if (img.length > 0 && Paths.exists('images/' + img + '.t3x')) spr.loadGraphic(Paths.image(img));
+				spr.visible = false;
+				sprites.set(t, spr);
+			}
 			return null;
 		});
 		Lua_helper.add_callback(lua, "makeGraphic", function(obj:Dynamic, width:Dynamic, height:Dynamic, color:Dynamic) {
@@ -814,8 +1036,19 @@ class FunkinLua {
 			return null;
 		});
 		Lua_helper.add_callback(lua, "addAnimationByPrefix", function(obj:Dynamic, name:Dynamic, prefix:Dynamic, framerate:Dynamic, loop:Dynamic) {
-			luaTrace('addAnimationByPrefix: only frame-list animations are supported on 3DS.');
-			return null;
+			var o:Dynamic = getObject(str(obj));
+			if (!Std.isOfType(o, CitroAnimate)) return null;
+			var anim:CitroAnimate = cast o;
+			var p:String = str(prefix);
+			var names:Array<String> = [];
+			var n:Int = 0;
+			while (anim.frames.exists(p + '-' + n)) {
+				names.push(p + '-' + n);
+				n++;
+			}
+			if (names.length == 0) return null;
+			anim.addAnimByName(str(name), names);
+			return true;
 		});
 		Lua_helper.add_callback(lua, "addAnimation", function(obj:Dynamic, name:Dynamic, frames:Dynamic, framerate:Dynamic, loop:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
@@ -827,13 +1060,28 @@ class FunkinLua {
 			}
 			return null;
 		});
+		function addByIndices(obj:Dynamic, name:Dynamic, prefix:Dynamic, indices:Dynamic):Dynamic {
+			var o:Dynamic = getObject(str(obj));
+			if (!Std.isOfType(o, CitroAnimate) || !Std.isOfType(indices, Array)) return null;
+			var anim:CitroAnimate = cast o;
+			var p:String = str(prefix);
+			var names:Array<String> = [];
+			for (f in (cast indices:Array<Dynamic>)) {
+				var i:Int = intVal(f, 0);
+				var key:String = p + '-' + i;
+				if (!anim.frames.exists(key)) key = 'frame-' + i;
+				if (!anim.frames.exists(key)) return null;
+				names.push(key);
+			}
+			if (names.length == 0) return null;
+			anim.addAnimByName(str(name), names);
+			return true;
+		}
 		Lua_helper.add_callback(lua, "addAnimationByIndices", function(obj:Dynamic, name:Dynamic, prefix:Dynamic, indices:Dynamic, framerate:Dynamic) {
-			luaTrace('addAnimationByIndices is not supported on 3DS.');
-			return null;
+			return addByIndices(obj, name, prefix, indices);
 		});
 		Lua_helper.add_callback(lua, "addAnimationByIndicesLoop", function(obj:Dynamic, name:Dynamic, prefix:Dynamic, indices:Dynamic, framerate:Dynamic) {
-			luaTrace('addAnimationByIndicesLoop is not supported on 3DS.');
-			return null;
+			return addByIndices(obj, name, prefix, indices);
 		});
 		Lua_helper.add_callback(lua, "playAnim", function(obj:Dynamic, name:Dynamic, forced:Dynamic, reverse:Dynamic, startFrame:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
@@ -850,49 +1098,64 @@ class FunkinLua {
 			}
 			if (Std.isOfType(o, CitroAnimate)) {
 				var a:CitroAnimate = cast o;
-				return a.play(str(name));
+				return a.play(str(name), boolVal(forced, false));
 			}
 			return false;
 		});
 		Lua_helper.add_callback(lua, "addOffset", function(obj:Dynamic, anim:Dynamic, x:Dynamic, y:Dynamic) {
 			var c = charOf(str(obj));
 			if (c != null) {
-				c.addOffset(str(anim), num(x, 0), num(y, 0));
+				c.addOffset(str(anim), vs(num(x, 0)), vs(num(y, 0)));
 				return true;
 			}
 			return false;
 		});
 		Lua_helper.add_callback(lua, "addLuaSprite", function(tag:Dynamic, front:Dynamic) {
-			var spr = sprites.get(str(tag));
+			var t:String = str(tag);
+			var spr:CitroObject = sprites.get(t);
 			if (spr == null || PlayState.instance == null) return null;
-			if (!spr.wasAdded) {
-				if (boolVal(front, false)) {
-					PlayState.instance.cam.add(spr);
+			if (spriteAdded.get(t) != true) {
+				var camName:String = spriteCam.exists(t) ? spriteCam.get(t) : '';
+				if (camName.indexOf('hud') != -1) {
+					spr.bottom = true;
+					PlayState.instance.add(spr);
+				} else if (camName.indexOf('other') != -1) {
+					spr.bottom = false;
+					PlayState.instance.add(spr);
 				} else {
-					var pos:Int = 0;
-					var gf = PlayState.instance.gf;
-					if (gf != null) {
-						var idx:Int = PlayState.instance.cam.members.indexOf(gf);
-						if (idx != -1) pos = idx;
+					spr.bottom = false;
+					if (boolVal(front, false)) {
+						PlayState.instance.cam.add(spr);
+					} else {
+						var pos:Int = 0;
+						var gf = PlayState.instance.gf;
+						if (gf != null) {
+							var idx:Int = PlayState.instance.cam.members.indexOf(gf);
+							if (idx != -1) pos = idx;
+						}
+						PlayState.instance.cam.insert(pos, spr);
 					}
-					PlayState.instance.cam.insert(pos, spr);
 				}
-				spr.wasAdded = true;
+				spriteAdded.set(t, true);
 			}
 			spr.visible = true;
 			return null;
 		});
 		Lua_helper.add_callback(lua, "removeLuaSprite", function(tag:Dynamic, destroy:Dynamic) {
 			var t:String = str(tag);
-			var spr = sprites.get(t);
+			var spr:CitroObject = sprites.get(t);
 			if (spr == null) return null;
-			if (PlayState.instance != null) PlayState.instance.cam.members.remove(spr);
+			if (PlayState.instance != null) {
+				PlayState.instance.cam.members.remove(spr);
+				PlayState.instance.remove(spr);
+			}
 			spr.visible = false;
 			if (boolVal(destroy, true)) {
 				spr.destroy();
 				sprites.remove(t);
+				spriteAdded.remove(t);
 			} else {
-				spr.wasAdded = false;
+				spriteAdded.set(t, false);
 			}
 			return null;
 		});
@@ -901,8 +1164,7 @@ class FunkinLua {
 			var o:Dynamic = getObject(str(obj));
 			var scale:Dynamic = o == null ? null : Reflect.getProperty(o, 'scale');
 			if (scale != null) {
-				var base:Float = Std.isOfType(o, HealthIcon) ? 0.35 : 1.0;
-				scale.set(num(x, 1) * base, num(y, num(x, 1)) * base);
+				scale.set(vs(num(x, 1)), vs(num(y, num(x, 1))));
 			}
 			return null;
 		});
@@ -913,8 +1175,8 @@ class FunkinLua {
 			var h:Float = num(Reflect.getProperty(o, 'height'), 0);
 			var scale:Dynamic = Reflect.getProperty(o, 'scale');
 			if (scale == null) return null;
-			var nx:Float = w > 0 ? num(x, w) / w : 1;
-			var ny:Float = h > 0 ? (num(y, 0) > 0 ? num(y, 0) / h : nx) : nx;
+			var nx:Float = w > 0 ? vs(num(x, w)) / w : VS;
+			var ny:Float = h > 0 ? (num(y, 0) > 0 ? vs(num(y, 0)) / h : nx) : nx;
 			scale.set(nx, ny);
 			return null;
 		});
@@ -944,7 +1206,33 @@ class FunkinLua {
 			return null;
 		});
 		Lua_helper.add_callback(lua, "setObjectCamera", function(obj:Dynamic, camera:Dynamic) {
-			luaTrace('setObjectCamera is not supported: the 3DS port has a single camera.');
+			var name:String = str(obj);
+			var camName:String = str(camera).toLowerCase();
+			if (sprites.exists(name)) {
+				spriteCam.set(name, camName);
+				if (spriteAdded.get(name) == true && PlayState.instance != null) {
+					var spr:CitroObject = sprites.get(name);
+					PlayState.instance.cam.members.remove(spr);
+					PlayState.instance.members.remove(spr);
+					if (camName.indexOf('hud') != -1) {
+						spr.bottom = true;
+						PlayState.instance.add(spr);
+					} else if (camName.indexOf('other') != -1) {
+						spr.bottom = false;
+						PlayState.instance.add(spr);
+					} else {
+						spr.bottom = false;
+						PlayState.instance.cam.add(spr);
+					}
+				}
+				return true;
+			}
+			if (texts.exists(name)) {
+				textCam.set(name, camName);
+				var txt:ModchartText = texts.get(name);
+				if (txt.wasAdded) txt.bottom = camName.indexOf('hud') != -1;
+				return true;
+			}
 			return false;
 		});
 		Lua_helper.add_callback(lua, "setBlendMode", function(obj:Dynamic, blend:Dynamic) {
@@ -1096,10 +1384,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getHealth", function() return PlayState.instance != null ? PlayState.instance.health : 0);
 		Lua_helper.add_callback(lua, "getColorFromHex", function(color:Dynamic) {
-			var c:String = str(color);
-			if (!c.startsWith('0x') && !c.startsWith('0X')) c = '0xff' + c;
-			var v:Null<Int> = Std.parseInt(c);
-			return v == null ? 0xFFFFFFFF : v;
+			return colorFromHex(str(color));
 		});
 		Lua_helper.add_callback(lua, "getFlxColor", function(color:Dynamic) return colorFromHex(str(color)));
 
@@ -1241,7 +1526,9 @@ class FunkinLua {
 				old.destroy();
 				texts.remove(t);
 			}
-			var txt:ModchartText = new ModchartText(num(x, 0), num(y, 0), str(text));
+			var txt:ModchartText = new ModchartText(vs(num(x, 0)), vs(num(y, 0)), str(text));
+			txt.scale.set(VS, VS);
+			txt.fieldWidth = vs(num(width, 0));
 			texts.set(t, txt);
 			return null;
 		});
@@ -1254,12 +1541,15 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "setTextSize", function(tag:Dynamic, size:Dynamic) {
 			var txt = texts.get(str(tag));
 			if (txt == null) return false;
-			var s:Float = Math.max(1, num(size, 16)) / 64;
+			var s:Float = vs(Math.max(1, num(size, 16)) / 64);
 			txt.scale.set(s, s);
 			return true;
 		});
 		Lua_helper.add_callback(lua, "setTextWidth", function(tag:Dynamic, width:Dynamic) {
-			return texts.exists(str(tag));
+			var txt = texts.get(str(tag));
+			if (txt == null) return false;
+			txt.fieldWidth = vs(num(width, 0));
+			return true;
 		});
 		Lua_helper.add_callback(lua, "setTextBorder", function(tag:Dynamic, size:Dynamic, color:Dynamic) {
 			var txt = texts.get(str(tag));
@@ -1301,18 +1591,23 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getTextSize", function(tag:Dynamic) {
 			var txt = texts.get(str(tag));
-			return txt == null ? -1 : Std.int(txt.scale.x * 24);
+			return txt == null ? -1 : Std.int(txt.scale.x / VS * 64);
 		});
 		Lua_helper.add_callback(lua, "getTextFont", function(tag:Dynamic) {
 			return texts.exists(str(tag)) ? 'vcr.bcfnt' : null;
 		});
 		Lua_helper.add_callback(lua, "getTextWidth", function(tag:Dynamic) {
 			var txt = texts.get(str(tag));
-			return txt == null ? 0 : txt.width;
+			if (txt == null) return 0.0;
+			var w:Float = txt.fieldWidth > 0 ? txt.fieldWidth : txt.width;
+			return w / VS;
 		});
 		Lua_helper.add_callback(lua, "addLuaText", function(tag:Dynamic) {
-			var txt = texts.get(str(tag));
+			var t:String = str(tag);
+			var txt = texts.get(t);
 			if (txt != null && !txt.wasAdded && PlayState.instance != null) {
+				var camName:String = textCam.exists(t) ? textCam.get(t) : '';
+				txt.bottom = camName.indexOf('hud') != -1;
 				PlayState.instance.add(txt);
 				txt.wasAdded = true;
 			}
@@ -1423,7 +1718,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "luaSpriteMakeGraphic", function(tag:Dynamic, width:Dynamic, height:Dynamic, color:Dynamic) {
 			var spr = sprites.get(str(tag));
-			if (spr != null) spr.makeGraphic(num(width, 1), num(height, 1), asColor(colorFromHex(str(color))));
+			if (Std.isOfType(spr, CitroSprite)) (cast spr:CitroSprite).makeGraphic(num(width, 1), num(height, 1), asColor(colorFromHex(str(color))));
 			return null;
 		});
 		Lua_helper.add_callback(lua, "luaSpriteAddAnimationByPrefix", function(tag:Dynamic, name:Dynamic, prefix:Dynamic, framerate:Dynamic, loop:Dynamic) {
@@ -1436,24 +1731,33 @@ class FunkinLua {
 			return null;
 		});
 		Lua_helper.add_callback(lua, "setLuaSpriteCamera", function(tag:Dynamic, camera:Dynamic) {
-			return false;
+			var t:String = str(tag);
+			if (!sprites.exists(t)) return false;
+			spriteCam.set(t, str(camera).toLowerCase());
+			return true;
 		});
 		Lua_helper.add_callback(lua, "setLuaSpriteScrollFactor", function(tag:Dynamic, scrollX:Dynamic, scrollY:Dynamic) {
 			return false;
 		});
 		Lua_helper.add_callback(lua, "scaleLuaSprite", function(tag:Dynamic, x:Dynamic, y:Dynamic) {
 			var spr = sprites.get(str(tag));
-			if (spr != null) spr.scale.set(num(x, 1), num(y, 1));
+			if (spr != null) spr.scale.set(vs(num(x, 1)), vs(num(y, 1)));
 			return null;
 		});
 		Lua_helper.add_callback(lua, "getPropertyLuaSprite", function(tag:Dynamic, variable:Dynamic) {
 			var spr = sprites.get(str(tag));
-			return spr == null ? null : getVarInArray(spr, str(variable));
+			var path:String = str(variable);
+			return spr == null ? null : convertGet(path, spr, getVarInArray(spr, path));
 		});
 		Lua_helper.add_callback(lua, "setPropertyLuaSprite", function(tag:Dynamic, variable:Dynamic, value:Dynamic) {
 			var spr = sprites.get(str(tag));
 			if (spr == null) return false;
-			return setFieldSafe(spr, str(variable), value);
+			var path:String = str(variable);
+			var dot:Int = path.lastIndexOf('.');
+			if (dot == -1) return setFieldSafe(spr, path, convertSet(path, spr, spr, path, coerceForField(spr, path, value)));
+			var holder:Dynamic = getVarInArray(spr, path.substr(0, dot));
+			var field:String = path.substr(dot + 1);
+			return setFieldSafe(holder, field, convertSet(path, spr, holder, field, coerceForField(holder, field, value)));
 		});
 		Lua_helper.add_callback(lua, "stringStartsWith", function(s:Dynamic, start:Dynamic) return str(s).startsWith(str(start)));
 		Lua_helper.add_callback(lua, "stringEndsWith", function(s:Dynamic, end:Dynamic) return str(s).endsWith(str(end)));
@@ -1489,11 +1793,11 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getBFcam", function() {
 			var cam = cameraFromString('');
-			return cam == null ? [0.0, 0.0, 1.0] : [cam.x + CitroG.WIDTH / 2, cam.y + CitroG.HEIGHT / 2, cam.zoom];
+			return cam == null ? [0.0, 0.0, 1.0] : [(cam.x + CitroG.WIDTH / 2) / VS, (cam.y + CitroG.HEIGHT / 2) / VS, cam.zoom];
 		});
 		Lua_helper.add_callback(lua, "getDADcam", function() {
 			var cam = cameraFromString('');
-			return cam == null ? [0.0, 0.0, 1.0] : [cam.x + CitroG.WIDTH / 2, cam.y + CitroG.HEIGHT / 2, cam.zoom];
+			return cam == null ? [0.0, 0.0, 1.0] : [(cam.x + CitroG.WIDTH / 2) / VS, (cam.y + CitroG.HEIGHT / 2) / VS, cam.zoom];
 		});
 		Lua_helper.add_callback(lua, "doTweenCameraZoom", function(tag:Dynamic, value:Dynamic, duration:Dynamic, ease:Dynamic, forced:Dynamic) {
 			var cam = cameraFromString('');
@@ -1597,17 +1901,19 @@ class FunkinLua {
 	function tweenField(tag:Dynamic, vars:Dynamic, field:String, value:Dynamic, duration:Dynamic, ease:Dynamic):Dynamic {
 		var t:String = str(tag);
 		cancelTween(t);
-		if (Std.isOfType(vars, String) && str(vars).indexOf('.scale') != -1) {
-			var root:Dynamic = getObject(str(vars).split('.')[0]);
-			if (Std.isOfType(root, HealthIcon)) value = num(value, 0) * 0.35;
-		}
 		var target:Dynamic = Std.isOfType(vars, String) ? getObject(str(vars)) : vars;
 		if (target == null) {
 			luaTrace('Tween "$t": object not found.');
 			return null;
 		}
+		var tweenValue:Float = num(value, 0);
+		if (field == 'x' || field == 'y') {
+			var root:Dynamic = Std.isOfType(vars, String) ? resolveRoot(splitPath(str(vars))[0]) : target;
+			var path:String = Std.isOfType(vars, String) ? str(vars) + '.' + field : field;
+			tweenValue *= coordinateScale(path, root);
+		}
 		var props:Dynamic = {};
-		Reflect.setField(props, field, num(value, 0));
+		Reflect.setField(props, field, tweenValue);
 		tweenTargets.set(t, target);
 		CitroTween.tweenObject(target, props, Math.max(0.01, num(duration, 1)), {
 			ease: easeFromString(str(ease)),
@@ -1649,6 +1955,12 @@ class ModchartSprite extends CitroSprite {
 
 	public function new(x:Float = 0, y:Float = 0) {
 		super(x, y);
+	}
+}
+
+class ModchartAnimate extends CitroAnimate {
+	public function new(ceaFile:String) {
+		super(ceaFile);
 	}
 }
 

@@ -38,7 +38,7 @@ class StrumNote extends CitroAnimate {
             }
             default: anim;
         }
-        this.play(target);
+        this.play(target, force);
         animState = anim;
         reCenter();
     }

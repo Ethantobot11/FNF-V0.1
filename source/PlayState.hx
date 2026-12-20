@@ -60,10 +60,20 @@ class PlayState extends MusicBeatState {
     public var opponentStrums:StrumGroup = new StrumGroup();
     
     public var camFollow:CamFollowPoint = new CamFollowPoint();
+    /** Psych-compatible alias so modcharts can read/write the camera target. */
+    public var camFollowPos:CamFollowPoint;
     public var camTargetX:Float = 0;
     public var camTargetY:Float = 0;
     public var camCurrentX:Float = 0;
     public var camCurrentY:Float = 0;
+    public var cameraSpeed:Float = 1.0;
+    public var defaultCamZoom:Float = 0.9;
+    public var camZooming:Bool = false;
+    public var isCameraOnForcedPos:Bool = false;
+    public var isPixelStage:Bool = false;
+    public var boyfriendCameraOffset:Array<Float> = [0, 0];
+    public var opponentCameraOffset:Array<Float> = [0, 0];
+    public var girlfriendCameraOffset:Array<Float> = [0, 0];
     public var currentSection:Int = 0;
     var lastBeat:Int = -100;
     var lastStep:Int = -100;
@@ -179,6 +189,9 @@ class PlayState extends MusicBeatState {
         
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
         stageData = StageData.getStageFile(stageName);
+        defaultCamZoom = stageData.defaultZoom;
+        isPixelStage = stageData.isPixelStage;
+        camFollowPos = camFollow;
         
         cam = new CitroCamera(false);
         cam.lerp = 0.1;
@@ -214,6 +227,7 @@ class PlayState extends MusicBeatState {
         addCharactersToCam(1, dad);
         addCharactersToCam(0, boyfriend);
 
+        generateStaticArrows();
         loadLuaScripts(stageName);
         callOnLuas('onCreate');
 
@@ -281,7 +295,6 @@ class PlayState extends MusicBeatState {
         camFollow.sync(camTargetX + CitroG.WIDTH / 2, camTargetY + CitroG.HEIGHT / 2);
         
         generateSong();
-        generateStaticArrows();
         startCountdown();
         callOnLuas('onCreatePost');
         
@@ -738,8 +751,8 @@ class PlayState extends MusicBeatState {
         var lerpSpeed:Float = 3.5 * stageData.camera_speed * elapsed;
         camCurrentX = camCurrentX + (camTargetX - camCurrentX) * lerpSpeed;
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
-        cam.x = camCurrentX;
-        cam.y = camCurrentY;
+        cam.x = camCurrentX + (cam.targetOffset != null ? cam.targetOffset.x : 0);
+        cam.y = camCurrentY + (cam.targetOffset != null ? cam.targetOffset.y : 0);
         
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
             var ev = eventNotes.shift();
@@ -902,6 +915,25 @@ class PlayState extends MusicBeatState {
                 }
             case "Change Character":
                 changeCharacter(charTypeFromString(value1), value2.trim());
+            case "Camera Follow Pos":
+                var hasPos:Bool = value1 != null && value1.trim().length > 0 && value2 != null && value2.trim().length > 0;
+                if (hasPos) {
+                    var camX:Float = Std.parseFloat(value1);
+                    var camY:Float = Std.parseFloat(value2);
+                    if (Math.isNaN(camX) || Math.isNaN(camY)) hasPos = false;
+                    else {
+                        camFollow.x = camX * StageData.SCALE;
+                        camFollow.y = camY * StageData.SCALE;
+                    }
+                }
+                if (!hasPos) camFollow.sync(camTargetX + CitroG.WIDTH / 2, camTargetY + CitroG.HEIGHT / 2);
+            case "Play Animation":
+                var target:Character = switch (charTypeFromString(value2)) {
+                    case 1: dad;
+                    case 2: gf;
+                    default: boyfriend;
+                };
+                if (target != null && value1 != null && value1.trim().length > 0) target.playAnim(value1.trim(), true);
         }
         callOnLuas('onEvent', [eventName, value1, value2]);
     }
@@ -1086,14 +1118,14 @@ class CamFollowPoint {
     public var y(default, set):Float = 0;
 
     function set_x(value:Float):Float {
+        if (x != value) dirty = true;
         x = value;
-        dirty = true;
         return value;
     }
 
     function set_y(value:Float):Float {
+        if (y != value) dirty = true;
         y = value;
-        dirty = true;
         return value;
     }
 

@@ -1,6 +1,10 @@
+local ghostsSupported = false
+
 function onCreate()
-	if not lowQuality and not (songName == 'Waffles') then
-		precacheImage(char .. '.imageFile')
+	local img = getProperty('boyfriend.imageFile')
+	ghostsSupported = img ~= nil
+	if ghostsSupported and not lowQuality and not (songName == 'Waffles') then
+		precacheImage(img)
 	end
 end
 
@@ -11,6 +15,7 @@ function rgbToHex(array)
 end
 
 function goodNoteHit(id, direction, noteType, isSustainNote)
+	if not ghostsSupported then return end
 	if not lowQuality and not (songName == 'Waffles') then
 		if _G['boyfriendGhostData.strumTime'] == getPropertyFromGroup('notes', id, 'strumTime') and not isSustainNote then
 			createGhost('boyfriend')
@@ -24,6 +29,7 @@ function goodNoteHit(id, direction, noteType, isSustainNote)
 end
 
 function opponentNoteHit(id, direction, noteType, isSustainNote)
+	if not ghostsSupported then return end
 	if not lowQuality and not (songName == 'Waffles') then
 		if _G['dadGhostData.strumTime'] == getPropertyFromGroup('notes', id, 'strumTime') and not isSustainNote then
 			createGhost('dad')
@@ -38,8 +44,10 @@ end
 
 function createGhost(char)
 	if not lowQuality and not (songName == 'Waffles') then
+		local ghostImage = getProperty(char .. '.imageFile')
+		if ghostImage == nil then return end -- not available on this port
 		songPos = getSongPosition() --in case game stutters
-		makeAnimatedLuaSprite(char .. 'Ghost' .. songPos, getProperty(char .. '.imageFile'),getProperty(char .. '.x'),getProperty(char .. '.y'))
+		makeAnimatedLuaSprite(char .. 'Ghost' .. songPos, ghostImage,getProperty(char .. '.x'),getProperty(char .. '.y'))
 		addLuaSprite(char .. 'Ghost' .. songPos, false)
 		setProperty(char .. 'Ghost' .. songPos .. '.scale.x', getProperty(char .. '.scale.x'))
 		setProperty(char .. 'Ghost' .. songPos .. '.scale.y', getProperty(char .. '.scale.y'))

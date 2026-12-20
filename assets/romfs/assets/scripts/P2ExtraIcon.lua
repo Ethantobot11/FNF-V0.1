@@ -20,6 +20,13 @@ local enableHealthDrain = true -- Default to true (fallback for 0.6.x)
 local dadBop = 1.0
 local bfBop = 1.0
 
+local p1Base, p2Base = 1.0, 1.0
+local icon3Ready = false
+local customHbReady = false
+local lastHbPercent = -1
+local lastIcon3Losing = nil
+local lastGfMode = nil
+
 local function fmtNum(v)
     if v == nil then return "0" end
     if math.floor(v) == v then return string.format("%d", v) end
@@ -42,6 +49,12 @@ local function detectAtlasPrefix(spriteTag)
         end
     end
     return 'healthbar'
+end
+
+local function ensureOrder(tag, order)
+    if getObjectOrder(tag) ~= order then
+        setObjectOrder(tag, order)
+    end
 end
 
 local function getHealthbarColor(character)
@@ -76,9 +89,6 @@ function onCreate()
         -- Fallback for 0.6.x where getSetting might not exist or fail
         enableHealthDrain = true
     end
-    
-    -- Debug print so you can verify in the console what the game is actually reading
-    debugPrint("[Mod Settings] Health Drain Enabled: " .. tostring(enableHealthDrain))
 
     local configuredDrain = defaultDrain
     for songKey, drainVal in pairs(customDrainValues) do
@@ -91,13 +101,11 @@ function onCreate()
 end
 
 function onCreatePost()
-    if isLostDuo then
-        debugPrint("Loading CUSTOM Health Bar...")
-        setProperty('healthBar.visible', false)
-        setProperty('healthBarBG.visible', false)
-        setProperty('healthBar.bg.visible', false)
+    p1Base = getProperty('iconP1.scale.x') or 1.0
+    p2Base = getProperty('iconP2.scale.x') or 1.0
 
-        makeAnimatedLuaSprite('customHb', 'customHealthbar', hbX, hbY, 'sparrow')
+    if isLostDuo then
+        makeAnimatedLuaSprite('customHb', 'customHealthbar', hbX, hbY)
         local xmlPrefix = detectAtlasPrefix('customHb')
 
         local okCount = 0
@@ -109,30 +117,35 @@ function onCreatePost()
             end
         end
 
-        playAnim('customHb', '50Percent', true)
-        setObjectCamera('customHb', 'camHUD')
-        addLuaSprite('customHb', true)
-        setSpriteShader('customHb', 'healthColorSwap')
+        customHbReady = okCount > 0
+        if customHbReady then
+            playAnim('customHb', '50Percent', true)
+            setObjectCamera('customHb', 'camHUD')
+            addLuaSprite('customHb', true)
+            -- Re-apply the position now that the sprite belongs to the HUD camera.
+            setProperty('customHb.x', hbX)
+            setProperty('customHb.y', hbY)
+            -- The custom bar replaces the default one on the 3DS HUD.
+            setProperty('healthBarBg.visible', false)
+            setProperty('healthBarDad.visible', false)
+            setProperty('healthBarBf.visible', false)
+            updateHealthBarColors()
+        else
+            removeLuaSprite('customHb', true)
+        end
     end
 
     if not hideHud then
-        local gfIconPath = 'icons/icon-' .. getProperty('gf.healthIcon')
         makeAnimatedLuaSprite('icon3', nil, hbX, hbY)
-        loadGraphic('icon3', gfIconPath, 150)
-        addAnimation('icon3', 'normal', {0}, 0, false)
-        addAnimation('icon3', 'losing', {1}, 0, false)
-        playAnim('icon3', 'normal', true)
-        addLuaSprite('icon3', true)
+        loadGraphic('icon3', 'icons/icon-' .. getProperty('gf.healthIcon'), 150)
         setObjectCamera('icon3', 'hud')
-    end
-
-    if isLostDuo then
-        updateHealthBarColors()
+        addLuaSprite('icon3', true)
+        icon3Ready = true
     end
 end
 
 function updateHealthBarColors()
-    if not isLostDuo then return end
+    if not customHbReady then return end
     local activeGfMode = getProperty('gfSection') or isGfTurn
     local activeChar = activeGfMode and 'gf' or 'dad'
     local r, g, b = getHealthbarColor(activeChar)
@@ -144,86 +157,83 @@ end
 function onUpdatePost(elapsed)
     setProperty('iconP1.visible', true)
     setProperty('iconP2.visible', true)
-    if not hideHud then setProperty('icon3.visible', true) end
+    if icon3Ready then setProperty('icon3.visible', true) end
 
     dadBop = math.max(1.0, dadBop - (elapsed * 9))
     bfBop = math.max(1.0, bfBop - (elapsed * 9))
 
     local activeGfMode = getProperty('gfSection') or isGfTurn
+    local p2Scale = p2Base * dadBop
+    local p1Scale = p1Base * bfBop
 
-    if isLostDuo then
-        setObjectOrder('customHb', 50)
-        setObjectOrder('iconP1',   60)
-        
+    -- Apply the bop from the captured base scale so it can never drift.
+    setProperty('iconP2.scale.x', p2Scale)
+    setProperty('iconP2.scale.y', p2Scale)
+    setProperty('iconP1.scale.x', p1Scale)
+    setProperty('iconP1.scale.y', p1Scale)
+
+    if isLostDuo and customHbReady then
+        ensureOrder('customHb', 40)
+        ensureOrder('iconP1', 55)
+
         local iconScaleSub = activeGfMode and 0.05 or 0.15
-
-        setProperty('icon3.scale.x', getProperty('iconP2.scale.x') - iconScaleSub)
-        setProperty('icon3.scale.y', getProperty('iconP2.scale.y') - iconScaleSub)
-        setProperty('icon3.angle', getProperty('iconP2.angle')) 
+        if icon3Ready then
+            local icon3Scale = math.max(0.01, p2Scale - iconScaleSub)
+            setProperty('icon3.scale.x', icon3Scale)
+            setProperty('icon3.scale.y', icon3Scale)
+            setProperty('icon3.angle', getProperty('iconP2.angle'))
+        end
 
         local rawPercent = (getProperty('health') / 2.0) * 100
         local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
         local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
         snappedPercent = math.max(0, math.min(100, snappedPercent))
-        playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
+        if snappedPercent ~= lastHbPercent then
+            lastHbPercent = snappedPercent
+            playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
+        end
 
         if activeGfMode then
             setProperty('icon3.x', hbX - 30)
             setProperty('icon3.y', hbY - 65)
-            setObjectOrder('icon3', 50)  
-            
+            ensureOrder('icon3', 45)
+
             setProperty('iconP2.x', hbX - 95)
             setProperty('iconP2.y', hbY - 90)
-            setObjectOrder('iconP2', 70)
+            ensureOrder('iconP2', 50)
         else
             setProperty('iconP2.x', hbX - 60)
             setProperty('iconP2.y', hbY - 65)
-            setObjectOrder('iconP2', 50)
+            ensureOrder('iconP2', 50)
 
             setProperty('icon3.x', hbX - 85)
             setProperty('icon3.y', hbY - 85)
-            setObjectOrder('icon3', 70)  
+            ensureOrder('icon3', 45)
         end
 
         setProperty('iconP1.x', hbX + 380)
         setProperty('iconP1.y', hbY - 55)
-        updateHealthBarColors()
-    else
-        setObjectOrder('iconP2', 2)
-        setObjectOrder('iconP1', 2)
-        setObjectOrder('icon3',  3)
 
-        if activeGfMode then
+        if activeGfMode ~= lastGfMode then
+            lastGfMode = activeGfMode
+            updateHealthBarColors()
+        end
+    else
+        ensureOrder('iconP2', 2)
+        ensureOrder('iconP1', 3)
+        if icon3Ready then
+            ensureOrder('icon3', 4)
             setProperty('icon3.x', getProperty('iconP2.x') - 105)
-            setProperty('icon3.y', getProperty('iconP2.y') -25)
-            setProperty('iconP2.x', getProperty('iconP2.x'))
-        else
-            setProperty('icon3.x', getProperty('iconP2.x') - 105)
-            setProperty('icon3.y', getProperty('iconP2.y') -25)
+            setProperty('icon3.y', getProperty('iconP2.y') - 25)
         end
     end
 
-    local p2ScaleX = getProperty('iconP2.scale.x')
-    local p2ScaleY = getProperty('iconP2.scale.y')
-    if p2ScaleX ~= nil and p2ScaleX > 0 then
-        setProperty('iconP2.scale.x', p2ScaleX * dadBop)
-        setProperty('iconP2.scale.y', p2ScaleY * dadBop)
-        setProperty('icon3.scale.x', p2ScaleX * dadBop)
-        setProperty('icon3.scale.y', p2ScaleY * dadBop)
-    end
-
-    local p1ScaleX = getProperty('iconP1.scale.x')
-    local p1ScaleY = getProperty('iconP1.scale.y')
-    if p1ScaleX ~= nil and p1ScaleX > 0 then
-        setProperty('iconP1.scale.x', p1ScaleX * bfBop)
-        setProperty('iconP1.scale.y', p1ScaleY * bfBop)
-    end
-
-    local currentHealth = getProperty('health')
-    if currentHealth > 1.6 then
-        playAnim('icon3', 'losing', true)
-    else
-        playAnim('icon3', 'normal', true)
+    if icon3Ready then
+        local losing = getProperty('health') > 1.6
+        if losing ~= lastIcon3Losing then
+            lastIcon3Losing = losing
+            setProperty('icon3.frame', losing and 1 or 0)
+        end
     end
 end
 

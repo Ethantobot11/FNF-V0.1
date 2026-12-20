@@ -23,6 +23,7 @@ class Note extends CitroAnimate {
     public var curOffX:Float = 0;
     public var spawnedToState:Bool = false;
     public var noteType:String = '';
+    public var noAnimation:Bool = false;
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
         this.strumTime = strumTime;
@@ -65,7 +66,7 @@ class Note extends CitroAnimate {
         } else switch(noteData) {
             case 0: "purple"; case 1: "blue"; case 2: "green"; case 3: "red"; default: "purple";
         }
-        this.play(anim);
+        this.play(anim, true);
 
         var key = anim + '-0';
         if (frames != null && frames.exists(key)) {

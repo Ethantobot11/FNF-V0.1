@@ -23,7 +23,7 @@ typedef CitroFrame = {
 
 class CitroAnimate extends CitroObject {
     
-    static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, first:String, scale:Float}> = new Map();
+    static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, frameOrder:Array<String>, first:String, scale:Float}> = new Map();
     
     public static var NEG_SCALE_DRAWS_LEFT:Bool = false;
     
@@ -36,6 +36,8 @@ class CitroAnimate extends CitroObject {
     var curFrames:Array<CitroFrame> = [];
     var timeLeft:Float = 0;
     public var frames:Map<String, CitroFrame>;
+    /** Atlas frame keys in file order, so index-based animations also work for CEA atlases. */
+    public var frameOrder:Array<String> = [];
     public var atlasSprite:CitroSprite = null;
     var atlasPath:String = "";
 
@@ -46,6 +48,9 @@ class CitroAnimate extends CitroObject {
     public var looped:Bool = false;
     public var antialiasing = false;
     public var animations:Map<String, Array<Int>>;
+    /** Animations that reference atlas frames by name instead of the t3x "frame-N" convention. */
+    public var animFrameNames:Map<String, Array<String>> = new Map();
+    static var warnedAnims:Map<String, Bool> = new Map();
 
     public function new(?ceaFile:String, defaultAnim:String = "") {
         super();
@@ -60,6 +65,11 @@ class CitroAnimate extends CitroObject {
         if (atlasSprite != null) { atlasSprite.destroy(); atlasSprite = null; }
         frames = new Map();
         animations = new Map();
+        animFrameNames = new Map();
+        frameOrder = [];
+        curFrames = [];
+        curAnim = "";
+        finished = true;
         atlasPath = "";
 
         final cached = ceaCache.get(ceaFile);
@@ -72,6 +82,7 @@ class CitroAnimate extends CitroObject {
             }
             atlasPath = cached.atlasPath;
             frames = cached.frames;
+            frameOrder = cached.frameOrder;
             atlasScale = cached.scale;
             play(defaultAnim == "" ? cached.first : defaultAnim);
             return;
@@ -122,8 +133,9 @@ class CitroAnimate extends CitroObject {
                         srcX: srcX, srcY: srcY, srcWidth: srcWidth, srcHeight: srcHeight,
                         offsetX: offsetX, offsetY: offsetY, frameWidth: frameWidth, frameHeight: frameHeight
                     });
+                    frameOrder.push(fullKey);
                 }
-                if (atlasPath != "") ceaCache.set(ceaFile, {atlasPath: atlasPath, frames: frames, first: firstAnimFound, scale: atlasScale});
+                if (atlasPath != "") ceaCache.set(ceaFile, {atlasPath: atlasPath, frames: frames, frameOrder: frameOrder, first: firstAnimFound, scale: atlasScale});
                 if (defaultAnim == "") defaultAnim = firstAnimFound;
             }
             play(defaultAnim);
@@ -226,13 +238,27 @@ class CitroAnimate extends CitroObject {
         animations.set(name, frames);
     }
 
-    public function play(animation:String):Bool {
+    public function addAnimByName(name:String, frameNames:Array<String>):Void {
+        animFrameNames.set(name, frameNames);
+    }
+
+    public function play(animation:String, ?force:Bool = false):Bool {
         if (isDestroyed || atlasSprite == null) return false;
+        if (!force && animation == curAnim && curFrames.length > 0 && !finished) return true;
 
         
         var list:Array<CitroFrame> = [];
-        if (animations.exists(animation)) {
-            for (index in animations[animation]) list.push(frames.get('frame-$index'));
+        if (animFrameNames.exists(animation)) {
+            for (frameName in animFrameNames[animation]) {
+                var frm = frames.get(frameName);
+                if (frm != null) list.push(frm);
+            }
+        } else if (animations.exists(animation)) {
+            for (index in animations[animation]) {
+                var frm = frames.get('frame-$index');
+                if (frm == null && index >= 0 && index < frameOrder.length) frm = frames.get(frameOrder[index]);
+                if (frm != null) list.push(frm);
+            }
         } else {
             var n:Int = 0;
             while (frames.exists('$animation-$n')) {
@@ -242,7 +268,10 @@ class CitroAnimate extends CitroObject {
         }
 
         if (list.length == 0) {
-            trace("WARNING: Animation '" + animation + "' not found!");
+            if (!warnedAnims.exists(animation)) {
+                warnedAnims.set(animation, true);
+                trace("WARNING: Animation '" + animation + "' not found!");
+            }
             return false;
         }
 
@@ -268,8 +297,12 @@ class CitroAnimate extends CitroObject {
             timeLeft = 1000 / framerate;
             frame++;
             if (frame >= curFrames.length) {
-                finished = true;
-                frame = looped ? 0 : curFrames.length - 1;
+                if (looped) {
+                    frame = 0;
+                } else {
+                    finished = true;
+                    frame = curFrames.length - 1;
+                }
             }
         }
 

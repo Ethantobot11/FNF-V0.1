@@ -113,7 +113,6 @@ class CitroSprite extends CitroObject {
             var framesPerRow:Int = Std.int(sheetWidth / frameWidth);
             var framesPerCol:Int = Std.int(sheetHeight / frameHeight);
             totalFrames = framesPerRow * framesPerCol;
-            trace("DEBUG loadGraphic: file=" + file + " | sheetWidth=" + sheetWidth + " | frameWidth=" + frameWidth + " | totalFrames=" + totalFrames);         
             CitroG.caches.setMeta(file + "_frames", totalFrames);
         } else {
             width = sheetWidth;
