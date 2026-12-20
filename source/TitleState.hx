@@ -60,6 +60,10 @@ class TitleState extends MusicBeatState {
 		addPrefix(titleText, 'idle', 'ENTER IDLE');
 		addPrefix(titleText, 'press', 'ENTER PRESSED');
 		titleText.play('idle', true);
+
+		var credits:Alphabet = new Alphabet(100, 520, 'FRIDAY NIGHT FUNKIN', false);
+		credits.letterScale = 1.2;
+		members.push(credits);
 	}
 
 	function makeAnim(name: String): CitroAnimate {

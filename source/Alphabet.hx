@@ -1,0 +1,92 @@
+package;
+
+import citro.object.CitroGroup;
+import citro.object.CitroAnimate;
+
+/**
+ * Minimal Alphabet port: draws text from alphabet.cea, one animated glyph per
+ * character, like Psych's Alphabet class.
+ */
+class Alphabet extends CitroGroup {
+	public var text(default, set):String = '';
+	public var bold:Bool = true;
+	public var letterScale:Float = 1;
+	public var spacing:Float = 2;
+
+	var letters:Array<CitroAnimate> = [];
+	var startX:Float = 0;
+	var startY:Float = 0;
+
+	public function new(x:Float = 0, y:Float = 0, text:String = '', bold:Bool = true) {
+		super();
+		startX = x * StageData.SCALE;
+		startY = y * StageData.SCALE;
+		this.bold = bold;
+		this.text = text;
+	}
+
+	function clearLetters():Void {
+		for (l in letters) {
+			members.remove(l);
+			l.destroy();
+		}
+		letters = [];
+	}
+
+	function glyphFor(a:CitroAnimate, ch:String, style:String):Bool {
+		var prefix:String = ch + ' ' + style + ' instance ';
+		var names:Array<String> = [];
+		var n:Int = 0;
+		while (a.frames.exists(prefix + '-' + n)) {
+			names.push(prefix + '-' + n);
+			n++;
+		}
+		if (names.length == 0) {
+			prefix = '? ' + style + ' instance ';
+			n = 0;
+			while (a.frames.exists(prefix + '-' + n)) {
+				names.push(prefix + '-' + n);
+				n++;
+			}
+		}
+		if (names.length == 0) return false;
+		a.addAnimByName('glyph', names);
+		a.play('glyph', true);
+		return true;
+	}
+
+	function set_text(value:String):String {
+		clearLetters();
+		text = value;
+		if (value == null) return value;
+
+		var style:String = bold ? 'bold' : 'normal';
+		var cursorX:Float = 0;
+		var cursorY:Float = 0;
+		var lineHeight:Float = 0;
+
+		for (ch in value.split('')) {
+			if (ch == '\n') {
+				cursorX = 0;
+				cursorY += (lineHeight > 0 ? lineHeight : 48) * StageData.SCALE;
+				continue;
+			}
+
+			var a:CitroAnimate = new CitroAnimate(Paths.cea('alphabet'));
+			if (!glyphFor(a, ch, style)) {
+				a.destroy();
+				continue;
+			}
+			var s:Float = letterScale * StageData.SCALE / (a.atlasScale > 0 ? a.atlasScale : 1);
+			a.scale.set(s, s);
+			a.x = startX + cursorX;
+			a.y = startY + cursorY;
+			add(a);
+			letters.push(a);
+
+			cursorX += a.width * s + spacing * StageData.SCALE;
+			if (a.height * s > lineHeight) lineHeight = a.height * s;
+		}
+		return value;
+	}
+}
