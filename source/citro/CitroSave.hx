@@ -66,7 +66,9 @@ class CitroSave {
 			var jsonStr = Json.stringify(data);
 			if (jsonStr != null && jsonStr.length > 0) {
 				File.saveContent(savePath, jsonStr);
+				#if !IS_3DSX
 				FS.flushAndCommit();
+				#end
 			}
 			return true;
 		} catch (e:Dynamic) {
@@ -84,7 +86,9 @@ class CitroSave {
 			if (FileSystem.exists(savePath)) {
 				FileSystem.deleteFile(savePath);
 			}
+			#if !IS_3DSX
 			FS.flushAndCommit();
+			#end
 			return true;
 		} catch (e:Dynamic) {
 			return false;
