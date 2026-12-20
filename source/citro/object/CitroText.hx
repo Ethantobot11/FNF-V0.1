@@ -46,6 +46,10 @@ void createText(citro::object::CitroText_obj* value) {
 	C2D_TextGetDimensions(&c2dText, value->scale->x, value->scale->y, &width, &height);
 	value->width = width;
 	value->height = height;
+
+	float nativeW, nativeH;
+	C2D_TextGetDimensions(&c2dText, 1.0f, 1.0f, &nativeW, &nativeH);
+	if (nativeH > 0) value->nativeFontHeight = nativeH;
 }
 }')
 
@@ -72,6 +76,8 @@ class CitroText extends CitroObject {
 
 	/** Layout width used by alignment; 0 means use the screen width. */
 	public var fieldWidth:Float = 0;
+	/** Line height of the current font at scale 1. */
+	public var nativeFontHeight:Float = 30;
 
 	
 	public function new(x:Float = 0, y:Float = 0, Text:String = "") {
@@ -140,9 +146,7 @@ class CitroText extends CitroObject {
 	
 	/** Native line height of the current font, used to map Psych text sizes. */
 	public function getFontLineHeight():Float {
-		var h:Float = 0;
-		untyped __cpp__('h = this->defaultFont ? this->defaultFont->cfnt->finf.lineFeed : 29.0f');
-		return h > 0 ? h : 29.0;
+		return nativeFontHeight > 0 ? nativeFontHeight : 30;
 	}
 
 	public function loadFont(path:String):Bool {
@@ -161,6 +165,7 @@ class CitroText extends CitroObject {
 			}
 		}
 
+		if (success) untyped __cpp__('textUtil::createText(this)');
 		return success;
 	}
 
