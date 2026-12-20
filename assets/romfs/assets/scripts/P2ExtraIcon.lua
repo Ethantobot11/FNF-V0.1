@@ -22,6 +22,7 @@ local bfBop = 1.0
 
 local p1Base, p2Base = 1.0, 1.0
 local icon3Ready = false
+local gfIconName = nil
 local customHbReady = false
 local lastHbPercent = -1
 local lastIcon3Losing = nil
@@ -55,6 +56,15 @@ local function ensureOrder(tag, order)
     if getObjectOrder(tag) ~= order then
         setObjectOrder(tag, order)
     end
+end
+
+local function setIcon3Frame(index)
+    if not icon3Ready then return end
+    setProperty('icon3.srcX', index * 150)
+    setProperty('icon3.srcY', 0)
+    setProperty('icon3.srcWidth', 150)
+    setProperty('icon3.srcHeight', 150)
+    setProperty('icon3.useSrcRect', true)
 end
 
 local function getHealthbarColor(character)
@@ -136,8 +146,9 @@ function onCreatePost()
     end
 
     if not hideHud then
+        gfIconName = getProperty('gf.healthIcon')
         makeAnimatedLuaSprite('icon3', nil, hbX, hbY)
-        loadGraphic('icon3', 'icons/icon-' .. getProperty('gf.healthIcon'), 150)
+        loadGraphic('icon3', 'icons/icon-' .. gfIconName, 150)
         setObjectCamera('icon3', 'hud')
         addLuaSprite('icon3', true)
         icon3Ready = true
@@ -157,7 +168,14 @@ end
 function onUpdatePost(elapsed)
     setProperty('iconP1.visible', true)
     setProperty('iconP2.visible', true)
-    if icon3Ready then setProperty('icon3.visible', true) end
+    if icon3Ready then
+        setProperty('icon3.visible', true)
+        local currentGfIcon = getProperty('gf.healthIcon')
+        if currentGfIcon ~= gfIconName then
+            gfIconName = currentGfIcon
+            loadGraphic('icon3', 'icons/icon-' .. gfIconName, 150)
+        end
+    end
 
     dadBop = math.max(1.0, dadBop - (elapsed * 9))
     bfBop = math.max(1.0, bfBop - (elapsed * 9))
@@ -219,10 +237,8 @@ function onUpdatePost(elapsed)
             updateHealthBarColors()
         end
     else
-        ensureOrder('iconP2', 2)
-        ensureOrder('iconP1', 3)
+        -- Leave the icons in their creation order (after the health bar).
         if icon3Ready then
-            ensureOrder('icon3', 4)
             setProperty('icon3.x', getProperty('iconP2.x') - 105)
             setProperty('icon3.y', getProperty('iconP2.y') - 25)
         end
@@ -232,7 +248,7 @@ function onUpdatePost(elapsed)
         local losing = getProperty('health') > 1.6
         if losing ~= lastIcon3Losing then
             lastIcon3Losing = losing
-            setProperty('icon3.frame', losing and 1 or 0)
+            setIcon3Frame(losing and 1 or 0)
         end
     end
 end

@@ -28,6 +28,7 @@ class Character extends CitroAnimate {
 
     var animOffsets:Map<String, Array<Float>> = new Map();
     var lastAnim:String = "";
+    var danced:Bool = false;
 
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
     
@@ -220,16 +221,28 @@ class Character extends CitroAnimate {
 
     public function dance():Void {
         holdTimer = 0;
-        if (animMap.exists('danceLeft')) {
-            if (lastAnim != 'danceLeft') playAnim('danceLeft');
-        } else {
+        if (animMap.exists('idle')) {
             playAnim('idle');
+            return;
         }
+        // Characters like GF have no idle: alternate danceLeft/danceRight instead.
+        if (animMap.exists('danceLeft') || animMap.exists('danceRight')) {
+            danced = !danced;
+            var target:String = danced ? 'danceRight' : 'danceLeft';
+            if (!animMap.exists(target)) target = animMap.exists('danceLeft') ? 'danceLeft' : 'danceRight';
+            playAnim(target);
+            return;
+        }
+        playAnim('idle');
     }
 
     public function onBeat(beat:Int):Void {
         if (holdTimer > 0 || heyTimer > 0) return;
-        if (animMap.exists('danceLeft') || beat % 2 == 0) dance();
+        if (animMap.exists('idle')) {
+            if (beat % 2 == 0) dance();
+        } else if (animMap.exists('danceLeft') || animMap.exists('danceRight')) {
+            dance();
+        }
     }
 
     public function sing(animName:String, restart:Bool):Void {
@@ -273,6 +286,12 @@ class Character extends CitroAnimate {
         animOffsets.set(name, [x, y]);
     }
 
+    public function canPlayAnim(animName:String):Bool {
+        if (animName == null) return false;
+        if (animMap.exists(animName)) return true;
+        return findFrameAnim(animName) != null;
+    }
+
     public function playAnim(animName:String, ?force:Bool = false):Void {
         if (animName == null || animName.trim() == "") { this.play('idle'); return; }
         
@@ -312,7 +331,7 @@ class Character extends CitroAnimate {
             heyTimer -= CitroG.deltaTime / 1000.0;
             if (heyTimer <= 0) {
                 heyTimer = 0;
-                if (this.curAnim == "hey" || this.curAnim == "cheer") this.playAnim('idle');
+                if (this.curAnim == "hey" || this.curAnim == "cheer") dance();
             }
         }
         return true;

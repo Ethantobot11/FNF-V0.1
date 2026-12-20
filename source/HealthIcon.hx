@@ -57,8 +57,8 @@ class HealthIcon extends CitroSprite {
     
     public function setShown(value:Bool):Void {
         shown = value;
-        if (!useCEA) this.visible = value;
-        else if (ceaAnim != null) ceaAnim.visible = value;
+        this.visible = value;
+        if (useCEA && ceaAnim != null) ceaAnim.visible = value;
     }
 
     public function setFrameIndex(index:Int):Void {

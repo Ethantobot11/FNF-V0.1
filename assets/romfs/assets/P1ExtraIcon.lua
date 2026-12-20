@@ -1,3 +1,12 @@
+local function setIcon3Frame(index)
+	if not luaSpriteExists('icon3') then return end
+	setProperty('icon3.srcX', index * 150)
+	setProperty('icon3.srcY', 0)
+	setProperty('icon3.srcWidth', 150)
+	setProperty('icon3.srcHeight', 150)
+	setProperty('icon3.useSrcRect', true)
+end
+
 function onCreate()
 	if not hideHud then
 	makeAnimatedLuaSprite('icon3', nil, getProperty('iconP1.x'), getProperty('iconP1.y'))
@@ -18,7 +27,5 @@ function onUpdatePost()
 	setObjectOrder('icon3', getObjectOrder('iconP1') - 1)
 	setProperty('icon3.angle', getProperty('iconP1.angle'))
 	end
-	if luaSpriteExists('icon3') then
-		setProperty('icon3.frame', getProperty('health') < 0.4 and 1 or 0)
-	end
+	setIcon3Frame(getProperty('health') < 0.4 and 1 or 0)
 end

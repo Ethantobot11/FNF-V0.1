@@ -368,7 +368,7 @@ class PlayState extends MusicBeatState {
             if (Std.string(ev[2]) != 'Change Character') continue;
             var type = charTypeFromString(ev.length > 3 ? Std.string(ev[3]) : '0');
             var name = ev.length > 4 ? Std.string(ev[4]).trim() : '';
-            if (name == '' || charMaps[type].exists(name)) continue;
+            if (name == '' || findInMap(charMaps[type], name) != null) continue;
             var c = makeCharacter(type, name);
             c.visible = false;
             charMaps[type].set(name, c);
@@ -383,8 +383,21 @@ class PlayState extends MusicBeatState {
     }
 
     
+    static function findInMap<T>(map:Map<String, T>, name:String):T {
+        if (name == null) return null;
+        var found:T = map.get(name);
+        if (found != null) return found;
+        var lower:String = name.toLowerCase();
+        for (key in map.keys()) {
+            if (key.toLowerCase() == lower) return map.get(key);
+        }
+        return null;
+    }
+
     public function changeCharacter(type:Int, name:String):Void {
-        var next:Character = charMaps[type].get(name);
+        if (name == null) return;
+        name = name.trim();
+        var next:Character = findInMap(charMaps[type], name);
         if (next == null) {
             
             next = makeCharacter(type, name);
@@ -401,33 +414,42 @@ class PlayState extends MusicBeatState {
                 boyfriend.dance();
                 iconP1 = swapIcon(0, iconP1, boyfriend.healthIcon, true);
                 healthBarBf.color = boyfriend.healthColor;
+                setOnLuas('boyfriendName', boyfriend.characterName);
             case 1:
                 if (dad == next) return;
+                var wasGf:Bool = dad.characterName.toLowerCase().startsWith('gf');
                 dad.visible = false;
                 dad = next;
                 dad.visible = true;
                 dad.dance();
                 iconP2 = swapIcon(1, iconP2, dad.healthIcon, false);
                 healthBarDad.color = dad.healthColor;
+                if (gf != null) {
+                    if (dad.characterName.toLowerCase().startsWith('gf')) gf.visible = false;
+                    else if (wasGf) gf.visible = true;
+                }
+                setOnLuas('dadName', dad.characterName);
             default:
                 if (gf == next) return;
                 gf.visible = false;
                 gf = next;
                 gf.visible = true;
                 gf.dance();
+                setOnLuas('gfName', gf.characterName);
         }
     }
 
     function swapIcon(type:Int, old:HealthIcon, iconName:String, isPlayer:Bool):HealthIcon {
-        var icon = iconMaps[type].get(iconName);
+        var icon = findInMap(iconMaps[type], iconName);
         if (icon == null) {
             icon = new HealthIcon(old.x, old.y, iconName, isPlayer);
-            icon.bottom = true;
             iconMaps[type].set(iconName, icon);
             add(icon);
         }
-        old.setShown(false);
+        icon.bottom = true;
+        if (old != icon) old.setShown(false);
         icon.setShown(true);
+        icon.visible = true;
         return icon;
     }
 
@@ -903,15 +925,24 @@ class PlayState extends MusicBeatState {
     }
 
     public function triggerEvent(eventName:String, value1:String, value2:String):Void {
-        switch (eventName) {
+        var evName:String = eventName == null ? '' : eventName.trim();
+        switch (evName) {
             case "Hey!":
-                var target = value1.toLowerCase();
-                var duration = Std.parseFloat(value2);
+                var target:String = value1 == null ? '' : value1.toLowerCase().trim();
+                var duration:Float = Std.parseFloat(value2);
                 if (Math.isNaN(duration)) duration = 0.6;
-                if (target == "gf" || target == "1") {
-                    if (gf.animMap.exists("cheer")) { gf.playAnim("cheer", true); gf.heyTimer = duration; }
-                } else {
-                    if (boyfriend.animMap.exists("hey")) { boyfriend.playAnim("hey", true); boyfriend.heyTimer = duration; }
+                // Psych's Hey! convention: 0 = BF, 1 = GF, 2 = Dad.
+                var c:Character = switch (target) {
+                    case 'gf', 'girlfriend', '1': gf;
+                    case 'dad', 'opponent', '2': dad;
+                    default: boyfriend;
+                };
+                if (c != null) {
+                    var anim:String = c.canPlayAnim('hey') ? 'hey' : (c.canPlayAnim('cheer') ? 'cheer' : 'idle');
+                    if (c.canPlayAnim(anim)) {
+                        c.playAnim(anim, true);
+                        c.heyTimer = duration;
+                    }
                 }
             case "Change Character":
                 changeCharacter(charTypeFromString(value1), value2.trim());
@@ -935,7 +966,7 @@ class PlayState extends MusicBeatState {
                 };
                 if (target != null && value1 != null && value1.trim().length > 0) target.playAnim(value1.trim(), true);
         }
-        callOnLuas('onEvent', [eventName, value1, value2]);
+        callOnLuas('onEvent', [evName, value1, value2]);
     }
 
     function openPause():Void {
@@ -1069,6 +1100,7 @@ class PlayState extends MusicBeatState {
         var iconName:String = c.healthIcon;
         if (!iconMaps[type].exists(iconName)) {
             var icon:HealthIcon = new HealthIcon(iconP1.x, iconP1.y, iconName, type == 0);
+            icon.bottom = true;
             icon.setShown(false);
             iconMaps[type].set(iconName, icon);
             add(icon);
