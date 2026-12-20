@@ -61,7 +61,7 @@ class TitleState extends MusicBeatState {
 		addPrefix(titleText, 'press', 'ENTER PRESSED');
 		titleText.play('idle', true);
 
-		var credits:Alphabet = new Alphabet(100, 520, 'FRIDAY NIGHT FUNKIN', false);
+		var credits:Alphabet = new Alphabet(100 * VS, 520 * VS, 'FRIDAY NIGHT FUNKIN', false);
 		credits.letterScale = 1.2;
 		members.push(credits);
 	}

@@ -24,19 +24,36 @@ class Alphabet extends CitroGroup {
 
 	public function new(x:Float = 0, y:Float = 0, text:String = '', bold:Bool = true, scale:Float = 1) {
 		super();
-		startX = x * StageData.SCALE;
-		startY = y * StageData.SCALE;
+		startX = x;
+		startY = y;
 		this.bold = bold;
 		this.letterScale = scale;
 		this.text = text;
 	}
 
+	var currentAlpha:Float = 1;
+
+	public function getAlpha():Float return currentAlpha;
+
 	public function setAlpha(value:Float):Void {
+		currentAlpha = value;
 		for (l in letters) l.alpha = value;
 	}
 
 	public function setTint(value:CitroColor):Void {
 		for (l in letters) l.color = value;
+	}
+
+	public function setX(value:Float):Void {
+		var dx:Float = value - startX;
+		startX = value;
+		for (l in letters) l.x += dx;
+	}
+
+	public function setY(value:Float):Void {
+		var dy:Float = value - startY;
+		startY = value;
+		for (l in letters) l.y += dy;
 	}
 
 	function clearLetters():Void {

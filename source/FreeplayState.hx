@@ -20,12 +20,12 @@ class FreeplayState extends MusicBeatState {
     var bg:CitroSprite;
     var intendedColor:Int = 0xFF000000;
     var currentColor:Int = 0xFF000000;
-    var scoreText:CitroText;
+    var scoreText:Alphabet;
     var scoreBG:CitroSprite;
-    var diffText:CitroText;
+    var diffText:Alphabet;
     var bottomBar:CitroSprite;
-    var bottomText:CitroText;
-    var songList:Array<{text:CitroText, targetY:Float, currentY:Float}> = [];
+    var bottomText:Alphabet;
+    var songList:Array<{text:Alphabet, targetY:Float, currentY:Float}> = [];
     var iconArray:Array<HealthIcon> = [];
     var previewSound:CitroSound;
     var instPlaying:Int = -1;
@@ -83,13 +83,7 @@ class FreeplayState extends MusicBeatState {
         CitroG.state.members.push(bg);
 
         for (i in 0...songs.length) {
-            var songText = new CitroText(60, 120, songs[i].songName.toUpperCase());
-            songText.alignment = LEFT;
-            songText.borderStyle = OUTLINE;
-            songText.borderColor = 0xFF000000;
-            songText.borderSize = 1;
-            songText.scale.set(0.5, 0.5);
-            songText.bottom = false;
+            var songText = new Alphabet(60, 120, songs[i].songName.toUpperCase(), true, 0.5);
             CitroG.state.members.push(songText);
             
             songList.push({text: songText, targetY: 120, currentY: 120});
@@ -106,22 +100,12 @@ class FreeplayState extends MusicBeatState {
         scoreBG.bottom = false;
         CitroG.state.members.push(scoreBG);
 
-        scoreText = new CitroText(0, 10, "PERSONAL BEST: 0 (0.00%)");
-        scoreText.alignment = RIGHT;
-        scoreText.scale.set(0.4, 0.4);
-        scoreText.borderStyle = OUTLINE;
-        scoreText.borderColor = 0xFFFFFFFF;
-        scoreText.borderSize = 1;
-        scoreText.bottom = false;
+        scoreText = new Alphabet(0, 10, "PERSONAL BEST: 0 (0.00%)", true, 0.4);
+        scoreText.autoCenter = true;
         CitroG.state.members.push(scoreText);
 
-        diffText = new CitroText(0, 35, "< NORMAL >");
-        diffText.alignment = RIGHT;
-        diffText.scale.set(0.4, 0.4);
-        diffText.borderStyle = OUTLINE;
-        diffText.borderColor = 0xFFFFFFFF;
-        diffText.borderSize = 1;
-        diffText.bottom = false;
+        diffText = new Alphabet(0, 35, "< NORMAL >", true, 0.4);
+        diffText.autoCenter = true;
         CitroG.state.members.push(diffText);
 
         bottomBar = new CitroSprite(0, 215);
@@ -130,13 +114,8 @@ class FreeplayState extends MusicBeatState {
         bottomBar.bottom = false;
         CitroG.state.members.push(bottomBar);
 
-        bottomText = new CitroText(0, 220, "[A] Play  [B] Back  [X] Preview  [Y] Gameplay Changers  [</>] Difficulty");
-        bottomText.alignment = CENTER;
-        bottomText.scale.set(0.35, 0.35);
-        bottomText.borderStyle = OUTLINE;
-        bottomText.borderColor = 0xFFFFFFFF;
-        bottomText.borderSize = 1;
-        bottomText.bottom = false;
+        bottomText = new Alphabet(0, 220, "[A] Play  [B] Back  [X] Preview  [Y] Gameplay Changers  [</>] Difficulty", true, 0.35);
+        bottomText.autoCenter = true;
         CitroG.state.members.push(bottomText);
 
         changeSelection(0, false);
@@ -152,12 +131,13 @@ class FreeplayState extends MusicBeatState {
         for (i in 0...songList.length) {
             var item = songList[i];
             item.currentY += (item.targetY - item.currentY) * (elapsed * 15.0);
-            item.text.y = item.currentY;
+            item.text.setY(item.currentY);
             var targetAlpha:Float = (i == curSelected) ? 1.0 : 0.6;
-            item.text.alpha += (targetAlpha - item.text.alpha) * (elapsed * 10.0);
+            var curAlpha:Float = item.text.getAlpha();
+            item.text.setAlpha(curAlpha + (targetAlpha - curAlpha) * (elapsed * 10.0));
             if (iconArray[i] != null) {
                 iconArray[i].y = item.currentY - 10;
-                iconArray[i].alpha = item.text.alpha;
+                iconArray[i].alpha = item.text.getAlpha();
             }
         }
 
