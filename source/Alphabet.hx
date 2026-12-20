@@ -15,6 +15,7 @@ class Alphabet extends CitroGroup {
 	public var spacing:Float = 2;
 	public var autoCenter:Bool = false;
 	public var screenWidth:Float = 400;
+	public var bottomScreen:Bool = false;
 
 	public var textWidth(default, null):Float = 0;
 
@@ -42,6 +43,11 @@ class Alphabet extends CitroGroup {
 
 	public function setTint(value:CitroColor):Void {
 		for (l in letters) l.color = value;
+	}
+
+	public function setBottom(value:Bool):Void {
+		bottomScreen = value;
+		for (l in letters) l.bottom = value;
 	}
 
 	public function setX(value:Float):Void {
@@ -113,6 +119,7 @@ class Alphabet extends CitroGroup {
 			a.scale.set(s, s);
 			a.x = startX + cursorX;
 			a.y = startY + cursorY;
+			a.bottom = bottomScreen;
 			add(a);
 			letters.push(a);
 

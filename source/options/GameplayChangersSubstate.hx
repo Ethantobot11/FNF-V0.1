@@ -2,7 +2,6 @@ package options;
 
 import citro.CitroG;
 import citro.state.CitroSubState;
-import citro.object.CitroText;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
 import ClientPrefs;
@@ -21,20 +20,18 @@ private typedef ChangerOption = {
 
 class GameplayChangersSubstate extends CitroSubState {
 	var opts:Array<ChangerOption> = [];
-	var texts:Array<CitroText> = [];
-	var descText:CitroText;
+	var texts:Array<Alphabet> = [];
+	var descText:Alphabet;
 	var cur:Int = 0;
 
 	public function new() {
 		super(0xFF000000);
 	}
 
-	function label(x:Float, y:Float, text:String, scale:Float, bottomScreen:Bool):CitroText {
-		final t:CitroText = new CitroText(x, y, text);
-		t.alignment = LEFT;
-		t.scale.set(scale, scale);
-		t.color = 0xFFFFFFFF;
-		t.bottom = bottomScreen;
+	function label(x:Float, y:Float, text:String, scale:Float, bottomScreen:Bool):Alphabet {
+		final t:Alphabet = new Alphabet(x, y, text, true, scale);
+		t.setTint(0xFFFFFFFF);
+		t.setBottom(bottomScreen);
 		add(t);
 		return t;
 	}
@@ -89,7 +86,7 @@ class GameplayChangersSubstate extends CitroSubState {
 
 	function refreshRow(i:Int):Void {
 		texts[i].text = opts[i].name + ':  ' + valueText(opts[i]);
-		texts[i].alpha = i == cur ? 1.0 : 0.55;
+		texts[i].setAlpha(i == cur ? 1.0 : 0.55);
 	}
 
 	function refreshDesc():Void {
