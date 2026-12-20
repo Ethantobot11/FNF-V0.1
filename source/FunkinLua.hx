@@ -1537,7 +1537,7 @@ class FunkinLua {
 		Lua_helper.add_callback(lua, "setTextSize", function(tag:Dynamic, size:Dynamic) {
 			var txt = texts.get(str(tag));
 			if (txt == null) return false;
-			var s:Float = vs(Math.max(1, num(size, 16)) / 64);
+			var s:Float = vs(Math.max(1, num(size, 16)) / txt.getFontLineHeight());
 			txt.scale.set(s, s);
 			return true;
 		});
@@ -1587,7 +1587,7 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getTextSize", function(tag:Dynamic) {
 			var txt = texts.get(str(tag));
-			return txt == null ? -1 : Std.int(txt.scale.x / VS * 64);
+			return txt == null ? -1 : Std.int(txt.scale.x / VS * txt.getFontLineHeight());
 		});
 		Lua_helper.add_callback(lua, "getTextFont", function(tag:Dynamic) {
 			return texts.exists(str(tag)) ? 'vcr.bcfnt' : null;

@@ -138,6 +138,13 @@ class CitroText extends CitroObject {
 	}
 
 	
+	/** Native line height of the current font, used to map Psych text sizes. */
+	public function getFontLineHeight():Float {
+		var h:Float = 0;
+		untyped __cpp__('h = this->defaultFont ? this->defaultFont->cfnt->finf.lineFeed : 29.0f');
+		return h > 0 ? h : 29.0;
+	}
+
 	public function loadFont(path:String):Bool {
 		var success = false;
 		if (CitroG.caches.cache.exists(path)) {

@@ -4,8 +4,8 @@
 	"stageUI": "",
 
 	"boyfriend": [770, 100],
-	"girlfriend": [50, 40],
-	"opponent": [100, 40],
+	"girlfriend": [400, 130],
+	"opponent": [100, 100],
 	"hide_girlfriend": false,
 
 	"camera_boyfriend": [-120, -80],
