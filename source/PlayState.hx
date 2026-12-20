@@ -411,8 +411,10 @@ class PlayState extends MusicBeatState {
         switch (type) {
             case 0:
                 if (boyfriend == next) return;
+                var bfAlpha:Float = boyfriend.alpha;
                 boyfriend.visible = false;
                 boyfriend = next;
+                boyfriend.alpha = bfAlpha;
                 boyfriend.visible = true;
                 boyfriend.dance();
                 iconP1 = swapIcon(0, iconP1, boyfriend.healthIcon, true);
@@ -421,8 +423,10 @@ class PlayState extends MusicBeatState {
             case 1:
                 if (dad == next) return;
                 var wasGf:Bool = dad.characterName.toLowerCase().startsWith('gf');
+                var dadAlpha:Float = dad.alpha;
                 dad.visible = false;
                 dad = next;
+                dad.alpha = dadAlpha;
                 dad.visible = true;
                 dad.dance();
                 iconP2 = swapIcon(1, iconP2, dad.healthIcon, false);
@@ -434,8 +438,10 @@ class PlayState extends MusicBeatState {
                 setOnLuas('dadName', dad.characterName);
             default:
                 if (gf == next) return;
+                var gfAlpha:Float = gf.alpha;
                 gf.visible = false;
                 gf = next;
+                gf.alpha = gfAlpha;
                 gf.visible = true;
                 gf.dance();
                 setOnLuas('gfName', gf.characterName);
@@ -707,7 +713,9 @@ class PlayState extends MusicBeatState {
         }
 
         
-        if (musicStarted && instSound != null && resumeInstIn <= 0) {
+        // Only resync against audio that is actually playing. A failed/empty
+        // CWAV reports time 0, which used to freeze the chart at the start.
+        if (musicStarted && instSound != null && instSound.isPlaying && resumeInstIn <= 0) {
             var audioTime:Float = instSound.getTime();
             if (Math.abs(songPosition - audioTime) > 40) songPosition = audioTime;
         }
@@ -1012,10 +1020,10 @@ class PlayState extends MusicBeatState {
         paused = false;
         resumeInstIn = 0;
         resumeVoicesIn = 0;
-        if (resync && instSound != null) {
+        if (resync && instSound != null && instSound.isPlaying) {
             var audioTime:Float = instSound.getTime();
             songPosition = audioTime;
-            if (voicesSound != null) {
+            if (voicesSound != null && voicesSound.isPlaying) {
                 var diff:Float = audioTime - voicesSound.getTime();
                 if (diff > 5) resumeInstIn = diff;
                 else if (diff < -5) resumeVoicesIn = -diff;

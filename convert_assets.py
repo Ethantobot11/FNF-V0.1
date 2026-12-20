@@ -20,6 +20,22 @@ def get_tool_path(tool_name: str) -> str:
     if os.path.exists(win_path): return win_path
     return tool_name
 
+def get_audio_sample_rate(src: str) -> int:
+    """Very long songs are downsampled so their CWAV still fits in 2DS memory."""
+    try:
+        result = subprocess.run([
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", src
+        ], capture_output=True, text=True, check=True)
+        duration = float(result.stdout.strip())
+        if duration > 300:
+            print(f"  Long audio ({duration:.0f}s), using 11025 Hz to save memory: {src}")
+            return 11025
+    except Exception:
+        pass
+    return 22050
+
+
 def convert_banner_audio():
     """Convert assets/resources/audio.wav to 3DS banner-compliant format (44100 Hz stereo)."""
     src = "assets/resources/audio.wav"
@@ -219,9 +235,10 @@ def main():
 
         temp_ogg = os.path.join(root, name + "_temp.ogg")
         try:
+            sample_rate = get_audio_sample_rate(file_path)
             subprocess.run([
                 "ffmpeg", "-y", "-i", file_path,
-                "-ar", "22050",
+                "-ar", str(sample_rate),
                 "-ac", "1",
                 "-q:a", "3",
                 temp_ogg
@@ -233,7 +250,9 @@ def main():
 
         out_path = os.path.join(root, name + ".cwav")
         try:
-            cmd = [cwavtool_path, "-i", file_path, "-o", out_path, "-a"]
+            # DSP ADPCM is 4x smaller than PCM16, which matters a lot because
+            # libcwav loads the whole file into the small 3DS linear heap.
+            cmd = [cwavtool_path, "-i", file_path, "-o", out_path, "-e", "dspadpcm"]
             if os.path.normpath(os.path.join(root, name + ext)) in looped_files: 
                 cmd.extend(["-ls", "0", "-le", "end"])
             
