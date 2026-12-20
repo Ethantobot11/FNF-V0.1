@@ -11,6 +11,13 @@ using StringTools;
 class Paths {
 	public static inline var BASE:String = 'romfs:/assets/';
 
+	/** Where a 3DSX build can find its assets on the SD card. */
+	public static var SD_BASES:Array<String> = [
+		'sdmc:/3ds/FNF/romfs/assets/',
+		'sdmc:/3ds/FNF/assets/',
+		'sdmc:/FNF/assets/'
+	];
+
 	
 	public static function resolve(key:String):Null<String> {
 		#if sys
@@ -20,6 +27,11 @@ class Paths {
 		}
 		final b:String = BASE + key;
 		if (FileSystem.exists(b)) return b;
+		// 3DSX has no embedded RomFS, so fall back to the SD card layout.
+		for (base in SD_BASES) {
+			final p:String = base + key;
+			if (FileSystem.exists(p)) return p;
+		}
 		#end
 		return null;
 	}
@@ -67,6 +79,7 @@ class Paths {
 	static function roots():Array<String> {
 		final r:Array<String> = ModManager.activePaths().copy();
 		r.push(BASE);
+		for (base in SD_BASES) r.push(base);
 		return r;
 	}
 

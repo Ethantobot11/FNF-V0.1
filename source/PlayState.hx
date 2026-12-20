@@ -484,6 +484,7 @@ class PlayState extends MusicBeatState {
             var timeB:Float = b[0];
             return timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
         });
+        trace('[PlayState] Loaded ' + eventNotes.length + ' events for ' + SONG.songNameLower);
     }
 
     function startMusic():Void {
@@ -735,9 +736,12 @@ class PlayState extends MusicBeatState {
             if (Math.abs(songPosition - audioTime) > 40) songPosition = audioTime;
         }
 
-        while (currentSection < sectionBoundaries.length - 1 && songPosition >= sectionBoundaries[currentSection + 1]) {
+        while (currentSection + 1 < SONG.notes.length
+            && currentSection + 1 < sectionBoundaries.length
+            && songPosition >= sectionBoundaries[currentSection + 1]) {
             currentSection++;
             var section = SONG.notes[currentSection];
+            if (section == null) break;
             if (section.changeBPM && section.bpm > 0) {
                 bpm = section.bpm;
                 crochet = 60000 / bpm;
