@@ -59,6 +59,15 @@ local function ensureOrder(tag, order)
     end
 end
 
+-- Avoid crossing the Lua/C++ boundary when nothing changed.
+local lastProps = {}
+local function setProp(tag, field, value)
+    local key = tag .. '.' .. field
+    if lastProps[key] == value then return end
+    lastProps[key] = value
+    setProperty(key, value)
+end
+
 local function setIcon3Frame(index)
     if not icon3Ready then return end
     setProperty('icon3.srcX', index * 150)
@@ -214,10 +223,10 @@ function updateHealthBarColors()
 end
 
 function onUpdatePost(elapsed)
-    setProperty('iconP1.visible', true)
-    setProperty('iconP2.visible', true)
+    setProp('iconP1', 'visible', true)
+    setProp('iconP2', 'visible', true)
     if icon3Ready then
-        setProperty('icon3.visible', true)
+        setProp('icon3', 'visible', true)
         local currentGfIcon = getProperty('gf.healthIcon')
         if currentGfIcon ~= gfIconName then
             gfIconName = currentGfIcon
@@ -233,17 +242,17 @@ function onUpdatePost(elapsed)
     local p1Scale = p1Base * bfBop
 
     -- Apply the bop from the captured base scale so it can never drift.
-    setProperty('iconP2.scale.x', p2Scale)
-    setProperty('iconP2.scale.y', p2Scale)
-    setProperty('iconP1.scale.x', p1Scale)
-    setProperty('iconP1.scale.y', p1Scale)
+    setProp('iconP2.scale', 'x', p2Scale)
+    setProp('iconP2.scale', 'y', p2Scale)
+    setProp('iconP1.scale', 'x', p1Scale)
+    setProp('iconP1.scale', 'y', p1Scale)
 
     local iconScaleSub = activeGfMode and 0.05 or 0.15
     if icon3Ready then
         local icon3Scale = math.max(0.01, p2Scale - iconScaleSub)
-        setProperty('icon3.scale.x', icon3Scale)
-        setProperty('icon3.scale.y', icon3Scale)
-        setProperty('icon3.angle', getProperty('iconP2.angle'))
+        setProp('icon3.scale', 'x', icon3Scale)
+        setProp('icon3.scale', 'y', icon3Scale)
+        setProp('icon3', 'angle', getProperty('iconP2.angle'))
     end
 
     if isLostDuo then
@@ -265,26 +274,26 @@ function onUpdatePost(elapsed)
         -- Same placement as the original Psych script.
         if activeGfMode then
             if icon3Ready then
-                setProperty('icon3.x', hbX - 30)
-                setProperty('icon3.y', hbY - 65)
+                setProp('icon3', 'x', hbX - 30)
+                setProp('icon3', 'y', hbY - 65)
                 ensureOrder('icon3', 60)
             end
-            setProperty('iconP2.x', hbX - 95)
-            setProperty('iconP2.y', hbY - 90)
+            setProp('iconP2', 'x', hbX - 95)
+            setProp('iconP2', 'y', hbY - 90)
             ensureOrder('iconP2', 61)
         else
-            setProperty('iconP2.x', hbX - 60)
-            setProperty('iconP2.y', hbY - 65)
+            setProp('iconP2', 'x', hbX - 60)
+            setProp('iconP2', 'y', hbY - 65)
             ensureOrder('iconP2', 61)
             if icon3Ready then
-                setProperty('icon3.x', hbX - 85)
-                setProperty('icon3.y', hbY - 85)
+                setProp('icon3', 'x', hbX - 85)
+                setProp('icon3', 'y', hbY - 85)
                 ensureOrder('icon3', 60)
             end
         end
 
-        setProperty('iconP1.x', hbX + 380)
-        setProperty('iconP1.y', hbY - 55)
+        setProp('iconP1', 'x', hbX + 380)
+        setProp('iconP1', 'y', hbY - 55)
         ensureOrder('iconP1', 62)
 
         if activeGfMode ~= lastGfMode then
@@ -294,8 +303,8 @@ function onUpdatePost(elapsed)
     else
         -- Leave the icons in their creation order (after the health bar).
         if icon3Ready then
-            setProperty('icon3.x', getProperty('iconP2.x') - 105)
-            setProperty('icon3.y', getProperty('iconP2.y') - 25)
+            setProp('icon3', 'x', getProperty('iconP2.x') - 105)
+            setProp('icon3', 'y', getProperty('iconP2.y') - 25)
         end
     end
 
