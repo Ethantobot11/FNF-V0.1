@@ -117,6 +117,15 @@ class PlayState extends MusicBeatState {
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
+    var stageBgBottom:CitroSprite;
+
+    function addBottomBackground(image:String, x:Float, y:Float, sx:Float, sy:Float):Void {
+        stageBgBottom = new CitroSprite(x, y);
+        stageBgBottom.loadGraphic(Paths.image(image));
+        stageBgBottom.scale.set(sx, sy);
+        stageBgBottom.bottom = true;
+        add(stageBgBottom);
+    }
 
     var phillySky:CitroSprite;
     var phillyCity:CitroSprite;
@@ -232,6 +241,7 @@ class PlayState extends MusicBeatState {
             var frontScale:Float = StageData.SCALE * 1.1 * 2560 / stageFront.sheetWidth;
             stageFront.scale.set(frontScale, frontScale);
             cam.add(stageFront);
+            addBottomBackground('stageback', stageBg.x, stageBg.y, stageBg.scale.x, stageBg.scale.y);
         } else if (stageName == 'philly') {
             phillySky = new CitroSprite(-100 * StageData.SCALE, 0);
             phillySky.loadGraphic(Paths.image('philly/sky'));
@@ -263,6 +273,7 @@ class PlayState extends MusicBeatState {
             phillyStreet.loadGraphic(Paths.image('philly/street'));
             phillyStreet.scale.set(StageData.SCALE, StageData.SCALE);
             cam.add(phillyStreet);
+            addBottomBackground('philly/sky', phillySky.x, phillySky.y, phillySky.scale.x, phillySky.scale.y);
         }
         
         parseEvents();

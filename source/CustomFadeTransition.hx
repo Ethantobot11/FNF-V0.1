@@ -8,66 +8,62 @@ import citro.backend.CitroTween;
 class CustomFadeTransition extends CitroSubState {
     public static var finishCallback:Void->Void;
     public static var nextCamera:Dynamic = null;
-    
-    private var leTween:Dynamic = null;
+
     private var isTransIn:Bool = false;
-    private var transBlack:CitroSprite;
-    private var transGradient:CitroSprite;
+    private var topFade:CitroSprite;
+    private var bottomFade:CitroSprite;
     private var nextState:CitroState;
     private var duration:Float;
-    
+
     public function new(duration:Float, isTransIn:Bool, ?nextState:CitroState = null) {
         super(0x0);
-        
+
         this.duration = duration;
         this.isTransIn = isTransIn;
         this.nextState = nextState;
-        
-        var width:Int = CitroG.WIDTH;
-        var height:Int = CitroG.HEIGHT;
-        
-        transGradient = new CitroSprite(0, 0);
-        transGradient.makeGraphic(width, height, isTransIn ? 0xFF000000 : 0x00000000);
-        transGradient.bottom = false;
-        add(transGradient);
-        
-        transBlack = new CitroSprite(0, 0);
-        transBlack.makeGraphic(width, height, 0xFF000000);
-        transBlack.bottom = false;
-        transBlack.alpha = isTransIn ? 1.0 : 0.0;
-        add(transBlack);
-        
+
+        topFade = new CitroSprite(0, 0);
+        topFade.makeGraphic(CitroG.WIDTH, CitroG.HEIGHT, 0xFF000000);
+        topFade.bottom = false;
+        topFade.alpha = isTransIn ? 1.0 : 0.0;
+        add(topFade);
+
+        bottomFade = new CitroSprite(0, 0);
+        bottomFade.makeGraphic(CitroG.BOTTOM_WIDTH, CitroG.HEIGHT, 0xFF000000);
+        bottomFade.bottom = true;
+        bottomFade.alpha = isTransIn ? 1.0 : 0.0;
+        add(bottomFade);
     }
 
-    
     override public function create():Void {
         super.create();
-        if (isTransIn) {
-            CitroTween.tweenObject(transBlack, {alpha: 0.0}, duration, {
-                onComplete: function() {
-                    close();
-                }
-            });
-        } else {
-            CitroTween.tweenObject(transBlack, {alpha: 1.0}, duration, {
-                onComplete: function() {
-                    var next = nextState;
-                    close();
-                    if (finishCallback != null) finishCallback();
-                    if (next != null) CitroG.switchState(next);
-                }
-            });
-        }
+        var half:Float = Math.max(0.05, duration * 0.55);
+        var target:Float = isTransIn ? 0.0 : 1.0;
+
+        // Fade the top screen first, then the bottom one, for a smooth wipe.
+        CitroTween.tweenObject(topFade, {alpha: target}, half, {
+            onComplete: function() {
+                CitroTween.tweenObject(bottomFade, {alpha: target}, half, {
+                    onComplete: function() {
+                        if (isTransIn) {
+                            close();
+                        } else {
+                            var next = nextState;
+                            close();
+                            if (finishCallback != null) finishCallback();
+                            if (next != null) CitroG.switchState(next);
+                        }
+                    }
+                });
+            }
+        });
     }
-    
+
     override public function update(delta:Int):Void {
         super.update(delta);
     }
-    
+
     override public function destroy():Void {
-        if (leTween != null && finishCallback != null) {
-            finishCallback();
-        }
         super.destroy();
     }
 }

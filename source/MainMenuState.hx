@@ -50,16 +50,16 @@ class MainMenuState extends MusicBeatState {
         magenta.color = 0xFFFF719B;
         camGame.add(magenta);
 
-        var offset:Float = 108 - (Math.max(optionShit.length, 4) - 4) * 30;
+        var offset:Float = 108 - (Math.max(optionShit.length, 4) - 4) * 80;
         
         for (i in 0...optionShit.length) {
             var animName = optionShit[i];
             var menuItem = new CitroAnimate(Paths.cea('mainmenu/menu_' + animName));
             menuItem.scale.set(0.4, 0.4);
             menuItem.bottom = false;
-            menuItem.y = (i * 50) + offset;
-            menuItem.x = (CitroG.WIDTH / 2); 
+            menuItem.y = ((i * 140) + offset) * StageData.SCALE;
             menuItem.play(animName + ' basic');
+            menuItem.screenCenter(X);
             menuItems.push(menuItem);
             camGame.add(menuItem);
         }
