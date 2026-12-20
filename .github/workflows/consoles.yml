@@ -52,10 +52,18 @@ jobs:
           restore-keys: |
             pip-3ds-
 
-      - name: Cache hxcpp objects
+      - name: Cache hxcpp build
         uses: actions/cache@v4
         with:
-          path: export/obj
+          path: |
+            export/obj
+            export/src
+            export/include
+            export/wrapper
+            export/Build.xml
+            export/Makefile
+            export/Options.txt
+            export/HxcppConfig-19.h
           key: hxcpp-3ds-${{ hashFiles('source/**/*.hx', 'include/**', 'haxe3ds.json') }}
           restore-keys: |
             hxcpp-3ds-
