@@ -110,6 +110,11 @@ class CitroSound {
         return end - startMs - pausedMs;
     }
 
+    public function isActuallyPlaying():Bool {
+        if (!isPlaying || cwavPtr == null) return false;
+        return untyped __cpp__("cwavIsPlaying({0})", cwavPtr) != 0;
+    }
+
     public function update():Void {
         if (looped && wasPlaying && cwavPtr != null) {
             var currentlyPlaying:Bool = untyped __cpp__("cwavIsPlaying({0})", this.cwavPtr);

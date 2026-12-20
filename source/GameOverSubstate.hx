@@ -37,10 +37,17 @@ class GameOverSubstate extends MusicBeatSubstate {
 			ps.callOnLuas('onGameOverStart', []);
 		}
 
-		var bx:Float = ps != null && ps.boyfriend != null ? ps.boyfriend.x : 120;
-		var by:Float = ps != null && ps.boyfriend != null ? ps.boyfriend.y : 40;
+		// Keep BF visible in the middle of the screen instead of using world
+		// coordinates that may be off-screen once the camera moved.
+		var bx:Float = CitroG.WIDTH / 2 - 75;
+		var by:Float = 60;
+		if (ps != null && ps.boyfriend != null) {
+			var screenX:Float = ps.boyfriend.x - (ps.cam != null ? ps.cam.x : 0);
+			if (screenX > -50 && screenX < CitroG.WIDTH) bx = screenX;
+		}
 		boyfriend = new Character(bx, by, characterName, true);
 		boyfriend.bottom = false;
+		boyfriend.visible = true;
 		add(boyfriend);
 		boyfriend.playAnim('firstDeath', true);
 

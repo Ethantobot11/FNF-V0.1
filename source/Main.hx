@@ -19,7 +19,8 @@ class Main {
         CitroG.targetFps = ClientPrefs.data.framerate;
         
         try {
-            CitroGame.start(new TitleState());
+            var seenWarning:Bool = CitroG.save.data != null && Reflect.field(CitroG.save.data, 'seenFlashingWarning') == true;
+            CitroGame.start(seenWarning ? new TitleState() : new FlashingState());
         } catch (e:Dynamic) {
             CrashHandler.logException(e, "Uncaught Fatal Exception in Main Game Loop!");
             Sys.exit(1); 

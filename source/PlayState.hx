@@ -126,7 +126,9 @@ class PlayState extends MusicBeatState {
 
     public var instSound:CitroSound;
     public var voicesSound:CitroSound;
+    public var voicesSound2:CitroSound;
     public var musicStarted:Bool = false;
+    var musicWasPlaying:Bool = false;
     public var paused:Bool = false;
     var resumeInstIn:Float = 0;
     var resumeVoicesIn:Float = 0;
@@ -153,9 +155,10 @@ class PlayState extends MusicBeatState {
     }
 
     function makeCharacter(type:Int, name:String):Character {
+        var isGfDad:Bool = type == 1 && name != null && name.toLowerCase().startsWith('gf');
         var pos = switch (type) {
             case 0: stageData.boyfriend;
-            case 1: stageData.opponent;
+            case 1: isGfDad ? stageData.girlfriend : stageData.opponent;
             default: stageData.girlfriend;
         }
         return new Character(pos[0], pos[1], name, type == 0);
@@ -223,6 +226,9 @@ class PlayState extends MusicBeatState {
         charMaps[2].set(gf.characterName, gf);
         charMaps[1].set(dad.characterName, dad);
         charMaps[0].set(boyfriend.characterName, boyfriend);
+        // In the tutorial (and other GF-as-opponent charts) the separate GF is
+        // not needed because dad is the GF character.
+        if (dad != null && gf != null && dad.characterName.toLowerCase().startsWith('gf')) gf.visible = false;
         preloadEventCharacters();
         
         
@@ -487,23 +493,41 @@ class PlayState extends MusicBeatState {
         trace('[PlayState] Loaded ' + eventNotes.length + ' events for ' + SONG.songNameLower);
     }
 
-    function startMusic():Void {
-        
-        try { instSound = CitroG.sound.load(Paths.inst(SONG.songNameLower)); instSound.load(); }
-        catch (e:Dynamic) { trace("Inst load failed: " + e); instSound = null; }
+    function loadSoundSafe(path:Null<String>):CitroSound {
+        if (path == null) return null;
+        #if sys
+        if (!sys.FileSystem.exists(path)) return null;
+        #end
+        try {
+            var s:CitroSound = CitroG.sound.load(path);
+            s.load();
+            return s;
+        } catch (e:Dynamic) {
+            trace("Sound load failed: " + path + " (" + e + ")");
+            return null;
+        }
+    }
 
-        if (SONG.needsVoices) {
-            var voicesPath = Paths.voices(SONG.songNameLower);
-            #if sys
-            if (sys.FileSystem.exists(voicesPath)) {
-                try { voicesSound = CitroG.sound.load(voicesPath); voicesSound.load(); }
-                catch (e:Dynamic) voicesSound = null;
-            }
-            #end
+    function eachVoice(fn:CitroSound->Void):Void {
+        if (voicesSound != null) fn(voicesSound);
+        if (voicesSound2 != null) fn(voicesSound2);
+    }
+
+    function startMusic():Void {
+        instSound = loadSoundSafe(Paths.inst(SONG.songNameLower));
+
+        voicesSound = null;
+        voicesSound2 = null;
+        voicesSound = loadSoundSafe(Paths.voices(SONG.songNameLower));
+        if (voicesSound == null) {
+            // Some mods ship split voice tracks instead of a single Voices.cwav.
+            voicesSound = loadSoundSafe(Paths.resolve('songs/' + SONG.songNameLower + '/Voices-Player.cwav'));
+            if (voicesSound == null) voicesSound = loadSoundSafe(Paths.resolve('songs/' + SONG.songNameLower + '/Voices-bf.cwav'));
+            voicesSound2 = loadSoundSafe(Paths.resolve('songs/' + SONG.songNameLower + '/Voices-Opponent.cwav'));
         }
 
         if (instSound != null) instSound.play();
-        if (voicesSound != null) voicesSound.play();
+        eachVoice(function(v) v.play());
         
         songPosition = 0;
 
@@ -692,7 +716,7 @@ class PlayState extends MusicBeatState {
         }
         if (resumeVoicesIn > 0) {
             resumeVoicesIn -= delta;
-            if (resumeVoicesIn <= 0 && voicesSound != null) voicesSound.resume();
+            if (resumeVoicesIn <= 0) eachVoice(function(v) v.resume());
         }
 
         callOnLuas('onUpdate', [elapsed]);
@@ -734,6 +758,16 @@ class PlayState extends MusicBeatState {
         if (musicStarted && instSound != null && instSound.isPlaying && resumeInstIn <= 0) {
             var audioTime:Float = instSound.getTime();
             if (Math.abs(songPosition - audioTime) > 40) songPosition = audioTime;
+        }
+
+        // End the song when the instrumental actually finishes playing.
+        if (musicStarted && instSound != null) {
+            if (instSound.isActuallyPlaying()) {
+                musicWasPlaying = true;
+            } else if (musicWasPlaying) {
+                endSong();
+                return;
+            }
         }
 
         while (currentSection + 1 < SONG.notes.length
@@ -859,11 +893,11 @@ class PlayState extends MusicBeatState {
                         songHits++;
                         if (note.isSustainNote) {
                             // Sustain ticks are frequent: keep them out of the rating/Lua update path.
-                            if (singer != null) singer.sing(anim, false);
+                            if (singer != null && singer.heyTimer <= 0) singer.sing(anim, false);
                             songScore += 10;
                         } else {
                             spawnNoteSplash(note);
-                            if (singer != null) singer.sing(anim, true);
+                            if (singer != null && singer.heyTimer <= 0) singer.sing(anim, true);
                             combo++;
                             addScore(350);
                             updateRating();
@@ -871,7 +905,7 @@ class PlayState extends MusicBeatState {
                         callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
-                        if (singer != null) singer.sing(anim, !note.isSustainNote);
+                        if (singer != null && singer.heyTimer <= 0) singer.sing(anim, !note.isSustainNote);
                         callOnLuas('opponentNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     }
                     note.visible = false;
@@ -1000,6 +1034,7 @@ class PlayState extends MusicBeatState {
                         c.playAnim(anim, true);
                         c.heyTimer = duration;
                     }
+                    trace('[Hey!] ' + target + ' -> ' + c.characterName + ' anim=' + anim);
                 }
             case "Change Character":
                 changeCharacter(charTypeFromString(value1), value2.trim());
@@ -1030,7 +1065,7 @@ class PlayState extends MusicBeatState {
         if (paused || CitroG.substate != null || !startedCountdown) return;
         paused = true;
         if (instSound != null) instSound.pause();
-        if (voicesSound != null) voicesSound.pause();
+        eachVoice(function(v) v.pause());
         openSubstate(new PauseSubState());
     }
 
@@ -1042,13 +1077,14 @@ class PlayState extends MusicBeatState {
         if (resync && instSound != null && instSound.isPlaying) {
             var audioTime:Float = instSound.getTime();
             songPosition = audioTime;
-            if (voicesSound != null && voicesSound.isPlaying) {
-                var diff:Float = audioTime - voicesSound.getTime();
+            var vRef:CitroSound = voicesSound != null ? voicesSound : voicesSound2;
+            if (vRef != null && vRef.isPlaying) {
+                var diff:Float = audioTime - vRef.getTime();
                 if (diff > 5) resumeInstIn = diff;
                 else if (diff < -5) resumeVoicesIn = -diff;
             }
         }
-        if (voicesSound != null && resumeVoicesIn <= 0) voicesSound.resume();
+        if (resumeVoicesIn <= 0) eachVoice(function(v) v.resume());
         if (instSound != null && resumeInstIn <= 0) instSound.resume();
     }
 
@@ -1068,7 +1104,7 @@ class PlayState extends MusicBeatState {
 
     function stopSongAudio():Void {
         if (instSound != null) instSound.stop();
-        if (voicesSound != null) voicesSound.stop();
+        eachVoice(function(v) v.stop());
     }
 
     public function endSong():Void {

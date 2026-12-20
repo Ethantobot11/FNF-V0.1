@@ -187,7 +187,7 @@ class CitroSprite extends CitroObject {
                         this->color & 0xFF,
                         ((this->color >> 24) & 0xFF) * C2D_Clamp(this->alpha, 0, 1)
                     ),
-                    fabs(((Float)(this->color & 0xFFFFFF) / 16777215.0) - 1) / 2.0
+                    (this->tintStrength >= 0 ? this->tintStrength : fabs(((Float)(this->color & 0xFFFFFF) / 16777215.0) - 1) / 2.0)
                 );
                 if (this->useSrcRect) {
                     Tex3DS_SubTexture srcSubTex;
@@ -235,7 +235,7 @@ class CitroSprite extends CitroObject {
                         this->color & 0xFF,
                         ((this->color >> 24) & 0xFF) * C2D_Clamp(this->alpha, 0, 1)
                     ),
-                    fabs(((Float)(this->color & 0xFFFFFF) / 16777215.0) - 1) / 2.0
+                    (this->tintStrength >= 0 ? this->tintStrength : fabs(((Float)(this->color & 0xFFFFFF) / 16777215.0) - 1) / 2.0)
                 );
 
                 if (this->useSrcRect) {

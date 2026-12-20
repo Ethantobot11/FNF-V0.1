@@ -81,7 +81,7 @@ class GameplayChangersSubstate extends CitroSubState {
 
 	function valueText(o:ChangerOption):String {
 		return switch (o.type) {
-			case 'bool': get(o.key) == true ? 'ON' : 'OFF';
+			case 'bool': get(o.key) == true ? '[X]' : '[ ]';
 			case 'float': Std.string(Math.round(Std.parseFloat(Std.string(get(o.key))) * 100) / 100) + 'x';
 			default: Std.string(get(o.key));
 		}

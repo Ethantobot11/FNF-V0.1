@@ -57,6 +57,8 @@ class CitroObject {
 
 	
 	public var color:CitroColor = 0xFFFFFFFF;
+	/** -1 keeps the default tint blend; 0..1 forces the sprite toward `color`. */
+	public var tintStrength:Float = -1;
 
 	
 	public var height(default, null):Float = 0;

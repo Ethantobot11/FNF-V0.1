@@ -132,7 +132,7 @@ class BaseOptionsMenu extends MusicBeatState {
             var valStr:String = '';
             switch (option.type) {
                 case 'bool':
-                    valStr = option.getValue() ? 'ON' : 'OFF';
+                    valStr = option.getValue() ? '[X]' : '[ ]';
                 case 'int', 'float', 'percent':
                     valStr = Std.string(option.getValue());
                 case 'string':

@@ -6,7 +6,7 @@ local customDrainValues = {
 }
 local defaultDrain = 0.02
 
-local hbX = 440
+local hbX = 270
 local hbY = 620
 -- =================================================
 
@@ -174,6 +174,7 @@ function updateHealthBarColors()
         col = 0xFF000000 | (math.floor(r * 255) << 16) | (math.floor(g * 255) << 8) | math.floor(b * 255)
     end
     setProperty('customHb.color', col)
+    setProperty('customHb.tintStrength', 1)
     setProperty('healthBarDad.color', col)
 end
 
@@ -212,7 +213,7 @@ function onUpdatePost(elapsed)
 
     if isLostDuo then
         if customHbReady then
-            ensureOrder('customHb', 40)
+            ensureOrder('customHb', 1)
             local rawPercent = (getProperty('health') / 2.0) * 100
             local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
             local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
@@ -228,24 +229,25 @@ function onUpdatePost(elapsed)
             if icon3Ready then
                 setProperty('icon3.x', hbX - 30)
                 setProperty('icon3.y', hbY - 65)
-                ensureOrder('icon3', 45)
+                ensureOrder('icon3', 60)
             end
             setProperty('iconP2.x', hbX - 95)
             setProperty('iconP2.y', hbY - 90)
-            ensureOrder('iconP2', 50)
+            ensureOrder('iconP2', 61)
         else
             setProperty('iconP2.x', hbX - 60)
             setProperty('iconP2.y', hbY - 65)
-            ensureOrder('iconP2', 50)
+            ensureOrder('iconP2', 61)
             if icon3Ready then
                 setProperty('icon3.x', hbX - 85)
                 setProperty('icon3.y', hbY - 85)
-                ensureOrder('icon3', 45)
+                ensureOrder('icon3', 60)
             end
         end
 
         setProperty('iconP1.x', hbX + 380)
         setProperty('iconP1.y', hbY - 55)
+        ensureOrder('iconP1', 62)
 
         if activeGfMode ~= lastGfMode then
             lastGfMode = activeGfMode
