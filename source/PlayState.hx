@@ -20,12 +20,15 @@ typedef ChartNote = {
     var mustPress:Bool;
     var isSustain:Bool;
     var isSustainEnd:Bool;
+    var isSustainStart:Bool;
     var gfNote:Bool;
     var noteType:String;
 }
 
 class PlayState extends MusicBeatState {
     static inline var MAX_ACTIVE_NOTES:Int = 35;
+    /** Each sustain piece is stretched to cover this many normal pieces, cutting draw calls. */
+    static inline var HOLD_STRETCH:Float = 3.0;
     public static var instance:PlayState;
     public static var SONG:Song = null;
     /** Playtesting from the chart editor: exits go back to the editor instead of Freeplay. */
@@ -130,7 +133,7 @@ class PlayState extends MusicBeatState {
     var hbX:Float = 40;
     var hbY:Float = 30;
     var hbW:Float = 320;
-    static inline var ICON_W:Float = 52.5;
+    static inline var ICON_W:Float = 45.0;
     static inline var ICON_GAP:Float = 4;
 
     var hitThisFrame:Array<Bool> = [false, false, false, false];
@@ -535,7 +538,7 @@ class PlayState extends MusicBeatState {
         var piecePx:Float = probe.height * 0.5;
         probe.visible = false;
         if (piecePx <= 0) piecePx = 22;
-        var holdStep:Float = piecePx / (0.45 * songSpeed);
+        var holdStep:Float = piecePx * HOLD_STRETCH / (0.45 * songSpeed);
         if (holdStep < 10) holdStep = 10;
 
         for (section in SONG.notes) {
@@ -553,14 +556,15 @@ class PlayState extends MusicBeatState {
                 var susLength:Float = songNotes[2];
                 var noteType:String = songNotes.length > 3 && songNotes[3] != null ? Std.string(songNotes[3]).trim() : '';
 
-                addChartNote(strumTime, noteData, mustPress, false, false, gfNote, noteType);
+                addChartNote(strumTime, noteData, mustPress, false, false, gfNote, noteType, false);
 
                 if (susLength > 0) {
-                    addChartNote(strumTime, noteData, mustPress, true, false, gfNote, noteType);
+                    addChartNote(strumTime, noteData, mustPress, true, false, gfNote, noteType, true);
                     var floorSus:Int = Math.floor(susLength / holdStep);
                     for (susNote in 1...floorSus + 1) {
-                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus, gfNote, noteType);
+                        addChartNote(strumTime + (holdStep * susNote), noteData, mustPress, true, susNote == floorSus, gfNote, noteType, false);
                     }
+                    if (floorSus < 1) addChartNote(strumTime + susLength, noteData, mustPress, true, true, gfNote, noteType, false);
                 }
             }
         }
@@ -571,8 +575,8 @@ class PlayState extends MusicBeatState {
         generatedMusic = true;
     }
 
-    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool, gfNote:Bool, noteType:String = ''):Void {
-        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd, gfNote: gfNote, noteType: noteType});
+    function addChartNote(strumTime:Float, noteData:Int, mustPress:Bool, isSustain:Bool, isSustainEnd:Bool, gfNote:Bool, noteType:String = '', isSustainStart:Bool = false):Void {
+        unspawnNotes.push({strumTime: strumTime, noteData: noteData, mustPress: mustPress, isSustain: isSustain, isSustainEnd: isSustainEnd, isSustainStart: isSustainStart, gfNote: gfNote, noteType: noteType});
     }
 
     function spawnNote(data:ChartNote):Void {
@@ -581,6 +585,7 @@ class PlayState extends MusicBeatState {
         note.gfNote = data.gfNote;
         note.noteType = data.noteType;
         if (data.isSustainEnd) note.setSustainEnd();
+        if (data.isSustain && !data.isSustainStart) note.scale.y = 0.5 * HOLD_STRETCH;
         notes.push(note);
         callOnLuas('onSpawnNote', [notes.length - 1, data.noteData, data.noteType, data.isSustain]);
     }
@@ -823,13 +828,19 @@ class PlayState extends MusicBeatState {
                     var singer:Character = note.gfNote ? gf : (note.mustPress ? boyfriend : dad);
                     if (note.mustPress) {
                         hitThisFrame[note.noteData] = true;
-                        if (!note.isSustainNote) spawnNoteSplash(note);
                         health = Math.min(2.0, health + (note.isSustainNote ? 0.004 : 0.023) * healthGain);
-                        if (singer != null) singer.sing(anim, !note.isSustainNote);
                         songHits++;
-                        combo++;
-                        addScore(note.isSustainNote ? 10 : 350);
-                        updateRating();
+                        if (note.isSustainNote) {
+                            // Sustain ticks are frequent: keep them out of the rating/Lua update path.
+                            if (singer != null) singer.sing(anim, false);
+                            songScore += 10;
+                        } else {
+                            spawnNoteSplash(note);
+                            if (singer != null) singer.sing(anim, true);
+                            combo++;
+                            addScore(350);
+                            updateRating();
+                        }
                         callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
@@ -843,9 +854,12 @@ class PlayState extends MusicBeatState {
                     if (note.mustPress) {
                         health -= (note.isSustainNote ? 0.008 : 0.0475) * healthLoss;
                         if (instakill) health = -1;
-                        songMisses++;
-                        combo = 0;
-                        updateRating();
+                        if (!note.isSustainNote) {
+                            songMisses++;
+                            combo = 0;
+                            updateRating();
+                            playMissAnimation(note);
+                        }
                         callOnLuas('noteMiss', [i, note.noteData, '', note.isSustainNote]);
                     }
                     note.visible = false;
@@ -921,6 +935,22 @@ class PlayState extends MusicBeatState {
             case 2: "green";
             case 3: "red";
             default: "purple";
+        }
+    }
+
+    function playMissAnimation(note:Note):Void {
+        var c:Character = note.gfNote ? gf : boyfriend;
+        if (c == null) return;
+        var dir:String = switch(note.noteData) {
+            case 0: "LEFT";
+            case 1: "DOWN";
+            case 2: "UP";
+            default: "RIGHT";
+        };
+        var anim:String = "sing" + dir + "miss";
+        if (c.canPlayAnim(anim)) {
+            c.playAnim(anim, true);
+            c.holdTimer = crochet / 4 * 1.1 * c.singDuration;
         }
     }
 

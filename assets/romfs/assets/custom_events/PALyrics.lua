@@ -7,7 +7,7 @@ function onCreatePost()
     local screenH = 720
 
     textName = makeLuaText('textName', '', 600, 0, screenH - 160)
-    setTextSize('textName', 40)
+    setTextSize('textName', 48)
     setTextAlignment('textName', 'center')
     setTextFont('textName', 'yu-gothic.ttf')
     addLuaText('textName')
@@ -15,7 +15,7 @@ function onCreatePost()
     setProperty('textName.alpha', 0)
 
     textLine = makeLuaText('textLine', '', 1000, 0, screenH - 110)
-    setTextSize('textLine', 32)
+    setTextSize('textLine', 40)
     setTextAlignment('textLine', 'center')
     setTextFont('textLine', 'yu-gothic.ttf')
     addLuaText('textLine')

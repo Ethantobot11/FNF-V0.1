@@ -291,7 +291,7 @@ class CitroAnimate extends CitroObject {
         if (isDestroyed || atlasSprite == null) return false;
         if (!visible || alpha <= 0) return false;
         if (scale == null) return false; 
-        super.update(); 
+        if (!super.update()) return false;
 
         if ((timeLeft -= CitroG.deltaTime) < 1) {
             timeLeft = 1000 / framerate;

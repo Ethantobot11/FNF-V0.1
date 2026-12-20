@@ -47,6 +47,7 @@ class Note extends CitroAnimate {
         this.gfNote = false;
         this.visible = true;
         this.exists = true;
+        this.scale.set(0.5, 0.5);
         var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 230.0 : 10.0;
         this.laneX = baseX + (noteData * spacing);

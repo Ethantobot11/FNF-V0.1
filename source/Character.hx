@@ -188,8 +188,6 @@ class Character extends CitroAnimate {
 
         
         flipX = isPlayer ? !jsonFlipX : jsonFlipX;
-        
-        if (isPlayer && !charName.toLowerCase().startsWith("bf")) swapLeftRight();
 
         this.x = x + positionArray[0] * StageData.SCALE;
         this.y = y + positionArray[1] * StageData.SCALE;

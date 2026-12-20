@@ -6,7 +6,7 @@ local customDrainValues = {
 }
 local defaultDrain = 0.02
 
-local hbX = 400
+local hbX = 270
 local hbY = 610
 -- =================================================
 
@@ -132,9 +132,17 @@ function onCreatePost()
             playAnim('customHb', '50Percent', true)
             setObjectCamera('customHb', 'camHUD')
             addLuaSprite('customHb', true)
+            -- The atlas is downscaled during conversion; undo that so the bar
+            -- keeps the size it has in Psych.
+            local atlasScale = getProperty('customHb.atlasScale')
+            if atlasScale ~= nil and atlasScale > 0 then
+                scaleObject('customHb', 1 / atlasScale, 1 / atlasScale)
+            end
             -- Re-apply the position now that the sprite belongs to the HUD camera.
             setProperty('customHb.x', hbX)
             setProperty('customHb.y', hbY)
+            setProperty('customHb.visible', true)
+            setProperty('customHb.alpha', 1)
             -- The custom bar replaces the default one on the 3DS HUD.
             setProperty('healthBarBg.visible', false)
             setProperty('healthBarDad.visible', false)
@@ -211,25 +219,19 @@ function onUpdatePost(elapsed)
             playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
         end
 
-        if activeGfMode then
-            setProperty('icon3.x', hbX - 30)
+        -- Keep the three health icons centered and separated so the losing
+        -- frame of each one stays visible on the small screen.
+        setProperty('iconP2.x', 260)
+        setProperty('iconP2.y', hbY - 65)
+        ensureOrder('iconP2', 50)
+
+        if icon3Ready then
+            setProperty('icon3.x', 440)
             setProperty('icon3.y', hbY - 65)
-            ensureOrder('icon3', 45)
-
-            setProperty('iconP2.x', hbX - 95)
-            setProperty('iconP2.y', hbY - 90)
-            ensureOrder('iconP2', 50)
-        else
-            setProperty('iconP2.x', hbX - 60)
-            setProperty('iconP2.y', hbY - 65)
-            ensureOrder('iconP2', 50)
-
-            setProperty('icon3.x', hbX - 85)
-            setProperty('icon3.y', hbY - 85)
             ensureOrder('icon3', 45)
         end
 
-        setProperty('iconP1.x', hbX + 380)
+        setProperty('iconP1.x', 620)
         setProperty('iconP1.y', hbY - 55)
 
         if activeGfMode ~= lastGfMode then

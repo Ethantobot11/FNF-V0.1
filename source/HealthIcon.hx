@@ -18,7 +18,7 @@ class HealthIcon extends CitroSprite {
         super(x, y);
         this.isPlayer = isPlayer;
         this.char = char;
-        this.scale.set(0.35, 0.35);
+        this.scale.set(0.30, 0.30);
         this.bottom = false;
 
         
