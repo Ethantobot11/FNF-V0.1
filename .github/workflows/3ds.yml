@@ -72,6 +72,14 @@ jobs:
           echo "NUMBER=$NUM" >> "$GITHUB_OUTPUT"
           echo "TAG=devbuild-$NUM" >> "$GITHUB_OUTPUT"
 
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-releaser-${{ hashFiles('.github/workflows/3ds.yml') }}
+          restore-keys: |
+            pip-releaser-
+
       - name: Build release notes
         id: notes
         env:

@@ -21,6 +21,7 @@ on:
 
 env:
   HAXE_VERSION: 4.3.6
+  PIP_CACHE_DIR: ${{ github.workspace }}/.pip-cache
 
 jobs:
   build-console:
@@ -34,6 +35,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@main
+
+      - name: Cache haxelib dependencies and built tools
+        uses: actions/cache@v4
+        with:
+          path: .haxelib
+          key: haxelib-3ds-${{ env.HAXE_VERSION }}-${{ hashFiles('haxe3ds.json', '3dsSettings.json', '.github/workflows/consoles.yml') }}
+          restore-keys: |
+            haxelib-3ds-${{ env.HAXE_VERSION }}-
+
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-3ds-${{ hashFiles('.github/workflows/consoles.yml') }}
+          restore-keys: |
+            pip-3ds-
+
+      - name: Cache hxcpp objects
+        uses: actions/cache@v4
+        with:
+          path: export/obj
+          key: hxcpp-3ds-${{ hashFiles('source/**/*.hx', 'include/**', 'haxe3ds.json') }}
+          restore-keys: |
+            hxcpp-3ds-
 
       - name: Setup Haxe
         uses: krdlab/setup-haxe@master
