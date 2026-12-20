@@ -21,6 +21,7 @@ class CitroButton extends CitroSprite
         hoverColor = 0xFFFFD700;
         label = new CitroText(X + (Width / 2), Y + (Height / 2), LabelText);
         label.alignment = CENTER;
+        label.scale.set(0.5, 0.5);
         label.bottom = this.bottom;
         
         onClicked = OnClick;
@@ -28,8 +29,8 @@ class CitroButton extends CitroSprite
 
     override public function update():Bool 
     {
-        label.x = this.x + (width / 2);
-        label.y = this.y + (height / 2);
+        label.x = this.x + (width / 2) - ((bottom ? 320 : 400) / 2);
+        label.y = this.y + 4;
         label.bottom = this.bottom;
         
         if (!label.isDestroyed) {

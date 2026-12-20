@@ -30,15 +30,13 @@ class EditorMenuState extends MusicBeatState {
         CitroG.state.members.push(bgbottom);
         
         var title = new CitroText(0, 40, "SELECT EDITOR");
-        title.alignment = LEFT;
-        title.screenCenter(X);
+        title.alignment = CENTER;
         title.scale.set(0.7, 0.7);
         CitroG.state.members.push(title);
 
         for (i in 0...options.length) {
             var item = new CitroText(0, 70 + (i * 32), options[i]);
-            item.alignment = LEFT;
-            item.screenCenter(X);
+            item.alignment = CENTER;
             item.scale.set(0.6, 0.6);
             menuItems.push(item);
             CitroG.state.members.push(item);
@@ -83,7 +81,6 @@ class EditorMenuState extends MusicBeatState {
                 menuItems[i].color = 0xFFFFFFFF;
                 menuItems[i].scale.set(0.5, 0.5);
             }
-            menuItems[i].screenCenter(X);
         }
     }
 }
