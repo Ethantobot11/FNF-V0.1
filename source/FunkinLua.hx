@@ -48,7 +48,6 @@ class FunkinLua {
 	var sounds:Map<String, CitroSound> = new Map();
 	var tweenTargets:Map<String, Dynamic> = new Map();
 	var timerCancelled:Map<String, Bool> = new Map();
-	var funcCache:Map<String, Bool> = new Map();
 	var lastSet:Map<String, Dynamic> = new Map();
 	var loggedErrors:Int = 0;
 
@@ -203,15 +202,12 @@ class FunkinLua {
 	public function call(func:String, ?args:Array<Dynamic>):Dynamic {
 		if (closed || lua == null) return Function_Continue;
 		if (args == null) args = [];
-		if (funcCache.get(func) == false) return Function_Continue;
 
 		Lua.getglobal(lua, func);
 		if (Lua.type(lua, -1) != Lua.LUA_TFUNCTION) {
-			funcCache.set(func, false);
 			Lua.pop(lua, 1);
 			return Function_Continue;
 		}
-		funcCache.set(func, true);
 		for (a in args) Convert.toLua(lua, a);
 		var status:Int = Lua.pcall(lua, args.length, 1, 0);
 		if (status != Lua.LUA_OK) {

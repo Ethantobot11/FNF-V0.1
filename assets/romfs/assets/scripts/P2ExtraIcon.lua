@@ -167,10 +167,14 @@ function updateHealthBarColors()
     if not customHbReady then return end
     local activeGfMode = getProperty('gfSection') or isGfTurn
     local activeChar = activeGfMode and 'gf' or 'dad'
-    local r, g, b = getHealthbarColor(activeChar)
-    setShaderFloat('customHb', 'targetColorR', r)
-    setShaderFloat('customHb', 'targetColorG', g)
-    setShaderFloat('customHb', 'targetColorB', b)
+    -- Shaders are not available on 3DS, but tinting the sprite color works.
+    local col = getProperty(activeChar .. '.healthColor')
+    if col == nil then
+        local r, g, b = getHealthbarColor(activeChar)
+        col = 0xFF000000 | (math.floor(r * 255) << 16) | (math.floor(g * 255) << 8) | math.floor(b * 255)
+    end
+    setProperty('customHb.color', col)
+    setProperty('healthBarDad.color', col)
 end
 
 function onUpdatePost(elapsed)
@@ -219,21 +223,21 @@ function onUpdatePost(elapsed)
             end
         end
 
-        -- Keep the three health icons centered and separated so the losing
-        -- frame of each one stays visible on the small screen.
+        -- Classic FNF HUD layout: opponent icon on the left, GF icon next to
+        -- it and the player icon on the right, all fully on screen.
         ensureOrder('iconP1', 55)
-        setProperty('iconP2.x', 260)
+        setProperty('iconP2.x', 16)
         setProperty('iconP2.y', hbY - 150)
         ensureOrder('iconP2', 50)
 
         if icon3Ready then
-            setProperty('icon3.x', 440)
+            setProperty('icon3.x', 160)
             setProperty('icon3.y', hbY - 150)
             ensureOrder('icon3', 45)
         end
 
-        setProperty('iconP1.x', 620)
-        setProperty('iconP1.y', hbY - 140)
+        setProperty('iconP1.x', 832)
+        setProperty('iconP1.y', hbY - 150)
 
         if activeGfMode ~= lastGfMode then
             lastGfMode = activeGfMode

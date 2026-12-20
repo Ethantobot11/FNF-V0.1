@@ -51,6 +51,8 @@ class CitroAnimate extends CitroObject {
     /** Animations that reference atlas frames by name instead of the t3x "frame-N" convention. */
     public var animFrameNames:Map<String, Array<String>> = new Map();
     static var warnedAnims:Map<String, Bool> = new Map();
+    /** When >= 0 the animation is pinned to this frame (used for sustain holds). */
+    public var freezeAtFrame:Int = -1;
 
     public function new(?ceaFile:String, defaultAnim:String = "") {
         super();
@@ -242,6 +244,13 @@ class CitroAnimate extends CitroObject {
         animFrameNames.set(name, frameNames);
     }
 
+    public function freezeFrame(index:Int):Void {
+        freezeAtFrame = index;
+        if (curFrames.length > 0) {
+            frame = index >= 0 && index < curFrames.length ? index : curFrames.length - 1;
+        }
+    }
+
     public function play(animation:String, ?force:Bool = false):Bool {
         if (isDestroyed || atlasSprite == null) return false;
         if (!force && animation == curAnim && curFrames.length > 0 && !finished) return true;
@@ -277,6 +286,7 @@ class CitroAnimate extends CitroObject {
 
         curFrames = list;
         curAnim = animation;
+        freezeAtFrame = -1;
         frame = 0;
         timeLeft = 1000 / framerate;
         finished = false;
@@ -293,7 +303,9 @@ class CitroAnimate extends CitroObject {
         if (scale == null) return false; 
         super.update(); 
 
-        if ((timeLeft -= CitroG.deltaTime) < 1) {
+        if (freezeAtFrame >= 0) {
+            frame = freezeAtFrame < curFrames.length ? freezeAtFrame : curFrames.length - 1;
+        } else if ((timeLeft -= CitroG.deltaTime) < 1) {
             timeLeft = 1000 / framerate;
             frame++;
             if (frame >= curFrames.length) {

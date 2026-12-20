@@ -244,7 +244,12 @@ class Character extends CitroAnimate {
     }
 
     public function sing(animName:String, restart:Bool):Void {
-        if (restart || lastAnim != animName || finished) playAnim(animName, true);
+        if (restart || lastAnim != animName) {
+            playAnim(animName, restart);
+            // Hold notes keep the second sing frame instead of replaying the
+            // whole animation for every sustain piece.
+            if (!restart) freezeFrame(1);
+        }
         var stepMs:Float = PlayState.instance != null ? PlayState.instance.crochet / 4 : 100;
         holdTimer = stepMs * 1.1 * singDuration;
     }
