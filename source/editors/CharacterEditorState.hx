@@ -209,8 +209,7 @@ class CharacterEditorState extends MusicBeatState {
         
         if (HID.keyPressed(HIDKey.Y)) saveCharacter();
         if (HID.keyPressed(HIDKey.X)) loadCharacter();
-        
-        char.update();
+
         ghostChar.x = char.x;
         ghostChar.y = char.y;
     }
