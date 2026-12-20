@@ -2,14 +2,13 @@ package editors;
 
 import citro.CitroG;
 import citro.state.CitroState;
-import citro.object.CitroText;
 import citro.object.CitroSprite;
 import Controls;
 
 class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;
     var options:Array<String> = ['Character Editor', 'Charting State', 'Dialogue Editor', 'Lua Editor', 'Noteskin Editor', 'Note Splash Editor'];
-    var menuItems:Array<CitroText> = [];
+    var menuItems:Array<Alphabet> = [];
     
 
     override public function create():Void {
@@ -29,15 +28,13 @@ class EditorMenuState extends MusicBeatState {
         bgbottom.screenCenter();
         CitroG.state.members.push(bgbottom);
         
-        var title = new CitroText(0, 40, "SELECT EDITOR");
-        title.alignment = CENTER;
-        title.scale.set(0.7, 0.7);
+        var title = new Alphabet(0, 40, "SELECT EDITOR", true, 0.7);
+        title.autoCenter = true;
         CitroG.state.members.push(title);
 
         for (i in 0...options.length) {
-            var item = new CitroText(0, 70 + (i * 32), options[i]);
-            item.alignment = CENTER;
-            item.scale.set(0.6, 0.6);
+            var item = new Alphabet(0, 70 + (i * 32), options[i], true, 0.6);
+            item.autoCenter = true;
             menuItems.push(item);
             CitroG.state.members.push(item);
         }
@@ -75,11 +72,11 @@ class EditorMenuState extends MusicBeatState {
 
         for (i in 0...menuItems.length) {
             if (i == curSelected) {
-                menuItems[i].color = 0xFFFFD700;
-                menuItems[i].scale.set(0.6, 0.6);
+                menuItems[i].setTint(0xFFFFD700);
+                menuItems[i].setAlpha(1.0);
             } else {
-                menuItems[i].color = 0xFFFFFFFF;
-                menuItems[i].scale.set(0.5, 0.5);
+                menuItems[i].setTint(0xFFFFFFFF);
+                menuItems[i].setAlpha(0.6);
             }
         }
     }
