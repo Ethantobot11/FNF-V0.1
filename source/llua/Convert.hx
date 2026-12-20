@@ -9,6 +9,14 @@ class Convert {
 			Lua.pushnil(l);
 			return 1;
 		}
+		// A Class value has no Lua representation; matching it against the
+		// TClass(...) patterns below can crash hxcpp's dynamic_cast.
+		switch (Type.typeof(v)) {
+			case TClass(c) if ((c : Dynamic) == (Class : Dynamic)):
+				Lua.pushnil(l);
+				return 1;
+			default:
+		}
 		switch (Type.typeof(v)) {
 			case TBool:
 				Lua.pushboolean(l, v == true ? 1 : 0);

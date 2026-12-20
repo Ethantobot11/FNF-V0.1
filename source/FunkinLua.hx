@@ -272,8 +272,23 @@ class FunkinLua {
 			|| Std.isOfType(obj, haxe.ds.ObjectMap) || Std.isOfType(obj, haxe.ds.EnumValueMap);
 	}
 
+	static function isClassVal(v:Dynamic):Bool {
+		if (v == null) return false;
+		return switch (Type.typeof(v)) {
+			case TClass(c): (c : Dynamic) == (Class : Dynamic);
+			default: false;
+		}
+	}
+
 	static function getFieldSafe(obj:Dynamic, field:String):Dynamic {
 		if (obj == null) return null;
+		// Std.isOfType on a Class value crashes hxcpp's dynamic_cast, so
+		// resolve static fields before any isOfType check.
+		switch (Type.typeof(obj)) {
+			case TClass(c) if ((c : Dynamic) == (Class : Dynamic)):
+				return try Reflect.field(obj, field) catch (e:Dynamic) null;
+			default:
+		}
 		if (Std.isOfType(obj, Array)) {
 			var arr:Array<Dynamic> = cast obj;
 			if (field == 'length') return arr.length;
@@ -299,6 +314,14 @@ class FunkinLua {
 
 	static function setFieldSafe(obj:Dynamic, field:String, value:Dynamic):Bool {
 		if (obj == null) return false;
+		switch (Type.typeof(obj)) {
+			case TClass(c) if ((c : Dynamic) == (Class : Dynamic)):
+				try {
+					Reflect.setField(obj, field, value);
+					return true;
+				} catch (e:Dynamic) return false;
+			default:
+		}
 		if (Std.isOfType(obj, Array)) {
 			var arr:Array<Dynamic> = cast obj;
 			var idx:Null<Int> = Std.parseInt(field);
@@ -394,13 +417,13 @@ class FunkinLua {
 				if (cur == null) return null;
 				i++;
 			}
-			return cur;
+			return isClassVal(cur) ? null : cur;
 		}
 		if (parts.length == 1) {
 			Lua.getglobal(lua, parts[0]);
 			var o:Dynamic = Convert.fromLua(lua, -1);
 			Lua.pop(lua, 1);
-			return o;
+			return isClassVal(o) ? null : o;
 		}
 		return null;
 	}
@@ -421,8 +444,9 @@ class FunkinLua {
 
 	/** Lua often hands us numeric strings ("0.35"); make them match the target field type. */
 	static function coerceForField(holder:Dynamic, field:String, value:Dynamic):Dynamic {
-		if (holder == null) return value;
+		if (holder == null || isClassVal(value)) return value;
 		var cur:Dynamic = getFieldSafe(holder, field);
+		if (isClassVal(cur)) return value;
 		if (Std.isOfType(cur, Float)) {
 			if (Std.isOfType(value, Int)) return (cast value : Float);
 			if (Std.isOfType(value, String)) {
@@ -441,11 +465,11 @@ class FunkinLua {
 	}
 
 	static function convertGet(path:String, root:Dynamic, value:Dynamic):Dynamic {
-		if (root == null || value == null || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
+		if (root == null || value == null || isClassVal(value) || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
 		var field:String = lastField(path);
 		var s:Float = coordinateScale(path, root);
 		if (isXY(field)) return num(value, 0) / s;
-		if (Std.isOfType(root, CitroText)) {
+		if (!isClassVal(root) && Std.isOfType(root, CitroText)) {
 			var txt:CitroText = cast root;
 			if (field == 'width') return (txt.fieldWidth > 0 ? txt.fieldWidth : num(value, 0)) / s;
 			if (field == 'height') return num(value, 0) / s;
@@ -454,10 +478,10 @@ class FunkinLua {
 	}
 
 	static function convertSet(path:String, root:Dynamic, holder:Dynamic, field:String, value:Dynamic):Dynamic {
-		if (value == null || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
+		if (value == null || isClassVal(value) || isRawPath(path) || !(Std.isOfType(value, Int) || Std.isOfType(value, Float))) return value;
 		var s:Float = coordinateScale(path, root);
 		if (isXY(field)) return num(value, 0) * s;
-		if (Std.isOfType(holder, CitroText) && (field == 'width' || field == 'height')) return num(value, 0) * s;
+		if (!isClassVal(holder) && Std.isOfType(holder, CitroText) && (field == 'width' || field == 'height')) return num(value, 0) * s;
 		return value;
 	}
 
@@ -499,6 +523,7 @@ class FunkinLua {
 			if (cur == null) return null;
 			i++;
 		}
+		if (isClassVal(cur)) return null;
 		return convertGet(path, root, cur);
 	}
 
@@ -525,19 +550,21 @@ class FunkinLua {
 				i++;
 			}
 			var field:String = parts[parts.length - 1];
-			if (Std.isOfType(holder, CitroText) && field == 'width') {
-				(cast holder:CitroText).fieldWidth = vs(num(value, 0));
-				return true;
-			}
-			if (Std.isOfType(holder, CitroSprite) && field == 'frame') {
-				(cast holder:CitroSprite).frame = intVal(value, 0);
-				return true;
-			}
-			if (Std.isOfType(holder, PlayState.CamFollowPoint) && (field == 'x' || field == 'y')) {
-				var cf:PlayState.CamFollowPoint = cast holder;
-				var v:Float = num(value, 0) * coordinateScale(path, root);
-				if (field == 'x') cf.x = v; else cf.y = v;
-				return true;
+			if (!isClassVal(holder)) {
+				if (Std.isOfType(holder, CitroText) && field == 'width') {
+					(cast holder:CitroText).fieldWidth = vs(num(value, 0));
+					return true;
+				}
+				if (Std.isOfType(holder, CitroSprite) && field == 'frame') {
+					(cast holder:CitroSprite).frame = intVal(value, 0);
+					return true;
+				}
+				if (Std.isOfType(holder, PlayState.CamFollowPoint) && (field == 'x' || field == 'y')) {
+					var cf:PlayState.CamFollowPoint = cast holder;
+					var v:Float = num(value, 0) * coordinateScale(path, root);
+					if (field == 'x') cf.x = v; else cf.y = v;
+					return true;
+				}
 			}
 			return setFieldSafe(holder, field, convertSet(path, root, holder, field, coerceForField(holder, field, value)));
 		}
@@ -578,7 +605,7 @@ class FunkinLua {
 
 	static function midpoint(o:Dynamic, axis:String):Float {
 		if (o == null) return 0;
-		if (Std.isOfType(o, CitroCamera)) {
+		if (!isClassVal(o) && Std.isOfType(o, CitroCamera)) {
 			var cam:CitroCamera = cast o;
 			return (axis == 'x' ? cam.x + CitroG.WIDTH / 2 : cam.y + CitroG.HEIGHT / 2) / VS;
 		}
@@ -825,14 +852,14 @@ class FunkinLua {
 		});
 		Lua_helper.add_callback(lua, "getObjectOrder", function(obj:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
-			if (o == null || PlayState.instance == null) return -1;
+			if (o == null || isClassVal(o) || PlayState.instance == null) return -1;
 			var idx:Int = PlayState.instance.cam.members.indexOf(cast o);
 			if (idx != -1) return idx;
 			return PlayState.instance.members.indexOf(cast o);
 		});
 		Lua_helper.add_callback(lua, "setObjectOrder", function(obj:Dynamic, position:Dynamic) {
 			var o:Dynamic = getObject(str(obj));
-			if (o == null || PlayState.instance == null) return null;
+			if (o == null || isClassVal(o) || PlayState.instance == null) return null;
 			var stateObj:CitroObject = cast o;
 			var members:Array<CitroObject>;
 			if (PlayState.instance.members.indexOf(stateObj) != -1) members = PlayState.instance.members;
