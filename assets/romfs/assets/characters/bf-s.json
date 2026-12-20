@@ -207,7 +207,7 @@
 		330
 	],
 	"healthicon": "bf-s",
-	"flip_x": false,
+	"flip_x": true,
 	"healthbar_colors": [
 		49,
 		176,
@@ -218,6 +218,6 @@
 		120
 	],
 	"sing_duration": 4,
-	"scale": 0.7,
+	"scale": 0.9,
 	"_editor_isPlayer": true
 }
