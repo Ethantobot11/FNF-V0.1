@@ -132,10 +132,27 @@ class LuaEditorState extends MusicBeatState {
 		refresh();
 	}
 
+	static function mkdirs(dir:String):Void {
+		#if sys
+		if (dir == null || dir.length == 0 || sys.FileSystem.exists(dir)) return;
+		mkdirs(dir.substr(0, dir.lastIndexOf('/')));
+		sys.FileSystem.createDirectory(dir);
+		#end
+	}
+
 	function save():Void {
 		try {
-			File.saveContent(path, lines.join('\n'));
-			statusText.text = 'Saved ' + lines.length + ' lines';
+			var target:String = path;
+			if (path.startsWith('romfs:')) {
+				// RomFS is read-only on 3DS. Save an override in a mod folder
+				// instead; ModManager loads it on the next launch.
+				var idx:Int = path.indexOf('/assets/');
+				var rel:String = idx == -1 ? path.substr(path.lastIndexOf('/') + 1) : path.substr(idx + 8);
+				target = 'sdmc:/FNF/mods/editor_override/' + rel;
+				mkdirs(target.substr(0, target.lastIndexOf('/')));
+			}
+			File.saveContent(target, lines.join('\n'));
+			statusText.text = target == path ? 'Saved ' + lines.length + ' lines' : 'Saved override: ' + clip(target, 36);
 		} catch (e:Dynamic) {
 			statusText.text = 'Save failed: ' + clip(Std.string(e), 40);
 		}

@@ -117,6 +117,16 @@ class PlayState extends MusicBeatState {
     
     public var stageBg:CitroSprite;
     public var stageFront:CitroSprite;
+
+    var phillySky:CitroSprite;
+    var phillyCity:CitroSprite;
+    var phillyWindow:CitroSprite;
+    var phillyBehindTrain:CitroSprite;
+    var phillyStreet:CitroSprite;
+    var phillyTrain:CitroSprite;
+    var phillyTrainMoving:Bool = false;
+    var phillyLightIndex:Int = -1;
+    static var phillyLightsColors:Array<Int> = [0xFF31A2FD, 0xFF31FD8C, 0xFFFB33F5, 0xFFFD4531, 0xFFFBA633];
     
     public var inCutscene:Bool = false;
 
@@ -222,6 +232,37 @@ class PlayState extends MusicBeatState {
             var frontScale:Float = StageData.SCALE * 1.1 * 2560 / stageFront.sheetWidth;
             stageFront.scale.set(frontScale, frontScale);
             cam.add(stageFront);
+        } else if (stageName == 'philly') {
+            phillySky = new CitroSprite(-100 * StageData.SCALE, 0);
+            phillySky.loadGraphic(Paths.image('philly/sky'));
+            phillySky.scale.set(StageData.SCALE, StageData.SCALE);
+            cam.add(phillySky);
+
+            phillyCity = new CitroSprite(-10 * StageData.SCALE, 0);
+            phillyCity.loadGraphic(Paths.image('philly/city'));
+            phillyCity.scale.set(StageData.SCALE * 0.85, StageData.SCALE * 0.85);
+            cam.add(phillyCity);
+
+            phillyWindow = new CitroSprite(phillyCity.x, phillyCity.y);
+            phillyWindow.loadGraphic(Paths.image('philly/window'));
+            phillyWindow.scale.set(StageData.SCALE * 0.85, StageData.SCALE * 0.85);
+            phillyWindow.alpha = 0;
+            cam.add(phillyWindow);
+
+            phillyBehindTrain = new CitroSprite(-40 * StageData.SCALE, 50 * StageData.SCALE);
+            phillyBehindTrain.loadGraphic(Paths.image('philly/behindTrain'));
+            phillyBehindTrain.scale.set(StageData.SCALE, StageData.SCALE);
+            cam.add(phillyBehindTrain);
+
+            phillyTrain = new CitroSprite(2000 * StageData.SCALE, 360 * StageData.SCALE);
+            phillyTrain.loadGraphic(Paths.image('philly/train'));
+            phillyTrain.scale.set(StageData.SCALE, StageData.SCALE);
+            cam.add(phillyTrain);
+
+            phillyStreet = new CitroSprite(-40 * StageData.SCALE, 50 * StageData.SCALE);
+            phillyStreet.loadGraphic(Paths.image('philly/street'));
+            phillyStreet.scale.set(StageData.SCALE, StageData.SCALE);
+            cam.add(phillyStreet);
         }
         
         parseEvents();
@@ -801,6 +842,7 @@ class PlayState extends MusicBeatState {
         var beat:Int = Math.floor(songPosition / crochet);
         if (startedCountdown && beat != lastBeat) {
             lastBeat = beat;
+            if (phillyTrain != null) phillyBeat(beat);
             if (gf != null) gf.onBeat(beat);
             if (dad != null) dad.onBeat(beat);
             if (boyfriend != null) boyfriend.onBeat(beat);
@@ -847,6 +889,7 @@ class PlayState extends MusicBeatState {
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
         cam.x = camCurrentX + (cam.targetOffset != null ? cam.targetOffset.x : 0);
         cam.y = camCurrentY + (cam.targetOffset != null ? cam.targetOffset.y : 0);
+        updatePhilly(elapsed);
         
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
             var ev = eventNotes.shift();
@@ -1209,6 +1252,27 @@ class PlayState extends MusicBeatState {
     public function getStrumIndex(note:Note):Int { return note.mustPress ? (note.noteData + 4) : note.noteData; }
 
     
+    function phillyBeat(beat:Int):Void {
+        if (phillyWindow != null && beat % 4 == 0) {
+            phillyLightIndex = (phillyLightIndex + 1 + CitroG.random.integer(0, phillyLightsColors.length - 2)) % phillyLightsColors.length;
+            phillyWindow.color = cast phillyLightsColors[phillyLightIndex];
+            phillyWindow.alpha = 1;
+        }
+        if (beat % 8 == 4 && !phillyTrainMoving && CitroG.random.boolean(30)) {
+            phillyTrainMoving = true;
+            CitroG.sound.play(Paths.sound('train_passes'), 0.7);
+        }
+    }
+
+    function updatePhilly(elapsed:Float):Void {
+        if (phillyTrain == null || !phillyTrainMoving) return;
+        phillyTrain.x -= 400 * StageData.SCALE * elapsed * 60;
+        if (phillyTrain.x < -2000 * StageData.SCALE) {
+            phillyTrain.x = 2000 * StageData.SCALE;
+            phillyTrainMoving = false;
+        }
+    }
+
     public function moveCamera(isDad:Bool):Void {
         var c = isDad ? dad : boyfriend;
         if (c == null) return;
