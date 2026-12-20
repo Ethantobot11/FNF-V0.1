@@ -21,6 +21,7 @@ private typedef ChangerOption = {
 class GameplayChangersSubstate extends CitroSubState {
 	var opts:Array<ChangerOption> = [];
 	var texts:Array<Alphabet> = [];
+	var checkboxes:Array<CheckboxThingie> = [];
 	var descText:Alphabet;
 	var cur:Int = 0;
 
@@ -50,7 +51,14 @@ class GameplayChangersSubstate extends CitroSubState {
 		];
 
 		label(10, 6, 'GAMEPLAY CHANGERS', 0.5, false);
-		for (i in 0...opts.length) texts.push(label(20, 40 + i * 26, '', 0.45, false));
+		for (i in 0...opts.length) {
+			texts.push(label(20, 40 + i * 26, '', 0.45, false));
+			var cb = new CheckboxThingie(3, 40 + i * 26, get(opts[i].key) == true);
+			cb.scale.set(0.16, 0.16);
+			cb.visible = opts[i].type == 'bool';
+			add(cb);
+			checkboxes.push(cb);
+		}
 
 		label(10, 12, 'UP/DOWN  select      LEFT/RIGHT  change', 0.35, true);
 		label(10, 30, 'A  toggle      SELECT  reset all      B  back', 0.35, true);
@@ -78,7 +86,7 @@ class GameplayChangersSubstate extends CitroSubState {
 
 	function valueText(o:ChangerOption):String {
 		return switch (o.type) {
-			case 'bool': get(o.key) == true ? '[X]' : '[ ]';
+			case 'bool': '';
 			case 'float': Std.string(Math.round(Std.parseFloat(Std.string(get(o.key))) * 100) / 100) + 'x';
 			default: Std.string(get(o.key));
 		}
@@ -87,6 +95,7 @@ class GameplayChangersSubstate extends CitroSubState {
 	function refreshRow(i:Int):Void {
 		texts[i].text = opts[i].name + ':  ' + valueText(opts[i]);
 		texts[i].setAlpha(i == cur ? 1.0 : 0.55);
+		if (i < checkboxes.length) checkboxes[i].daValue = get(opts[i].key) == true;
 	}
 
 	function refreshDesc():Void {
