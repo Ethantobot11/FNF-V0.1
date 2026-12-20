@@ -23,6 +23,7 @@ jobs:
             artifactPath: |
               buildFiles/*.cia
               buildFiles/*.3dsx
+              buildFiles/3dsx-assets.zip
          # - name: Wii U
          #   os: ubuntu-latest
          #   buildArgs: "wiiu -D final -D cafe"
@@ -139,3 +140,4 @@ jobs:
           files: |
             buildFiles/*.cia
             buildFiles/*.3dsx
+            buildFiles/3dsx-assets.zip
