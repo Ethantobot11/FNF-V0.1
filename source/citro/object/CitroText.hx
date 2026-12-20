@@ -31,18 +31,19 @@ enum abstract BorderStyle(Int) {
 #include "haxe3ds_Utils.h"
 
 static C2D_Font fnt = NULL;
+static C2D_TextBuf sbuf = NULL;
+C2D_Text c2dText;
 
 const Float offsets[8][2] = {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 namespace textUtil {
 void createText(citro::object::CitroText_obj* value) {
-	if (value->sbuf == NULL) value->sbuf = C2D_TextBufNew(512);
-	C2D_TextBufClear(value->sbuf);
-	C2D_TextFontParse(&value->c2dText, value->defaultFont ? value->defaultFont : fnt, value->sbuf, value->text.utf8_str());
-	C2D_TextOptimize(&value->c2dText);
+	C2D_TextBufClear(sbuf);
+	C2D_TextFontParse(&c2dText, value->defaultFont ? value->defaultFont : fnt, sbuf, value->text.utf8_str());
+	C2D_TextOptimize(&c2dText);
 
 	float width, height;
-	C2D_TextGetDimensions(&value->c2dText, value->scale->x, value->scale->y, &width, &height);
+	C2D_TextGetDimensions(&c2dText, value->scale->x, value->scale->y, &width, &height);
 	value->width = width;
 	value->height = height;
 }
@@ -52,7 +53,7 @@ void createText(citro::object::CitroText_obj* value) {
 #include <citro2d.h>
 #include <citro3d.h>
 ')
-@:headerClassCode('C2D_Font defaultFont; C2D_TextBuf sbuf; C2D_Text c2dText;')
+@:headerClassCode('C2D_Font defaultFont;')
 class CitroText extends CitroObject {
 	
 	public var text:String = "";
@@ -81,34 +82,21 @@ class CitroText extends CitroObject {
 		this.text = Text;
 
 		untyped __cpp__('
-			if (fnt == NULL) fnt = C2D_FontLoadSystem(CFG_REGION_USA);
-			this->defaultFont = NULL;
-			this->sbuf = C2D_TextBufNew(512);
-			textUtil::createText(this);
-		');
+			if (sbuf == NULL) {
+				fnt = C2D_FontLoadSystem(CFG_REGION_USA);
+				sbuf = C2D_TextBufNew(512);
+			} textUtil::createText(this) // {0}
+		', this.scale);
 	}
 
 		
-	var lastText:String = null;
-	var lastScaleX:Float = -1;
-	var lastScaleY:Float = -1;
-	var fontDirty:Bool = true;
-
 	override function update():Bool {
 		if (text.length == 0 || !super.update()) {
 			return false;
 		}
 
-		var needsParse:Bool = fontDirty || text != lastText || scale.x != lastScaleX || scale.y != lastScaleY;
-		if (needsParse) {
-			lastText = text;
-			lastScaleX = scale.x;
-			lastScaleY = scale.y;
-			fontDirty = false;
-		}
-
 		untyped __cpp__('
-			if ({1}) textUtil::createText(this);
+			textUtil::createText(this);
 			float newX = x, sw = scale->x, sh = scale->y;
 
 			u32 fl = C2D_WithColor;
@@ -131,27 +119,26 @@ class CitroText extends CitroObject {
 				CONVERT_TO_COMPATIBLE_COLOR(borderColor)
 				switch(borderStyle) {
 					case 1: {
-						for (int i = 0; i < 8; i++) C2D_DrawText(&this->c2dText, fl, (offsets[i][0] * borderSize), (offsets[i][1] * borderSize), 0, 1, 1, finalColor);
+						for (int i = 0; i < 8; i++) C2D_DrawText(&c2dText, fl, (offsets[i][0] * borderSize), (offsets[i][1] * borderSize), 0, 1, 1, finalColor);
 						break;
 					}
 					case 2: {
-						for (int i = 1; i < borderSize + 1; i++) C2D_DrawText(&this->c2dText, fl, -i, i, 0, 1, 1, finalColor);
+						for (int i = 1; i < borderSize + 1; i++) C2D_DrawText(&c2dText, fl, -i, i, 0, 1, 1, finalColor);
 						break;
 					}
 				}
 			}
 
 			CONVERT_TO_COMPATIBLE_COLOR(color)
-			C2D_DrawText(&this->c2dText, fl, 0, 0, 0, 1, 1, finalColor);
+			C2D_DrawText(&c2dText, fl, 0, 0, 0, 1, 1, finalColor);
 			C2D_ViewRestore(&matrix)
-		', bottom, needsParse);
+		', bottom);
 
 		return true;
 	}
 
 	
 	public function loadFont(path:String):Bool {
-		fontDirty = true;
 		var success = false;
 		if (CitroG.caches.cache.exists(path)) {
 			untyped __cpp__('
@@ -181,9 +168,6 @@ class CitroText extends CitroObject {
 	override function destroy()
 	{
 		super.destroy();
-		untyped __cpp__('
-			defaultFont = nullptr;
-			if (this->sbuf != NULL) { C2D_TextBufDelete(this->sbuf); this->sbuf = NULL; }
-		');
+		untyped __cpp__('defaultFont = nullptr;');
 	}
 }
