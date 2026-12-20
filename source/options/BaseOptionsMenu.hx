@@ -13,6 +13,7 @@ class BaseOptionsMenu extends MusicBeatState {
     public var optionsArray:Array<Option> = [];
     public var menuItems:Array<Alphabet> = [];
     public var descText:Alphabet;
+    public var checkboxes:Array<CheckboxThingie> = [];
     public var curSelected:Int = 0;
     
     public var bg:CitroSprite;
@@ -42,6 +43,11 @@ class BaseOptionsMenu extends MusicBeatState {
             item.setTint(0xFF000000);
             CitroG.state.members.push(item);
             menuItems.push(item);
+
+            var checkbox = new CheckboxThingie(2, 60 + (i * 30), optionsArray[i].getValue() == true);
+            checkbox.visible = optionsArray[i].type == 'bool';
+            CitroG.state.members.push(checkbox);
+            checkboxes.push(checkbox);
         }
 
         changeSelection(0);
@@ -122,7 +128,8 @@ class BaseOptionsMenu extends MusicBeatState {
             var valStr:String = '';
             switch (option.type) {
                 case 'bool':
-                    valStr = option.getValue() ? '[X]' : '[ ]';
+                    valStr = '';
+                    if (curSelected < checkboxes.length) checkboxes[curSelected].daValue = option.getValue() == true;
                 case 'int', 'float', 'percent':
                     valStr = Std.string(option.getValue());
                 case 'string':
