@@ -70,14 +70,28 @@ class CitroCache {
     }
 
     public function clear() {
+        // Keep CWAVs that are still playing (music persists across states).
+        var keep:Map<String, Bool> = new Map();
+        var music = citro.CitroG.sound.currentMusic;
+        if (music != null && music.path != null) keep.set(music.path, true);
+        for (s in citro.CitroG.sound.activeSounds) {
+            if (s != null && s.path != null) keep.set(s.path, true);
+        }
+        var kept:Array<{key:String, ptr:VoidPtr}> = [];
+        for (key in keep.keys()) {
+            if (cache.exists(key)) kept.push({key: key, ptr: cache.get(key)});
+        }
+
         var keys = [];
         for (key in cache.keys()) {
             keys.push(key);
         }
         for (key in keys) {
+            if (keep.exists(key)) continue;
             freeMemory(key);
         }
         cache.clear();
         meta.clear();
+        for (e in kept) cache.set(e.key, e.ptr);
     }
 }

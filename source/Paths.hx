@@ -18,6 +18,14 @@ class Paths {
 		'sdmc:/FNF/assets/'
 	];
 
+	/** Extra in-ROM asset roots (week-specific assets, like Psych's week3 folder). */
+	public static var EXTRA_BASES:Array<String> = [
+		'romfs:/assets/week3/',
+		'sdmc:/3ds/FNF/romfs/assets/week3/',
+		'sdmc:/3ds/FNF/assets/week3/',
+		'sdmc:/FNF/assets/week3/'
+	];
+
 	
 	public static function resolve(key:String):Null<String> {
 		#if sys
@@ -27,6 +35,10 @@ class Paths {
 		}
 		final b:String = BASE + key;
 		if (FileSystem.exists(b)) return b;
+		for (base in EXTRA_BASES) {
+			final p:String = base + key;
+			if (FileSystem.exists(p)) return p;
+		}
 		// 3DSX has no embedded RomFS, so fall back to the SD card layout.
 		for (base in SD_BASES) {
 			final p:String = base + key;
@@ -79,6 +91,7 @@ class Paths {
 	static function roots():Array<String> {
 		final r:Array<String> = ModManager.activePaths().copy();
 		r.push(BASE);
+		for (base in EXTRA_BASES) r.push(base);
 		for (base in SD_BASES) r.push(base);
 		return r;
 	}

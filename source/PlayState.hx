@@ -194,6 +194,12 @@ class PlayState extends MusicBeatState {
         sectionBoundaries.push(accTime + 10000);
         
         var stageName:String = SONG.stage != null && SONG.stage.length > 0 ? SONG.stage : 'stage';
+        // Week 3 / Pico uses the Philly stage even when the chart has no stage field.
+        if (stageName == 'stage') {
+            var p1:String = SONG.player1 != null ? SONG.player1.toLowerCase() : '';
+            var p2:String = SONG.player2 != null ? SONG.player2.toLowerCase() : '';
+            if (p1.startsWith('pico') || p2.startsWith('pico')) stageName = 'philly';
+        }
         stageData = StageData.getStageFile(stageName);
         defaultCamZoom = stageData.defaultZoom;
         isPixelStage = stageData.isPixelStage;
