@@ -20,7 +20,9 @@ jobs:
             os: ubuntu-latest
             buildArgs: "3ds -D haxe3ds -D final -D LUA_ALLOWED"
             artifactName: 3DSBuild
-            artifactPath: "buildFiles/*.cia"
+            artifactPath: |
+              buildFiles/*.cia
+              buildFiles/*.3dsx
          # - name: Wii U
          #   os: ubuntu-latest
          #   buildArgs: "wiiu -D final -D cafe"

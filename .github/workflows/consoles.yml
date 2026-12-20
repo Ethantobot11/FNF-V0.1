@@ -212,6 +212,23 @@ jobs:
           # LUA_ALLOWED is set in 3dsSettings.json (haxe3ds ignores extra -D arguments)
           haxelib run haxe3ds -c
 
+      - name: Build 3DSX alongside the CIA (3DS)
+        if: inputs.name == 'Nintendo 3DS'
+        run: |
+          cp buildFiles/output.cia /tmp/output.cia
+          python3 - <<'PY'
+          import json
+          p = '3dsSettings.json'
+          with open(p) as f:
+              cfg = json.load(f)
+          cfg['settings']['compileAsCIA'] = False
+          with open(p, 'w') as f:
+              json.dump(cfg, f, indent=4)
+          PY
+          haxelib run haxe3ds -c || true
+          cp /tmp/output.cia buildFiles/output.cia
+          ls -la buildFiles
+
       - name: Verify RomFS Inside Built CIA (3DS)
         if: always() && inputs.name == 'Nintendo 3DS'
         run: |
