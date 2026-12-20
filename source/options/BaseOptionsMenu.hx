@@ -2,7 +2,6 @@ package options;
 
 import citro.CitroG;
 import citro.state.CitroState;
-import citro.object.CitroText;
 import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
@@ -12,8 +11,8 @@ import ClientPrefs;
 class BaseOptionsMenu extends MusicBeatState {
     public var title:String = 'Options';
     public var optionsArray:Array<Option> = [];
-    public var menuItems:Array<CitroText> = [];
-    public var descText:CitroText;
+    public var menuItems:Array<Alphabet> = [];
+    public var descText:Alphabet;
     public var curSelected:Int = 0;
     
     public var bg:CitroSprite;
@@ -29,27 +28,18 @@ class BaseOptionsMenu extends MusicBeatState {
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
-        var titleText = new CitroText(0, 20, title);
-        titleText.scale.set(0.5, 0.5);
-        titleText.bottom = false;
-        titleText.screenCenter(X);
-        titleText.color = 0xFF000000;
-        titleText.loadFont(Paths.font("vcr.bcfnt"));
+        var titleText = new Alphabet(0, 20, title, true, 0.5);
+        titleText.autoCenter = true;
+        titleText.setTint(0xFF000000);
         CitroG.state.members.push(titleText);
 
-        descText = new CitroText(20, 200, '');
-        descText.scale.set(0.35, 0.35);
-        descText.bottom = false;
-        descText.color = 0xFF000000;
-        descText.loadFont(Paths.font("vcr.bcfnt"));
+        descText = new Alphabet(20, 200, '', true, 0.35);
+        descText.setTint(0xFF000000);
         CitroG.state.members.push(descText);
 
         for (i in 0...optionsArray.length) {
-            var item = new CitroText(20, 60 + (i * 30), optionsArray[i].name);
-            item.scale.set(0.4, 0.4);
-            item.bottom = false;
-            item.color = 0xFF000000;
-            item.loadFont(Paths.font("vcr.bcfnt"));
+            var item = new Alphabet(20, 60 + (i * 30), optionsArray[i].name, true, 0.4);
+            item.setTint(0xFF000000);
             CitroG.state.members.push(item);
             menuItems.push(item);
         }
@@ -121,7 +111,7 @@ class BaseOptionsMenu extends MusicBeatState {
         descText.text = optionsArray[curSelected].description;
         
         for (i in 0...menuItems.length) {
-            menuItems[i].alpha = (i == curSelected) ? 1.0 : 0.6;
+            menuItems[i].setAlpha((i == curSelected) ? 1.0 : 0.6);
         }
         
         updateTextFrom(optionsArray[curSelected]);
