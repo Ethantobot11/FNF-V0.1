@@ -2,6 +2,7 @@ package;
 
 import citro.object.CitroGroup;
 import citro.object.CitroAnimate;
+import citro.backend.CitroColor;
 
 /**
  * Minimal Alphabet port: draws text from alphabet.cea, one animated glyph per
@@ -12,17 +13,30 @@ class Alphabet extends CitroGroup {
 	public var bold:Bool = true;
 	public var letterScale:Float = 1;
 	public var spacing:Float = 2;
+	public var autoCenter:Bool = false;
+	public var screenWidth:Float = 400;
+
+	public var textWidth(default, null):Float = 0;
 
 	var letters:Array<CitroAnimate> = [];
 	var startX:Float = 0;
 	var startY:Float = 0;
 
-	public function new(x:Float = 0, y:Float = 0, text:String = '', bold:Bool = true) {
+	public function new(x:Float = 0, y:Float = 0, text:String = '', bold:Bool = true, scale:Float = 1) {
 		super();
 		startX = x * StageData.SCALE;
 		startY = y * StageData.SCALE;
 		this.bold = bold;
+		this.letterScale = scale;
 		this.text = text;
+	}
+
+	public function setAlpha(value:Float):Void {
+		for (l in letters) l.alpha = value;
+	}
+
+	public function setTint(value:CitroColor):Void {
+		for (l in letters) l.color = value;
 	}
 
 	function clearLetters():Void {
@@ -64,6 +78,7 @@ class Alphabet extends CitroGroup {
 		var cursorX:Float = 0;
 		var cursorY:Float = 0;
 		var lineHeight:Float = 0;
+		var maxWidth:Float = 0;
 
 		for (ch in value.split('')) {
 			if (ch == '\n') {
@@ -85,7 +100,14 @@ class Alphabet extends CitroGroup {
 			letters.push(a);
 
 			cursorX += a.width * s + spacing * StageData.SCALE;
+			if (cursorX > maxWidth) maxWidth = cursorX;
 			if (a.height * s > lineHeight) lineHeight = a.height * s;
+		}
+
+		textWidth = maxWidth;
+		if (autoCenter) {
+			var shift:Float = (screenWidth - textWidth) * 0.5 - startX;
+			for (l in letters) l.x += shift;
 		}
 		return value;
 	}

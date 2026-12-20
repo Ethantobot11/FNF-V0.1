@@ -215,6 +215,9 @@ jobs:
       - name: Build 3DSX alongside the CIA (3DS)
         if: inputs.name == 'Nintendo 3DS'
         run: |
+          export DEVKITPRO=/opt/devkitpro
+          export DEVKITARM=${DEVKITPRO}/devkitARM
+          export PATH=${DEVKITARM}/bin:${DEVKITPRO}/tools/bin:$PATH
           cp buildFiles/output.cia /tmp/output.cia
           python3 - <<'PY'
           import json

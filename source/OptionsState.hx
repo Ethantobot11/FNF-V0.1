@@ -2,7 +2,6 @@ package;
 
 import citro.CitroG;
 import citro.state.CitroState;
-import citro.object.CitroText;
 import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
@@ -10,7 +9,7 @@ import Controls;
 
 class OptionsState extends MusicBeatState {
     var options:Array<String> = ['Graphics', 'Gameplay', 'Controls', 'Credits'];
-    var menuItems:Array<CitroText> = [];
+    var menuItems:Array<Alphabet> = [];
     var curSelected:Int = 0;
     
     var bg:CitroSprite;
@@ -27,21 +26,15 @@ class OptionsState extends MusicBeatState {
         bg.screenCenter();
         CitroG.state.members.push(bg);
 
-        var titleText = new CitroText(0, 30, 'OPTIONS');
-        titleText.scale.set(0.6, 0.6);
-        titleText.bottom = false;
-        titleText.screenCenter(X);
-        titleText.color = 0xFF000000;
-        titleText.loadFont(Paths.font("vcr.bcfnt"));
+        var titleText = new Alphabet(0, 30, 'OPTIONS', true, 0.6);
+        titleText.autoCenter = true;
+        titleText.setTint(0xFF000000);
         CitroG.state.members.push(titleText);
 
         for (i in 0...options.length) {
-            var item = new CitroText(0, 80 + (i * 35), options[i]);
-            item.scale.set(0.5, 0.5);
-            item.bottom = false;
-            item.screenCenter(X);
-            item.color = 0xFF000000;
-            item.loadFont(Paths.font("vcr.bcfnt"));
+            var item = new Alphabet(0, 80 + (i * 35), options[i], true, 0.5);
+            item.autoCenter = true;
+            item.setTint(0xFF000000);
             CitroG.state.members.push(item);
             menuItems.push(item);
         }
@@ -80,8 +73,7 @@ class OptionsState extends MusicBeatState {
         if (curSelected >= options.length) curSelected = 0;
 
         for (i in 0...menuItems.length) {
-            menuItems[i].alpha = (i == curSelected) ? 1.0 : 0.6;
-            menuItems[i].scale.set((i == curSelected) ? 0.55 : 0.5, (i == curSelected) ? 0.55 : 0.5);
+            menuItems[i].setAlpha((i == curSelected) ? 1.0 : 0.6);
         }
     }
 }
