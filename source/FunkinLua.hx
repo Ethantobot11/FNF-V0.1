@@ -367,6 +367,11 @@ class FunkinLua {
 			Lua.setglobal(lua, path);
 			return true;
 		}
+		var rootName:String = path.split('.')[0];
+		var root:Dynamic = getObject(rootName);
+		if (Std.isOfType(root, HealthIcon) && path.indexOf('.scale.') != -1 && (Std.isOfType(value, Int) || Std.isOfType(value, Float))) {
+			value = num(value, 1) * 0.35;
+		}
 		var obj:Dynamic = getVarInArray(getInstance(), path.substr(0, idx));
 		if (obj == null) obj = getVarInArray(PlayState.instance != null ? PlayState.instance.cam : null, path.substr(0, idx));
 		return setFieldSafe(obj, path.substr(idx + 1), value);
@@ -1590,6 +1595,10 @@ class FunkinLua {
 	function tweenField(tag:Dynamic, vars:Dynamic, field:String, value:Dynamic, duration:Dynamic, ease:Dynamic):Dynamic {
 		var t:String = str(tag);
 		cancelTween(t);
+		if (Std.isOfType(vars, String) && str(vars).indexOf('.scale') != -1) {
+			var root:Dynamic = getObject(str(vars).split('.')[0]);
+			if (Std.isOfType(root, HealthIcon)) value = num(value, 0) * 0.35;
+		}
 		var target:Dynamic = Std.isOfType(vars, String) ? getObject(str(vars)) : vars;
 		if (target == null) {
 			luaTrace('Tween "$t": object not found.');
