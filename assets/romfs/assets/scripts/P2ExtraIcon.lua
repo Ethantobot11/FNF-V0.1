@@ -24,6 +24,7 @@ local p1Base, p2Base = 1.0, 1.0
 local icon3Ready = false
 local gfIconName = nil
 local customHbReady = false
+local customHbMaskReady = false
 local lastHbPercent = -1
 local lastIcon3Losing = nil
 local lastGfMode = nil
@@ -143,6 +144,37 @@ function onCreatePost()
             setProperty('customHb.y', hbY)
             setProperty('customHb.visible', true)
             setProperty('customHb.alpha', 1)
+
+            -- Second layer containing only the green fill pixels, tinted with
+            -- dad's color. This keeps the outline and details intact.
+            makeAnimatedLuaSprite('customHbMask', 'customHealthbarMask', hbX, hbY)
+            local maskPrefix = detectAtlasPrefix('customHbMask')
+            local maskCount = 0
+            for i = 0, 40 do
+                local percentVal = i * 2.5
+                local s = i * 3
+                if addAnimationByIndices('customHbMask', fmtNum(percentVal) .. 'Percent', maskPrefix, {s, s+1, s+2}, 12, true) then
+                    maskCount = maskCount + 1
+                end
+            end
+            customHbMaskReady = maskCount > 0
+            if customHbMaskReady then
+                playAnim('customHbMask', '50Percent', true)
+                setObjectCamera('customHbMask', 'camHUD')
+                addLuaSprite('customHbMask', true)
+                local barW = getProperty('customHb.width') * getProperty('customHb.scale.x')
+                local maskW = getProperty('customHbMask.width')
+                if maskW ~= nil and maskW > 0 then
+                    local maskScale = barW / maskW
+                    setProperty('customHbMask.scale.x', maskScale)
+                    setProperty('customHbMask.scale.y', maskScale)
+                end
+                setProperty('customHbMask.x', hbX)
+                setProperty('customHbMask.y', hbY)
+                setProperty('customHbMask.visible', true)
+                setProperty('customHbMask.alpha', 1)
+            end
+
             -- The custom bar replaces the default one on the 3DS HUD.
             setProperty('healthBarBg.visible', false)
             setProperty('healthBarDad.visible', false)
@@ -173,8 +205,11 @@ function updateHealthBarColors()
         local r, g, b = getHealthbarColor(activeChar)
         col = 0xFF000000 | (math.floor(r * 255) << 16) | (math.floor(g * 255) << 8) | math.floor(b * 255)
     end
-    setProperty('customHb.color', col)
-    setProperty('customHb.tintStrength', 1)
+    setProperty('customHb.tintStrength', -1)
+    if customHbMaskReady then
+        setProperty('customHbMask.color', col)
+        setProperty('customHbMask.tintStrength', 1)
+    end
     setProperty('healthBarDad.color', col)
 end
 
@@ -214,13 +249,16 @@ function onUpdatePost(elapsed)
     if isLostDuo then
         if customHbReady then
             ensureOrder('customHb', 1)
+            if customHbMaskReady then ensureOrder('customHbMask', 2) end
             local rawPercent = (getProperty('health') / 2.0) * 100
             local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
             local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
             snappedPercent = math.max(0, math.min(100, snappedPercent))
             if snappedPercent ~= lastHbPercent then
                 lastHbPercent = snappedPercent
-                playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
+                local animName = fmtNum(snappedPercent) .. 'Percent'
+                playAnim('customHb', animName, false)
+                if customHbMaskReady then playAnim('customHbMask', animName, false) end
             end
         end
 
@@ -270,10 +308,21 @@ function onUpdatePost(elapsed)
     end
 end
 
+local function applyHealthDrain()
+    if enableHealthDrain ~= true then return end
+    local h = getProperty('health')
+    if h ~= nil and h > 0.2 then
+        setProperty('health', math.max(0.2, h - dadHitDrainAmount))
+    end
+end
+
 function goodNoteHit(id, noteData, noteType, isSustainNote)
-    if mustHitSection and (noteType == 'GF Sing' or noteType == 'Girlfriend Sing') then
+    local isGf = mustHitSection and (noteType == 'GF Sing' or noteType == 'Girlfriend Sing' or getProperty('gfSection') == true)
+    if isGf then
         isGfTurn = true
         updateHealthBarColors()
+        -- GF-section notes drain health as well.
+        applyHealthDrain()
     end
     bfBop = isSustainNote and 1.25 or 1.35
 end
@@ -288,12 +337,7 @@ function opponentNoteHit(id, noteData, noteType, isSustainNote)
         updateHealthBarColors()
     end
 
-    -- STRICT check: ONLY apply health drain if the setting is EXPLICITLY true
-    if enableHealthDrain == true then
-        if getProperty('health') > 0.2 then
-            setProperty('health', math.max(0.2, getProperty('health') - dadHitDrainAmount))
-        end
-    end
-
+    -- Dad and GF opponent notes both drain health.
+    applyHealthDrain()
     dadBop = isSustainNote and 1.25 or 1.35
 end
