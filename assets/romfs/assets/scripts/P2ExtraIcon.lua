@@ -198,41 +198,42 @@ function onUpdatePost(elapsed)
     setProperty('iconP1.scale.x', p1Scale)
     setProperty('iconP1.scale.y', p1Scale)
 
-    if isLostDuo and customHbReady then
-        ensureOrder('customHb', 40)
-        ensureOrder('iconP1', 55)
+    local iconScaleSub = activeGfMode and 0.05 or 0.15
+    if icon3Ready then
+        local icon3Scale = math.max(0.01, p2Scale - iconScaleSub)
+        setProperty('icon3.scale.x', icon3Scale)
+        setProperty('icon3.scale.y', icon3Scale)
+        setProperty('icon3.angle', getProperty('iconP2.angle'))
+    end
 
-        local iconScaleSub = activeGfMode and 0.05 or 0.15
-        if icon3Ready then
-            local icon3Scale = math.max(0.01, p2Scale - iconScaleSub)
-            setProperty('icon3.scale.x', icon3Scale)
-            setProperty('icon3.scale.y', icon3Scale)
-            setProperty('icon3.angle', getProperty('iconP2.angle'))
-        end
-
-        local rawPercent = (getProperty('health') / 2.0) * 100
-        local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
-        local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
-        snappedPercent = math.max(0, math.min(100, snappedPercent))
-        if snappedPercent ~= lastHbPercent then
-            lastHbPercent = snappedPercent
-            playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
+    if isLostDuo then
+        if customHbReady then
+            ensureOrder('customHb', 40)
+            local rawPercent = (getProperty('health') / 2.0) * 100
+            local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
+            local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
+            snappedPercent = math.max(0, math.min(100, snappedPercent))
+            if snappedPercent ~= lastHbPercent then
+                lastHbPercent = snappedPercent
+                playAnim('customHb', fmtNum(snappedPercent) .. 'Percent', false)
+            end
         end
 
         -- Keep the three health icons centered and separated so the losing
         -- frame of each one stays visible on the small screen.
+        ensureOrder('iconP1', 55)
         setProperty('iconP2.x', 260)
-        setProperty('iconP2.y', hbY - 65)
+        setProperty('iconP2.y', hbY - 150)
         ensureOrder('iconP2', 50)
 
         if icon3Ready then
             setProperty('icon3.x', 440)
-            setProperty('icon3.y', hbY - 65)
+            setProperty('icon3.y', hbY - 150)
             ensureOrder('icon3', 45)
         end
 
         setProperty('iconP1.x', 620)
-        setProperty('iconP1.y', hbY - 55)
+        setProperty('iconP1.y', hbY - 140)
 
         if activeGfMode ~= lastGfMode then
             lastGfMode = activeGfMode
