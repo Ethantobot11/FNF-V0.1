@@ -77,7 +77,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-releaser-${{ hashFiles('.github/workflows/3ds.yml') }}
+          key: pip-releaser-v2
           restore-keys: |
             pip-releaser-
 

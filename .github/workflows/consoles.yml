@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .haxelib
-          key: haxelib-3ds-${{ env.HAXE_VERSION }}-${{ hashFiles('haxe3ds.json', '3dsSettings.json', '.github/workflows/consoles.yml') }}
+          key: haxelib-3ds-${{ env.HAXE_VERSION }}-v2
           restore-keys: |
             haxelib-3ds-${{ env.HAXE_VERSION }}-
 
@@ -48,7 +48,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .pip-cache
-          key: pip-3ds-${{ hashFiles('.github/workflows/consoles.yml') }}
+          key: pip-3ds-v2
           restore-keys: |
             pip-3ds-
 
