@@ -408,6 +408,13 @@ class PlayState extends MusicBeatState {
             cam.add(next);
         }
 
+        // If the atlas failed to load (for example because the 3DS ran out of
+        // texture memory) do not hide the character we already have.
+        if (next.atlasSprite == null) {
+            trace('[ChangeCharacter] ' + name + ' has no loaded atlas; keeping the current character.');
+            return;
+        }
+
         switch (type) {
             case 0:
                 if (boyfriend == next) return;
