@@ -245,7 +245,9 @@ class PlayState extends MusicBeatState {
         } else if (stageName == 'philly') {
             phillySky = new CitroSprite(-100 * StageData.SCALE, 0);
             phillySky.loadGraphic(Paths.image('philly/sky'));
-            phillySky.scale.set(StageData.SCALE, StageData.SCALE);
+            // Make sure the sky covers the whole screen on 3DS.
+            var coverScale:Float = Math.max(CitroG.WIDTH / phillySky.sheetWidth, CitroG.HEIGHT / phillySky.sheetHeight);
+            phillySky.scale.set(coverScale, coverScale);
             cam.add(phillySky);
 
             phillyCity = new CitroSprite(-10 * StageData.SCALE, 0);
