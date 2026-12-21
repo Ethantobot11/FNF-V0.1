@@ -63,11 +63,13 @@ class Alphabet extends CitroGroup {
 	}
 
 	var fallback:citro.object.CitroText = null;
+	var pool:Array<CitroAnimate> = [];
 
 	function clearLetters():Void {
 		for (l in letters) {
-			members.remove(l);
-			l.destroy();
+			l.visible = false;
+			l.exists = false;
+			pool.push(l);
 		}
 		letters = [];
 		if (fallback != null) {
@@ -75,6 +77,25 @@ class Alphabet extends CitroGroup {
 			fallback.destroy();
 			fallback = null;
 		}
+	}
+
+	function obtainLetter():CitroAnimate {
+		var a:CitroAnimate = pool.pop();
+		if (a == null) {
+			a = new CitroAnimate(Paths.cea('alphabet'));
+			add(a);
+		} else {
+			a.exists = true;
+			a.visible = true;
+		}
+		a.alpha = currentAlpha;
+		return a;
+	}
+
+	override public function destroy():Void {
+		for (l in pool) l.destroy();
+		pool = [];
+		super.destroy();
 	}
 
 	function glyphFor(a:CitroAnimate, ch:String, style:String):Bool {
@@ -131,9 +152,11 @@ class Alphabet extends CitroGroup {
 				continue;
 			}
 
-			var a:CitroAnimate = new CitroAnimate(Paths.cea('alphabet'));
+			var a:CitroAnimate = obtainLetter();
 			if (!glyphFor(a, ch, style)) {
-				a.destroy();
+				a.exists = false;
+				a.visible = false;
+				pool.push(a);
 				continue;
 			}
 			var s:Float = letterScale * StageData.SCALE / (a.atlasScale > 0 ? a.atlasScale : 1);
