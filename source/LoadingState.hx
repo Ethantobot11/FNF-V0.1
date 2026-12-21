@@ -63,6 +63,19 @@ class LoadingState extends CitroState {
         tasks.push(function(label) warmT3X(Paths.image('stagefront')));
         tasks.push(function(label) warmCEA(Paths.cea('NOTE_assets')));
         tasks.push(function(label) warmCEA(Paths.cea('noteSplashes')));
+        // Note skins used by events are tucked into the loading screen so the
+        // event itself doesn't have to read the CEA/T3X mid-song.
+        if (PlayState.SONG != null && PlayState.SONG.events != null) {
+            var seenSkins:Map<String, Bool> = new Map();
+            for (ev in PlayState.SONG.events) {
+                var evName:String = Std.string(ev[2]);
+                if (evName != 'noteskinchangeDad' && evName != 'noteskinchangeBF') continue;
+                var skin:String = PlayState.resolveNoteSkin(ev.length > 3 ? Std.string(ev[3]) : '');
+                if (skin == null || seenSkins.exists(skin)) continue;
+                seenSkins.set(skin, true);
+                addSkinTask(skin);
+            }
+        }
         if (PlayState.SONG != null) {
             tasks.push(function(label) warmCEA(Paths.cea('characters/BOYFRIEND')));
             tasks.push(function(label) warmCEA(Paths.cea('characters/DADDY_DEAREST')));
@@ -108,6 +121,10 @@ class LoadingState extends CitroState {
                 }
             }
         } catch (e:Dynamic) {}
+    }
+
+    function addSkinTask(skin:String):Void {
+        tasks.push(function(label) warmCEA(Paths.cea(skin)));
     }
 
     override public function update(delta:Int):Void {

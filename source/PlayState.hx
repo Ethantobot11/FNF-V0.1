@@ -340,6 +340,7 @@ class PlayState extends MusicBeatState {
         // not needed because dad is the GF character.
         if (dad != null && gf != null && dad.characterName.toLowerCase().startsWith('gf')) gf.visible = false;
         preloadEventCharacters();
+        preloadEventNoteSkins();
         
         
         addCharactersToCam(2, gf);
@@ -506,6 +507,22 @@ class PlayState extends MusicBeatState {
             if (c != main) cam.add(c);
         }
         cam.add(main);
+    }
+
+    /** Loads every note skin used by an event before the song starts, so a
+        noteskinchange event doesn't stall the game while it reads the CEA/T3X. */
+    function preloadEventNoteSkins():Void {
+        var seen:Map<String, Bool> = new Map();
+        for (ev in eventNotes) {
+            var evName:String = Std.string(ev[2]);
+            if (evName != 'noteskinchangeDad' && evName != 'noteskinchangeBF') continue;
+            var skin:String = resolveNoteSkin(ev.length > 3 ? Std.string(ev[3]) : '');
+            if (skin == null || seen.exists(skin)) continue;
+            seen.set(skin, true);
+            var probe:CitroAnimate = new CitroAnimate(Paths.cea(skin));
+            probe.destroy();
+            trace('[Note Skin] preloaded ' + skin);
+        }
     }
 
     
@@ -1474,12 +1491,37 @@ class PlayState extends MusicBeatState {
     function moveStrums(axis:String, mode:Int, amount:Float, steps:Float):Void {
         var duration:Float = stepsToSeconds(steps);
         var delta:Float = amount * StageData.SCALE;
+
+        var affected:Array<Int> = [];
         for (i in 0...strumLineNotes.length) {
-            var s:StrumNote = strumLineNotes[i];
-            if (s == null) continue;
+            if (strumLineNotes[i] == null) continue;
             var isPlayer:Bool = i >= 4;
             if (mode == 1 && isPlayer) continue;
             if (mode == 2 && !isPlayer) continue;
+            affected.push(i);
+        }
+        if (affected.length == 0) return;
+
+        // Keep the whole moved group on the top screen instead of letting
+        // chart offsets push it out of view.
+        var minV:Float = 999999;
+        var maxV:Float = -999999;
+        for (i in affected) {
+            var s:StrumNote = strumLineNotes[i];
+            var v:Float = (axis == 'x' ? s.staticX : s.staticY) + delta;
+            var size:Float = axis == 'x' ? s.nominalW * s.scale.x : s.nominalH * s.scale.y;
+            if (v < minV) minV = v;
+            if (v + size > maxV) maxV = v + size;
+        }
+        var limit:Float = axis == 'x' ? CitroG.WIDTH : CitroG.HEIGHT;
+        var shift:Float = 0;
+        if (minV < 0) shift = -minV;
+        if (maxV + shift > limit) shift += limit - (maxV + shift);
+        if (minV + shift < 0) shift = -minV;
+        delta += shift;
+
+        for (i in affected) {
+            var s:StrumNote = strumLineNotes[i];
             CitroTween.cancelTweensOf(s);
             if (axis == 'x') {
                 var tx:Float = s.staticX + delta;
@@ -1516,7 +1558,7 @@ class PlayState extends MusicBeatState {
     }
 
     /** Resolves a chart note-skin value to an existing CEA, with legacy aliases. */
-    function resolveNoteSkin(name:String):String {
+    public static function resolveNoteSkin(name:String):String {
         if (name == null || name.trim().length == 0) return null;
         var skin:String = name.trim();
         if (Paths.exists('images/' + skin + '.cea')) return skin;
