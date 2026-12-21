@@ -152,6 +152,10 @@ class Alphabet extends CitroGroup {
 				cursorY += (lineHeight > 0 ? lineHeight : 48) * StageData.SCALE;
 				continue;
 			}
+			if (ch == ' ') {
+				cursorX += 20 * letterScale * scaleMultiplier * StageData.SCALE;
+				continue;
+			}
 
 			var a:CitroAnimate = obtainLetter();
 			if (!glyphFor(a, ch, style)) {

@@ -274,26 +274,26 @@ function onUpdatePost(elapsed)
         -- Same placement as the original Psych script.
         if activeGfMode then
             if icon3Ready then
-                setProp('icon3', 'x', hbX - 30)
-                setProp('icon3', 'y', hbY - 65)
+                setProperty('icon3.x', hbX - 30)
+                setProperty('icon3.y', hbY - 65)
                 ensureOrder('icon3', 60)
             end
-            setProp('iconP2', 'x', hbX - 95)
-            setProp('iconP2', 'y', hbY - 90)
+            setProperty('iconP2.x', hbX - 95)
+            setProperty('iconP2.y', hbY - 90)
             ensureOrder('iconP2', 61)
         else
-            setProp('iconP2', 'x', hbX - 60)
-            setProp('iconP2', 'y', hbY - 65)
+            setProperty('iconP2.x', hbX - 60)
+            setProperty('iconP2.y', hbY - 65)
             ensureOrder('iconP2', 61)
             if icon3Ready then
-                setProp('icon3', 'x', hbX - 85)
-                setProp('icon3', 'y', hbY - 85)
+                setProperty('icon3.x', hbX - 85)
+                setProperty('icon3.y', hbY - 85)
                 ensureOrder('icon3', 60)
             end
         end
 
-        setProp('iconP1', 'x', hbX + 380)
-        setProp('iconP1', 'y', hbY - 55)
+        setProperty('iconP1.x', hbX + 380)
+        setProperty('iconP1.y', hbY - 55)
         ensureOrder('iconP1', 62)
 
         if activeGfMode ~= lastGfMode then
@@ -303,8 +303,8 @@ function onUpdatePost(elapsed)
     else
         -- Leave the icons in their creation order (after the health bar).
         if icon3Ready then
-            setProp('icon3', 'x', getProperty('iconP2.x') - 105)
-            setProp('icon3', 'y', getProperty('iconP2.y') - 25)
+            setProperty('icon3.x', getProperty('iconP2.x') - 105)
+            setProperty('icon3.y', getProperty('iconP2.y') - 25)
         end
     end
 

@@ -188,7 +188,13 @@ class FreeplayState extends MusicBeatState {
         }
         
         if (HID.keyPressed(HIDKey.X)) {
-            playPreview();
+            if (previewSound == null) {
+                playPreview();
+            } else if (previewSound.isPaused) {
+                previewSound.resume();
+            } else {
+                previewSound.pause();
+            }
         }
     }
 
