@@ -48,7 +48,16 @@ class Alphabet extends CitroGroup {
 
 	public function setBottom(value:Bool):Void {
 		bottomScreen = value;
+		// The group itself decides which screen it is rendered on; the
+		// children are drawn inside that pass.
+		this.bottom = value;
 		for (l in letters) l.bottom = value;
+	}
+
+	public function setVisible(value:Bool):Void {
+		this.visible = value;
+		for (l in letters) l.visible = value;
+		if (fallback != null) fallback.visible = value;
 	}
 
 	public function setX(value:Float):Void {

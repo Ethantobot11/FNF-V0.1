@@ -104,7 +104,7 @@ class FreeplayState extends MusicBeatState {
         scoreText.autoCenter = true;
         CitroG.state.members.push(scoreText);
 
-        diffText = new Alphabet(0, 35, "< NORMAL >", true, 0.4);
+        diffText = new Alphabet(0, 190, "< NORMAL >", true, 0.4);
         diffText.autoCenter = true;
         CitroG.state.members.push(diffText);
 
@@ -130,6 +130,15 @@ class FreeplayState extends MusicBeatState {
 
         for (i in 0...songList.length) {
             var item = songList[i];
+            // Only animate/draw the handful of entries that are on screen:
+            // every Alphabet is dozens of glyph sprites.
+            var onScreen:Bool = item.targetY > -50 && item.targetY < 290;
+            item.text.setVisible(onScreen);
+            if (iconArray[i] != null) iconArray[i].visible = onScreen;
+            if (!onScreen) {
+                item.currentY = item.targetY;
+                continue;
+            }
             item.currentY += (item.targetY - item.currentY) * (elapsed * 15.0);
             item.text.setY(item.currentY);
             var targetAlpha:Float = (i == curSelected) ? 1.0 : 0.6;

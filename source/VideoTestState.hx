@@ -27,6 +27,7 @@ static u8* vtest_out = NULL;
 static u8* vtex_buf = NULL;
 static u32 vtex_stride = 0;
 static u32 vtex_size = 0;
+static u32 vtex_height = 0;
 
 static MVDSTD_Config vtest_cfg;
 static u8* vtest_in = NULL;
@@ -73,6 +74,7 @@ static bool vtest_init_common(int w, int h) {
     while (th < vtest_h) th <<= 1;
     vtex_stride = tw;
     vtex_size = tw * th * 2;
+    vtex_height = th;
     vtex_buf = (u8*)malloc(vtex_size);
     if (!vtex_buf) {
         linearFree(vtest_out);
@@ -176,9 +178,7 @@ extern "C" void vtest_attach(C2D_Image* img) {
     if (!vtest_ready) return;
     img->tex = &vtest_tex;
     img->subtex = &vtest_sub;
-}
-
-extern "C" int vtest_width() {
+}extern "C" int vtest_width() {
     return (int)vtest_w;
 }
 
@@ -188,6 +188,53 @@ extern "C" int vtest_height() {
 
 extern "C" int vseq_get_fps() {
     return (int)vseq_fps;
+}
+
+// PICA200 textures are stored tiled/Morton-swizzled. C3D_TexUpload copies raw
+// bytes, so the linear video image has to be swizzled first (same permutation
+// tex3ds applies to T3X files) or the screen shows scrambled color stripes.
+static void vtex_swizzle_tile(u16* p) {
+    static const unsigned char table[12][4] = {
+        {  2,  8, 16,  4 },
+        {  3,  9, 17,  5 },
+        {  6, 10, 24, 20 },
+        {  7, 11, 25, 21 },
+        { 14, 26, 28, 22 },
+        { 15, 27, 29, 23 },
+        { 34, 40, 48, 36 },
+        { 35, 41, 49, 37 },
+        { 38, 42, 56, 52 },
+        { 39, 43, 57, 53 },
+        { 46, 58, 60, 54 },
+        { 47, 59, 61, 55 }
+    };
+    for (int i = 0; i < 12; i++) {
+        u16 tmp = p[table[i][0]];
+        p[table[i][0]] = p[table[i][1]];
+        p[table[i][1]] = p[table[i][2]];
+        p[table[i][2]] = p[table[i][3]];
+        p[table[i][3]] = tmp;
+    }
+    u16 t;
+    t = p[12]; p[12] = p[18]; p[18] = t;
+    t = p[13]; p[13] = p[19]; p[19] = t;
+    t = p[44]; p[44] = p[50]; p[50] = t;
+    t = p[45]; p[45] = p[51]; p[51] = t;
+}
+
+static void vtex_swizzle(u16* buf) {
+    u16 tile[64];
+    for (u32 y = 0; y < vtex_height; y += 8) {
+        for (u32 x = 0; x < vtex_stride; x += 8) {
+            for (u32 row = 0; row < 8; row++)
+                for (u32 col = 0; col < 8; col++)
+                    tile[row * 8 + col] = buf[(y + row) * vtex_stride + x + col];
+            vtex_swizzle_tile(tile);
+            for (u32 row = 0; row < 8; row++)
+                for (u32 col = 0; col < 8; col++)
+                    buf[(y + row) * vtex_stride + x + col] = tile[row * 8 + col];
+        }
+    }
 }
 
 extern "C" int vtest_advance() {
@@ -227,6 +274,7 @@ extern "C" int vtest_advance() {
                     dst[drow + x] = (v & 0x07E0) | ((v & 0x001F) << 11) | ((v & 0xF800) >> 11);
                 }
             }
+            vtex_swizzle((u16*)vtex_buf);
             GSPGPU_FlushDataCache(vtex_buf, vtex_size);
             C3D_TexUpload(&vtest_tex, vtex_buf);
             C3D_TexFlush(&vtest_tex);
@@ -288,6 +336,7 @@ extern "C" int vseq_advance() {
         if (++col >= vtest_w) { col = 0; row++; }
     }
 
+    vtex_swizzle((u16*)vtex_buf);
     GSPGPU_FlushDataCache(vtex_buf, vtex_size);
     C3D_TexUpload(&vtest_tex, vtex_buf);
     C3D_TexFlush(&vtest_tex);
