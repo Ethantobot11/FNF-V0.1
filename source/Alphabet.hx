@@ -62,12 +62,19 @@ class Alphabet extends CitroGroup {
 		for (l in letters) l.y += dy;
 	}
 
+	var fallback:citro.object.CitroText = null;
+
 	function clearLetters():Void {
 		for (l in letters) {
 			members.remove(l);
 			l.destroy();
 		}
 		letters = [];
+		if (fallback != null) {
+			members.remove(fallback);
+			fallback.destroy();
+			fallback = null;
+		}
 	}
 
 	function glyphFor(a:CitroAnimate, ch:String, style:String):Bool {
@@ -96,6 +103,20 @@ class Alphabet extends CitroGroup {
 		clearLetters();
 		text = value;
 		if (value == null) return value;
+
+		// If the alphabet atlas could not be converted, show readable system
+		// text instead of magenta placeholders.
+		if (!Paths.exists('images/alphabet.cea')) {
+			fallback = new citro.object.CitroText(startX, startY, value);
+			fallback.scale.set(0.5, 0.5);
+			add(fallback);
+			textWidth = fallback.width * fallback.scale.x;
+			if (autoCenter) {
+				var shift:Float = (screenWidth - textWidth) * 0.5 - startX;
+				fallback.x += shift;
+			}
+			return value;
+		}
 
 		var style:String = bold ? 'bold' : 'normal';
 		var cursorX:Float = 0;
