@@ -29,6 +29,8 @@ class Character extends CitroAnimate {
     var animOffsets:Map<String, Array<Float>> = new Map();
     var lastAnim:String = "";
     var danced:Bool = false;
+    public var glitchTimer:Float = 0;
+    var glitchClock:Float = 0;
 
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
     
@@ -324,8 +326,24 @@ class Character extends CitroAnimate {
         }
     }
 
+    public function startGlitch(duration:Float = 0.5):Void {
+        glitchTimer = duration;
+        glitchClock = 0;
+    }
+
     override public function update():Bool {
+        var ox:Float = x, oy:Float = y, oa:Float = angle, oalpha:Float = alpha;
+        var ocolor = color;
+        var glitching:Bool = glitchTimer > 0;
+        if (glitching) {
+            glitchClock += CitroG.deltaTime / 1000.0;
+            glitchTimer -= CitroG.deltaTime / 1000.0;
+            GlitchEffect.apply(this, glitchClock * 1000.0);
+        }
         super.update();
+        if (glitching) {
+            x = ox; y = oy; angle = oa; alpha = oalpha; color = ocolor;
+        }
         if (holdTimer > 0) {
             holdTimer -= CitroG.deltaTime;
             if (holdTimer <= 0) dance();

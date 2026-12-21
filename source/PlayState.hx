@@ -951,8 +951,8 @@ class PlayState extends MusicBeatState {
                         ? songPosition >= note.strumTime && checkNoteHeld(note.noteData)
                         : checkNotePress(note.noteData) && note.canBeHit(songPosition);
                 } else {
-                    
-                    hit = songPosition >= note.strumTime;
+                    // Glitch Miss notes are meant to be missed by the opponent.
+                    hit = songPosition >= note.strumTime && note.noteType != 'Glitch Miss Note';
                 }
 
                 if (hit) {
@@ -980,10 +980,12 @@ class PlayState extends MusicBeatState {
                             addScore(350);
                             updateRating();
                         }
+                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) singer.startGlitch(0.6);
                         callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
                         if (singer != null && singer.heyTimer <= 0) singer.sing(anim, !note.isSustainNote);
+                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) singer.startGlitch(0.6);
                         callOnLuas('opponentNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     }
                     note.visible = false;
@@ -1000,6 +1002,8 @@ class PlayState extends MusicBeatState {
                             playMissAnimation(note);
                         }
                         callOnLuas('noteMiss', [i, note.noteData, '', note.isSustainNote]);
+                    } else if (note.noteType == 'Glitch Miss Note') {
+                        if (dad != null) dad.startGlitch(0.6);
                     }
                     note.visible = false;
                 }
