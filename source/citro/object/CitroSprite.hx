@@ -179,6 +179,7 @@ class CitroSprite extends CitroObject {
                 C2D_DrawRectSolid({0}, {1}, 0, this->width * fabs(sw), this->height * fabs(sh), finalColor);
             } else {
                 static C2D_ImageTint tint;
+                if (this->tintMode > 0) C2D_SetTintMode((C2D_TintMode)this->tintMode);
                 C2D_PlainImageTint(
                     &tint,
                     C2D_Color32(
@@ -203,8 +204,10 @@ class CitroSprite extends CitroObject {
                     C2D_Image drawImg = this->image;
                     drawImg.subtex = &srcSubTex;
                     C2D_DrawImageAt(drawImg, {0}, {1}, 0, &tint, drawSw, drawSh);
+                    if (this->tintMode > 0) C2D_SetTintMode(C2D_TintSolid);
                 } else {
                     C2D_DrawImageAt(this->image, {0}, {1}, 0, &tint, drawSw, drawSh);
+                    if (this->tintMode > 0) C2D_SetTintMode(C2D_TintSolid);
                 }
             }
         ', drawX, drawY);
@@ -227,6 +230,7 @@ class CitroSprite extends CitroObject {
                 C2D_DrawRectSolid(drawX, drawY, 0, this->width * fabs(sw), this->height * fabs(sh), finalColor);
             } else {
                 static C2D_ImageTint tint;
+                if (this->tintMode > 0) C2D_SetTintMode((C2D_TintMode)this->tintMode);
                 C2D_PlainImageTint(
                     &tint,
                     C2D_Color32(
@@ -252,8 +256,10 @@ class CitroSprite extends CitroObject {
                     C2D_Image drawImg = this->image;
                     drawImg.subtex = &srcSubTex;
                     C2D_DrawImageAt(drawImg, drawX, drawY, 0, &tint, drawSw, drawSh);
+                    if (this->tintMode > 0) C2D_SetTintMode(C2D_TintSolid);
                 } else {
                     C2D_DrawImageAt(this->image, drawX, drawY, 0, &tint, drawSw, drawSh);
+                    if (this->tintMode > 0) C2D_SetTintMode(C2D_TintSolid);
                 }
             }
         ');

@@ -344,6 +344,7 @@ class CitroAnimate extends CitroObject {
             atlasSprite.alpha = alpha;
             atlasSprite.color = color;
             atlasSprite.tintStrength = tintStrength;
+            atlasSprite.tintMode = tintMode;
             atlasSprite.angle = angle;
             atlasSprite.setSourceRect(frm.srcX, frm.srcY, frm.srcWidth, frm.srcHeight);
             
