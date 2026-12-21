@@ -11,8 +11,8 @@ import haxe3ds.applet.SWKBD.SWKBDType;
 import sys.io.File;
 import sys.FileSystem;
 import haxe.Json;
-import JsonUtil;
-import Character;
+import backend.JsonUtil;
+import objects.Character;
 
 using StringTools;
 

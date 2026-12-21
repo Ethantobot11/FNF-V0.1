@@ -13,9 +13,9 @@ import haxe3ds.applet.SWKBD.SWKBDType;
 import sys.io.File;
 import sys.FileSystem;
 import haxe.Json;
-import JsonUtil;
-import Song;
-import Section.SwagSection;
+import backend.JsonUtil;
+import backend.Song;
+import objects.Section.SwagSection;
 
 class ChartingState extends MusicBeatState {
     public var _song:Song;

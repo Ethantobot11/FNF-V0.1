@@ -1,6 +1,6 @@
 package options;
 
-import ClientPrefs;
+import backend.ClientPrefs;
 
 class Option {
     public var name:String;

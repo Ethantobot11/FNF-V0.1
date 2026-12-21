@@ -5,8 +5,8 @@ import citro.state.CitroState;
 import citro.object.CitroSprite;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
-import Controls;
-import ClientPrefs;
+import backend.Controls;
+import backend.ClientPrefs;
 
 class BaseOptionsMenu extends MusicBeatState {
     public var title:String = 'Options';

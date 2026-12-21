@@ -13,5 +13,11 @@ import haxe3ds.applet.*;
 import haxe3ds.services.*;
 import haxe3ds.types.*;
 
+// Project classes, grouped like Psych Engine.
+import backend.*;
+import objects.*;
+import states.*;
+import substates.*;
+
 using StringTools;
 #end

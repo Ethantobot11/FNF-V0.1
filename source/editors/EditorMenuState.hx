@@ -3,7 +3,7 @@ package editors;
 import citro.CitroG;
 import citro.state.CitroState;
 import citro.object.CitroSprite;
-import Controls;
+import backend.Controls;
 
 class EditorMenuState extends MusicBeatState {
     public static var curSelected:Int = 0;

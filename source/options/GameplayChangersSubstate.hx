@@ -4,7 +4,7 @@ import citro.CitroG;
 import citro.state.CitroSubState;
 import haxe3ds.services.HID;
 import haxe3ds.services.HID.HIDKey;
-import ClientPrefs;
+import backend.ClientPrefs;
 
 private typedef ChangerOption = {
 	var name:String;
