@@ -48,6 +48,7 @@ class Note extends CitroAnimate {
         this.visible = true;
         this.exists = true;
         this.scale.set(0.5, 0.5);
+        GlitchEffect.reset(this);
         var spacing:Float = 40.0;
         var baseX:Float = player == 1 ? 230.0 : 10.0;
         this.laneX = baseX + (noteData * spacing);
@@ -102,6 +103,10 @@ class Note extends CitroAnimate {
         }
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
+
+        if (noteType == 'Glitch Note' || noteType == 'Glitch Miss Note') {
+            GlitchEffect.apply(this, currentSongPos);
+        }
 
         // Notes spawn up to 800 ms early; skip drawing the ones still offscreen.
         if (!isOnScreen()) return false;
