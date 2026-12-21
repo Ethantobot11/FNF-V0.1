@@ -333,16 +333,20 @@ class Character extends CitroAnimate {
 
     override public function update():Bool {
         var ox:Float = x, oy:Float = y, oa:Float = angle, oalpha:Float = alpha;
+        var osx:Float = scale.x, osy:Float = scale.y;
         var ocolor = color;
         var glitching:Bool = glitchTimer > 0;
         if (glitching) {
             glitchClock += CitroG.deltaTime / 1000.0;
             glitchTimer -= CitroG.deltaTime / 1000.0;
             GlitchEffect.apply(this, glitchClock * 1000.0);
+            scale.x *= 1.0 + Math.sin(glitchClock * 37.0) * 0.08;
+            scale.y *= 1.0 + Math.cos(glitchClock * 29.0) * 0.08;
         }
         super.update();
         if (glitching) {
             x = ox; y = oy; angle = oa; alpha = oalpha; color = ocolor;
+            scale.set(osx, osy);
         }
         if (holdTimer > 0) {
             holdTimer -= CitroG.deltaTime;

@@ -104,8 +104,9 @@ class Note extends CitroAnimate {
         var scrollSpeed:Float = 0.45 * currentSpeed;
         this.y = strumY - scrollSpeed * (currentSongPos - strumTime);
 
-        if (noteType == 'Glitch Note' || noteType == 'Glitch Miss Note') {
+        if (noteType != null && noteType.toLowerCase().indexOf('glitch') != -1) {
             GlitchEffect.apply(this, currentSongPos);
+            this.scale.x = 0.5 + Math.sin(currentSongPos * 0.03) * 0.08;
         }
 
         // Notes spawn up to 800 ms early; skip drawing the ones still offscreen.

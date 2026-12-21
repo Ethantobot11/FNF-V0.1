@@ -551,8 +551,50 @@ class PlayState extends MusicBeatState {
         return icon;
     }
 
+    function loadEventsFallback():Void {
+        var eventsKey:String = Paths.chartKey(SONG.songNameLower, 'events');
+        if (!Paths.exists(eventsKey)) return;
+        var data:Dynamic = JsonUtil.loadJson(Paths.getPath(eventsKey));
+        if (data == null) return;
+        var songData:Dynamic = JsonUtil.getFieldTrimmed(data, 'song');
+        if (songData == null) return;
+
+        var seen:Map<String, Bool> = new Map();
+        for (ev in eventNotes) seen.set(Std.string(ev[0]) + '|' + Std.string(ev[2]) + '|' + Std.string(ev[3]) + '|' + Std.string(ev[4]), true);
+
+        function pushEv(time:Float, name:Dynamic, v1:Dynamic, v2:Dynamic):Void {
+            var key:String = time + '|' + Std.string(name) + '|' + Std.string(v1) + '|' + Std.string(v2);
+            if (seen.exists(key)) return;
+            seen.set(key, true);
+            eventNotes.push([time, -1, Std.string(name), Std.string(v1), Std.string(v2)]);
+        }
+
+        var sections:Dynamic = JsonUtil.getFieldTrimmed(songData, 'notes');
+        if (sections != null) {
+            for (sec in (cast sections:Array<Dynamic>)) {
+                var secNotes:Dynamic = JsonUtil.getFieldTrimmed(sec, 'sectionNotes');
+                if (secNotes == null) continue;
+                for (n in (cast secNotes:Array<Dynamic>)) {
+                    if (n != null && n.length >= 3 && n[1] == -1) pushEv(Std.parseFloat(Std.string(n[0])), n[2], n.length > 3 ? n[3] : null, n.length > 4 ? n[4] : null);
+                }
+            }
+        }
+
+        var events:Dynamic = JsonUtil.getFieldTrimmed(songData, 'events');
+        if (events != null) {
+            for (ev in (cast events:Array<Dynamic>)) {
+                if (ev == null || ev.length < 2 || !Std.isOfType(ev[1], Array)) continue;
+                var time:Float = Std.parseFloat(Std.string(ev[0]));
+                for (sub in (cast ev[1]:Array<Dynamic>)) {
+                    if (sub != null && sub.length >= 1) pushEv(time, sub[0], sub.length > 1 ? sub[1] : null, sub.length > 2 ? sub[2] : null);
+                }
+            }
+        }
+    }
+
     function parseEvents():Void {
         eventNotes = SONG.events.copy();
+        loadEventsFallback();
         eventNotes.sort(function(a, b) {
             var timeA:Float = a[0];
             var timeB:Float = b[0];
@@ -1003,7 +1045,17 @@ class PlayState extends MusicBeatState {
                         }
                         callOnLuas('noteMiss', [i, note.noteData, '', note.isSustainNote]);
                     } else if (note.noteType == 'Glitch Miss Note') {
-                        if (dad != null) dad.startGlitch(0.6);
+                        if (dad != null) {
+                            dad.startGlitch(0.6);
+                            var missDir:String = switch (note.noteData) {
+                                case 0: "LEFT";
+                                case 1: "DOWN";
+                                case 2: "UP";
+                                default: "RIGHT";
+                            };
+                            var missAnim:String = "sing" + missDir + "miss";
+                            if (dad.canPlayAnim(missAnim)) dad.playAnim(missAnim, true);
+                        }
                     }
                     note.visible = false;
                 }
