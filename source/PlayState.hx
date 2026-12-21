@@ -224,20 +224,67 @@ class PlayState extends MusicBeatState {
         return Math.isNaN(v) ? 1.0 : v;
     }
 
+    /** Shared positions for character variants on the Roblox stage so
+        switching skins never makes the character jump around. */
+    static function fixedCharacterPosition(name:String):Array<Float> {
+        if (name == null) return null;
+        var n:String = name.toLowerCase();
+        if (n.startsWith('ethantobot')) return [-130.0, -60.0];
+        if (n.startsWith('artjom')) return [-360.0, -50.0];
+        if (n == 'bf' || n == 'bf-s') return [10.0, 390.0];
+        return null;
+    }
+
+    function isRobloxStage():Bool {
+        return SONG != null && SONG.stage != null && SONG.stage.toLowerCase() == 'roblox';
+    }
+
     function makeCharacter(type:Int, name:String):Character {
-        var isGfDad:Bool = type == 1 && name != null && name.toLowerCase().startsWith('gf');
+        var safeName:String = name != null ? name.trim() : '';
+        var fellBack:Bool = false;
+        if (!Character.isSafeName(safeName) || !Character.characterExists(safeName)) {
+            trace('[Character] missing/invalid "' + name + '", using bf');
+            safeName = 'bf';
+            fellBack = true;
+        }
+
+        var isGfDad:Bool = type == 1 && safeName.toLowerCase().startsWith('gf');
         var pos = switch (type) {
             case 0: stageData.boyfriend;
             case 1: isGfDad ? stageData.girlfriend : stageData.opponent;
             default: stageData.girlfriend;
         }
-        var c:Character = new Character(pos[0], pos[1], name, type == 0);
+        var c:Character = new Character(pos[0], pos[1], safeName, type == 0);
+
+        // A missing opponent is replaced by BF, mirrored with left/right swapped.
+        if (fellBack && type == 1) {
+            c.flipX = !c.flipX;
+            c.swapLeftRightAnims();
+        }
+
         // A failed first atlas load (texture memory, slow SD read, ...) used to
         // leave the character permanently invisible. Retry once.
         if (c.atlasSprite == null) {
-            trace('[Character] atlas failed for ' + name + ', retrying');
+            trace('[Character] atlas failed for ' + safeName + ', retrying');
             var ok:Bool = c.reloadAtlas();
-            trace('[Character] atlas retry for ' + name + ': ' + (ok ? 'ok' : 'still failed'));
+            trace('[Character] atlas retry for ' + safeName + ': ' + (ok ? 'ok' : 'still failed'));
+            if (!ok && safeName.toLowerCase() != 'bf') {
+                trace('[Character] falling back to bf');
+                c = new Character(pos[0], pos[1], 'bf', type == 0);
+                if (type == 1) {
+                    c.flipX = !c.flipX;
+                    c.swapLeftRightAnims();
+                }
+            }
+        }
+
+        if (isRobloxStage()) {
+            var fixed:Array<Float> = fixedCharacterPosition(c.characterName);
+            if (fixed != null) {
+                c.positionArray = fixed;
+                c.x = pos[0] + fixed[0] * StageData.SCALE;
+                c.y = pos[1] + fixed[1] * StageData.SCALE;
+            }
         }
         return c;
     }

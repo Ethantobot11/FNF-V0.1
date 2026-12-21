@@ -17,6 +17,7 @@ class GameOverSubstate extends MusicBeatSubstate {
 	var isEnding:Bool = false;
 	var endingDone:Bool = false;
 	var deathLoopStarted:Bool = false;
+	var deathSound:CitroSound = null;
 	var ready:Bool = false;
 
 	public static function resetVariables():Void {
@@ -46,12 +47,26 @@ class GameOverSubstate extends MusicBeatSubstate {
 			if (screenX > -50 && screenX < CitroG.WIDTH) bx = screenX;
 		}
 		boyfriend = new Character(bx, by, characterName, true);
+		if (boyfriend.atlasSprite == null) {
+			trace('[GameOver] atlas failed for ' + characterName + ', retrying');
+			boyfriend.reloadAtlas();
+		}
+		if (boyfriend.atlasSprite == null) {
+			trace('[GameOver] still failed, using bf');
+			boyfriend = new Character(bx, by, 'bf', true);
+		}
 		boyfriend.bottom = false;
 		boyfriend.visible = true;
 		add(boyfriend);
 		boyfriend.playAnim('firstDeath', true);
 
-		CitroG.sound.play(Paths.sound(deathSoundName));
+		// Move the view onto the dead BF (the substate covers the game, so the
+		// character itself is what moves to the center).
+		var targetX:Float = CitroG.WIDTH / 2 - boyfriend.width * boyfriend.scale.x / 2;
+		var targetY:Float = CitroG.HEIGHT / 2 - boyfriend.height * boyfriend.scale.y / 2 + 15;
+		CitroTween.tweenObject(boyfriend, {x: targetX, y: targetY}, 0.6);
+
+		deathSound = CitroG.sound.play(Paths.sound(deathSoundName));
 	}
 
 	override function update(delta:Int):Void {
@@ -95,9 +110,13 @@ class GameOverSubstate extends MusicBeatSubstate {
 			}
 		}
 
-		if (!deathLoopStarted && boyfriend != null && boyfriend.finished) {
+		if (!deathLoopStarted && boyfriend != null && boyfriend.finished
+			&& (deathSound == null || !deathSound.isActuallyPlaying())) {
 			deathLoopStarted = true;
-			CitroG.sound.playMusic(Paths.music(loopSoundName), 1, true);
+			// Only start the loop once the one-shot death sound is over.
+			if (Paths.exists('music/' + loopSoundName + '.cwav')) {
+				CitroG.sound.playMusic(Paths.music(loopSoundName), 1, true);
+			}
 			if (boyfriend.animMap.exists('deathLoop')) boyfriend.playAnim('deathLoop', true);
 		}
 

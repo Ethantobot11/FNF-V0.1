@@ -59,6 +59,9 @@ class LoadingState extends CitroState {
         tasks.push(function(label) warmSound(Paths.inst(songName), "Inst"));
         if (PlayState.SONG != null && PlayState.SONG.needsVoices)
             tasks.push(function(label) warmSound(Paths.voices(songName), "Voices"));
+        tasks.push(function(label) warmSound(Paths.music('gameOver'), "gameOver"));
+        tasks.push(function(label) warmSound(Paths.music('gameOverEnd'), "gameOverEnd"));
+        tasks.push(function(label) warmSound(Paths.sound('fnf_loss_sfx'), "death"));
         tasks.push(function(label) warmT3X(Paths.image('stageback')));
         tasks.push(function(label) warmT3X(Paths.image('stagefront')));
         tasks.push(function(label) warmCEA(Paths.cea('NOTE_assets')));

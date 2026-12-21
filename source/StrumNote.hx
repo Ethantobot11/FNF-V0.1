@@ -4,10 +4,10 @@ import citro.CitroG;
 
 class StrumNote extends CitroAnimate {
     /** Shared arrow sizing so strums and falling notes stay aligned. */
-    public static inline var ARROW_SCALE:Float = 0.7;
-    public static inline var ARROW_SPACING:Float = 48.0;
-    public static inline var OPPONENT_X:Float = 0.0;
-    public static inline var PLAYER_X:Float = 201.0;
+    public static inline var ARROW_SCALE:Float = 0.5;
+    public static inline var ARROW_SPACING:Float = 40.0;
+    public static inline var OPPONENT_X:Float = 10.0;
+    public static inline var PLAYER_X:Float = 230.0;
 
     public var noteData:Int;
     public var player:Int;

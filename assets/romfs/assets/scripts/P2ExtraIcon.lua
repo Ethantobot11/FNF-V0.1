@@ -224,6 +224,10 @@ end
 
 local icon3Check = 0
 function onUpdatePost(elapsed)
+    -- During the game-over substate the active instance is no longer the
+    -- PlayState, so the HUD objects don't exist anymore.
+    if getProperty('iconP2.x') == nil then return end
+
     -- The engine rewrites iconP1/iconP2 visibility and positions every frame,
     -- so those must be set directly (the setProp cache would skip them).
     setProperty('iconP1.visible', true)
@@ -235,7 +239,7 @@ function onUpdatePost(elapsed)
         if icon3Check >= 0.25 then
             icon3Check = 0
             local currentGfIcon = getProperty('gf.healthIcon')
-            if currentGfIcon ~= gfIconName then
+            if currentGfIcon ~= nil and currentGfIcon ~= gfIconName then
                 gfIconName = currentGfIcon
                 loadGraphic('icon3', 'icons/icon-' .. gfIconName, 150)
             end
@@ -267,7 +271,9 @@ function onUpdatePost(elapsed)
         if customHbReady then
             ensureOrder('customHb', 1)
             if customHbMaskReady then ensureOrder('customHbMask', 2) end
-            local rawPercent = (getProperty('health') / 2.0) * 100
+            local hp = getProperty('health')
+            if hp == nil then hp = 1 end
+            local rawPercent = (hp / 2.0) * 100
             local healthPercent = math.max(0, math.min(100, 100.0 - rawPercent))
             local snappedPercent = math.floor((healthPercent / 2.5) + 0.5) * 2.5
             snappedPercent = math.max(0, math.min(100, snappedPercent))

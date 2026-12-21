@@ -83,6 +83,7 @@ class CitroAnimate extends CitroObject {
         if (cached != null) {
             atlasSprite = new CitroSprite();
             if (!atlasSprite.loadGraphic(cached.atlasPath)) {
+                trace('[CitroAnimate] Failed to load atlas: ' + cached.atlasPath);
                 atlasSprite.destroy();
                 atlasSprite = null;
                 return;
@@ -125,6 +126,7 @@ class CitroAnimate extends CitroObject {
                         atlasPath = '$dir/$atlasFile';
                         atlasSprite = new CitroSprite();
                         if (!atlasSprite.loadGraphic(atlasPath)) {
+                            trace('[CitroAnimate] Failed to load atlas: ' + atlasPath);
                             atlasSprite.destroy();
                             atlasSprite = null;
                             return; 

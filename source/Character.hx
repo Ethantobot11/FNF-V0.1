@@ -104,9 +104,33 @@ class Character extends CitroAnimate {
     }
 
     
+    /** Rejects corrupt character names before they are used in a file path. */
+    public static function isSafeName(name:String):Bool {
+        if (name == null) return false;
+        var n:String = name.trim();
+        if (n.length == 0 || n.length > 64) return false;
+        for (i in 0...n.length) {
+            var c:Int = n.charCodeAt(i);
+            var ok:Bool = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+                || c == 45 || c == 95 || c == 32 || c == 46;
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    /** True when a character JSON or atlas can actually be found. */
+    public static function characterExists(name:String):Bool {
+        if (name == null || name.length == 0) return false;
+        #if sys
+        if (FileSystem.exists("sdmc:/FNF/characters/" + name + ".json")) return true;
+        #end
+        return Paths.exists('characters/' + name + '.json') || Paths.exists('images/characters/' + name + '.cea');
+    }
+
     public function new(x:Float, y:Float, charName:String, ?playerChar:Bool = false) {
         initHardcoded();
         isPlayer = playerChar;
+        if (!isSafeName(charName)) charName = 'bf';
 
         var imagePath:String = "characters/" + charName.toUpperCase();
 
@@ -222,6 +246,11 @@ class Character extends CitroAnimate {
         }
     }
 
+    /** Exchanges singLEFT/singRIGHT (and their miss/loop/alt variants). */
+    public function swapLeftRightAnims():Void {
+        swapLeftRight();
+    }
+
     public function dance():Void {
         holdTimer = 0;
         if (animMap.exists('idle')) {
@@ -331,7 +360,13 @@ class Character extends CitroAnimate {
 
     /** Retries the CEA/T3X load after a failed one (e.g. texture memory ran out during preload). */
     public function reloadAtlas():Bool {
-        if (ceaPath == null || ceaPath.length == 0) return false;
+        if (ceaPath == null || ceaPath.length == 0) {
+            trace('[Character] cannot reload atlas: no CEA path');
+            return false;
+        }
+        trace('[Character] reloading atlas: ' + ceaPath);
+        // Forget cached frame data in case the previous load was bad.
+        CitroAnimate.clearCache();
         reloadCEA(ceaPath, '');
         return atlasSprite != null;
     }
