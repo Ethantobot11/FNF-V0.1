@@ -231,7 +231,15 @@ class PlayState extends MusicBeatState {
             case 1: isGfDad ? stageData.girlfriend : stageData.opponent;
             default: stageData.girlfriend;
         }
-        return new Character(pos[0], pos[1], name, type == 0);
+        var c:Character = new Character(pos[0], pos[1], name, type == 0);
+        // A failed first atlas load (texture memory, slow SD read, ...) used to
+        // leave the character permanently invisible. Retry once.
+        if (c.atlasSprite == null) {
+            trace('[Character] atlas failed for ' + name + ', retrying');
+            var ok:Bool = c.reloadAtlas();
+            trace('[Character] atlas retry for ' + name + ': ' + (ok ? 'ok' : 'still failed'));
+        }
+        return c;
     }
 
     override public function create():Void {

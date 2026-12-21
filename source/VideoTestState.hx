@@ -26,8 +26,6 @@ static u32 vtest_out_size = 0;
 static u8* vtest_out = NULL;
 static u8* vtex_buf = NULL;
 static u8* vtex_swizzled = NULL;
-static u32* vtex_sx = NULL;
-static u32* vtex_sy = NULL;
 static u32 vtex_stride = 0;
 static u32 vtex_size = 0;
 
@@ -44,8 +42,6 @@ static u32 vseq_data = 0;
 static u32 vseq_count = 0;
 static u32 vseq_frame = 0;
 static u32 vseq_fps = 30;
-
-static u32 vtex_spread(u32 v, u32 minBits, bool odd);
 
 static u32 vtest_find_start(u32 from) {
     u32 i = from;
@@ -80,22 +76,13 @@ static bool vtest_init_common(int w, int h) {
     vtex_size = tw * th * 2;
     vtex_buf = (u8*)malloc(vtex_size);
     vtex_swizzled = (u8*)malloc(vtex_size);
-    vtex_sx = (u32*)malloc(tw * sizeof(u32));
-    vtex_sy = (u32*)malloc(th * sizeof(u32));
-    if (!vtex_buf || !vtex_swizzled || !vtex_sx || !vtex_sy) {
+    if (!vtex_buf || !vtex_swizzled) {
         linearFree(vtest_out);
         vtest_out = NULL;
         return false;
     }
     memset(vtex_buf, 0, vtex_size);
     memset(vtex_swizzled, 0, vtex_size);
-    {
-        u32 m = tw < th ? tw : th;
-        u32 minBits = 0;
-        while ((1u << (minBits + 1)) <= m) minBits++;
-        for (u32 x = 0; x < tw; x++) vtex_sx[x] = vtex_spread(x, minBits, false);
-        for (u32 y = 0; y < th; y++) vtex_sy[y] = vtex_spread(y, minBits, true);
-    }
     if (!C3D_TexInit(&vtest_tex, (u16)tw, (u16)th, GPU_RGB565)) {
         linearFree(vtest_out);
         vtest_out = NULL;
@@ -204,29 +191,21 @@ extern "C" int vseq_get_fps() {
     return (int)vseq_fps;
 }
 
-// PICA200 textures are stored in Morton (Z) order. C3D_TexUpload copies raw
-// bytes, so the linear video image has to be swizzled first or the screen
-// shows scrambled color stripes. The low bits of both axes are interleaved;
-// leftover bits of the longer axis are appended on top.
-static u32 vtex_spread(u32 v, u32 minBits, bool odd) {
-    u32 r = 0;
-    u32 bit = 0;
-    for (; bit < minBits; bit++) {
-        if (v & (1u << bit)) r |= 1u << (2 * bit + (odd ? 1 : 0));
-    }
-    for (; (v >> bit) != 0; bit++) {
-        if (v & (1u << bit)) r |= 1u << (2 * minBits + (bit - minBits));
-    }
-    return r;
-}
-
+// PICA200 textures are stored as row-major 8x8 tiles with Morton (Z) order
+// inside each tile. C3D_TexUpload copies raw bytes, so the linear video image
+// has to be swizzled first or the screen shows scrambled color stripes.
 static void vtex_swizzle(u16* src) {
+    static const u8 mx[8] = { 0, 1, 4, 5, 16, 17, 20, 21 };
+    static const u8 my[8] = { 0, 2, 8, 10, 32, 34, 40, 42 };
     u16* dst = (u16*)vtex_swizzled;
+    u32 tilesX = vtex_stride >> 3;
     for (u32 y = 0; y < vtest_h; y++) {
         u32 row = y * vtex_stride;
-        u32 dy = vtex_sy[y];
+        u32 tileRow = (y >> 3) * tilesX;
+        u32 sy = my[y & 7];
         for (u32 x = 0; x < vtest_w; x++) {
-            dst[vtex_sx[x] | dy] = src[row + x];
+            u32 tile = (tileRow + (x >> 3)) << 6;
+            dst[tile + mx[x & 7] + sy] = src[row + x];
         }
     }
 }
@@ -346,8 +325,6 @@ extern "C" void vtest_shutdown() {
     if (vtest_out) { linearFree(vtest_out); vtest_out = NULL; }
     if (vtex_buf) { free(vtex_buf); vtex_buf = NULL; }
     if (vtex_swizzled) { free(vtex_swizzled); vtex_swizzled = NULL; }
-    if (vtex_sx) { free(vtex_sx); vtex_sx = NULL; }
-    if (vtex_sy) { free(vtex_sy); vtex_sy = NULL; }
     if (vtest_file) { free(vtest_file); vtest_file = NULL; }
     if (vseq_file) { free(vseq_file); vseq_file = NULL; }
     vtest_file_size = 0;
