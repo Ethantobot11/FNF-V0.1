@@ -100,25 +100,30 @@ class Alphabet extends CitroGroup {
 	}
 
 	function glyphFor(a:CitroAnimate, ch:String, style:String):Bool {
-		var prefix:String = ch + ' ' + style + ' instance ';
-		var names:Array<String> = [];
-		var n:Int = 0;
-		while (a.frames.exists(prefix + '-' + n)) {
-			names.push(prefix + '-' + n);
-			n++;
-		}
-		if (names.length == 0) {
-			prefix = '? ' + style + ' instance ';
-			n = 0;
+		var lower:String = ch.toLowerCase();
+		var candidates:Array<String> = [
+			ch + ' ' + style + ' instance ',
+			lower + ' ' + style + ' instance ',
+			lower + ' ' + style + ' lowercase instance ',
+			lower + ' ' + style + ' uppercase instance ',
+			ch + ' ' + style + ' lowercase instance ',
+			ch + ' ' + style + ' uppercase instance ',
+			'? ' + style + ' instance '
+		];
+		for (prefix in candidates) {
+			var names:Array<String> = [];
+			var n:Int = 0;
 			while (a.frames.exists(prefix + '-' + n)) {
 				names.push(prefix + '-' + n);
 				n++;
 			}
+			if (names.length > 0) {
+				a.addAnimByName('glyph', names);
+				a.play('glyph', true);
+				return true;
+			}
 		}
-		if (names.length == 0) return false;
-		a.addAnimByName('glyph', names);
-		a.play('glyph', true);
-		return true;
+		return false;
 	}
 
 	function set_text(value:String):String {
@@ -162,6 +167,7 @@ class Alphabet extends CitroGroup {
 				a.exists = false;
 				a.visible = false;
 				pool.push(a);
+				cursorX += 10 * letterScale * scaleMultiplier * StageData.SCALE;
 				continue;
 			}
 			var s:Float = letterScale * scaleMultiplier * StageData.SCALE / (a.atlasScale > 0 ? a.atlasScale : 1);
