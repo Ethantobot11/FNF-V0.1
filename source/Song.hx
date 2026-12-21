@@ -57,6 +57,7 @@ class Song {
         var p1:String = "bf", p2:String = "dad", gf:String = "gf", stg:String = "stage", skin:String = "";
         var needsVocals:Bool = true;
         var evts:Array<Dynamic> = [];
+        var fileEvts:Array<Dynamic> = [];
 
         if (data != null) {
             var songData = JsonUtil.getFieldTrimmed(data, "song");
@@ -127,18 +128,50 @@ class Song {
                             var secNotesArray:Array<Dynamic> = cast secNotes;
                             for (n in secNotesArray) {
                                 if (n[1] == -1) {
-                                    evts.push(n);
+                                    fileEvts.push(n);
                                 }
                             }
                         }
                     }
                 }
                 var rawEvts2 = JsonUtil.getFieldTrimmed(eSongData, "events");
-                if (rawEvts2 != null) addPsychEvents(evts, cast rawEvts2);
+                if (rawEvts2 != null) addPsychEvents(fileEvts, cast rawEvts2);
             }
         }
 
+        // Charts often embed a copy of the same events that events.json has,
+        // and this used to run every event twice (which made character
+        // changes flip back and forth). Merge them instead: events.json is
+        // appended last, so its copy wins when both define the same event.
+        for (ev in fileEvts) evts.push(ev);
+        evts = dedupeEvents(evts);
+
         return new Song(bpm, notes, p1, p2, gf, stg, skin, needsVocals, evts, folderName);
+    }
+
+    static function eventKey(ev:Array<Dynamic>):String {
+        var t:Float = Std.parseFloat(Std.string(ev[0]));
+        if (Math.isNaN(t)) t = 0;
+        t = Math.round(t * 100) / 100;
+        return t + '|' + Std.string(ev[2]) + '|' + Std.string(ev[3]);
+    }
+
+    /** Removes duplicate events (same time/name/slot), keeping the last one. */
+    static function dedupeEvents(list:Array<Dynamic>):Array<Dynamic> {
+        var out:Array<Dynamic> = [];
+        var index:Map<String, Int> = new Map();
+        for (ev in list) {
+            if (ev == null) continue;
+            var key:String = eventKey(ev);
+            var i:Null<Int> = index.get(key);
+            if (i != null) {
+                out[i] = ev;
+            } else {
+                index.set(key, out.length);
+                out.push(ev);
+            }
+        }
+        return out;
     }
 
     static function addPsychEvents(out:Array<Dynamic>, list:Array<Dynamic>):Void {

@@ -13,6 +13,7 @@ class StrumNote extends CitroAnimate {
     public var curOffY:Float = 0;
     public var animState:String = 'static';
     public var confirmTimer:Float = 0;
+    public var noteSkin:String = 'NOTE_assets';
     public function new(x:Float, y:Float, noteData:Int, player:Int) {
         this.x = x; this.y = y;
         this.staticX = x; this.staticY = y;
@@ -41,6 +42,17 @@ class StrumNote extends CitroAnimate {
         this.play(target, force);
         animState = anim;
         reCenter();
+    }
+
+    /** Swaps the arrow skin (NOTE_assets, CorruptedNotes, ...). */
+    public function setNoteSkin(skin:String):Void {
+        if (skin == null || skin == noteSkin) return;
+        noteSkin = skin;
+        reloadCEA(Paths.cea(skin), '');
+        playAnim('static', true);
+        nominalW = width;
+        nominalH = height;
+        playAnim(animState, true);
     }
 
     public function updateStrum(held:Bool, hit:Bool, elapsed:Float):Void {

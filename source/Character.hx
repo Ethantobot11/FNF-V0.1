@@ -17,6 +17,8 @@ class Character extends CitroAnimate {
     public var cameraPosition:Array<Float> = [0.0, 0.0];
     public var positionArray:Array<Float> = [0.0, 0.0];
     public var jsonScale:Float = 0.5;
+    /** CEA file this character was built from, kept so a failed atlas load can be retried. */
+    public var ceaPath:String = '';
     public var singDuration:Float = 4.0;
     public var holdTimer:Float = 0;
     public var midWidth:Float = 0;
@@ -184,9 +186,10 @@ class Character extends CitroAnimate {
         }
 
         var ceaKey:String = 'images/' + imagePath + '.cea';
-        var ceaPath:String = Paths.resolve(ceaKey);
-        if (ceaPath == null) ceaPath = findCaseInsensitivePath(Paths.BASE + ceaKey);
-        super(ceaPath);
+        var resolvedCea:String = Paths.resolve(ceaKey);
+        if (resolvedCea == null) resolvedCea = findCaseInsensitivePath(Paths.BASE + ceaKey);
+        ceaPath = resolvedCea;
+        super(resolvedCea);
 
         
         flipX = isPlayer ? !jsonFlipX : jsonFlipX;
@@ -324,6 +327,13 @@ class Character extends CitroAnimate {
         } else {
             this.looped = false;
         }
+    }
+
+    /** Retries the CEA/T3X load after a failed one (e.g. texture memory ran out during preload). */
+    public function reloadAtlas():Bool {
+        if (ceaPath == null || ceaPath.length == 0) return false;
+        reloadCEA(ceaPath, '');
+        return atlasSprite != null;
     }
 
     public function startGlitch(duration:Float = 0.5):Void {

@@ -139,6 +139,48 @@ class PlayState extends MusicBeatState {
     
     public var inCutscene:Bool = false;
 
+    // --- Native event visuals -------------------------------------------
+    // These events are handled in triggerEvent() instead of their Lua
+    // scripts (loadLuaScripts skips the natives), so they keep working even
+    // when a Lua callback is missing on the 3DS.
+    var blackTop:CitroSprite;
+    var blackBottom:CitroSprite;
+    var cineBarTop:CitroSprite;
+    var cineBarBottom:CitroSprite;
+    var hudAlpha:Float = 1;
+    var noteAlphaPlayer:Float = 1;
+    var noteAlphaOpponent:Float = 1;
+    var dadNoteSkin:String = 'NOTE_assets';
+    var bfNoteSkin:String = 'NOTE_assets';
+    var strumDefaults:Array<Array<Float>> = [];
+    var middleScroll:Bool = false;
+    var strumsSwapped:Bool = false;
+    var swapSaved:Array<Array<Float>> = [];
+
+    static var NATIVE_EVENTS:Map<String, Bool> = [
+        'Hey!' => true,
+        'Change Character' => true,
+        'Camera Follow Pos' => true,
+        'Play Animation' => true,
+        'Add Camera Zoom' => true,
+        'Camera Zoom' => true,
+        'Camera Speed' => true,
+        'Flash' => true,
+        'Flash (Black)' => true,
+        'Black Screen' => true,
+        'MiddleOG' => true,
+        'NoteTransparency' => true,
+        'Swap Strums' => true,
+        'Move Strums X' => true,
+        'Move Strums Y' => true,
+        'Change Scroll Speed' => true,
+        'Cinematics (All)' => true,
+        'HUD opacity' => true,
+        'noteskinchangeDad' => true,
+        'noteskinchangeBF' => true,
+        'playVideo' => true
+    ];
+
     public var sectionBoundaries:Array<Float> = [];
     public var sectionStepStarts:Array<Int> = [];
     public var sectionBPMs:Array<Float> = [];
@@ -390,7 +432,13 @@ class PlayState extends MusicBeatState {
         for (f in Paths.listFiles('scripts', '.lua')) addFile(f);
         for (f in Paths.listFiles('data/' + SONG.songNameLower, '.lua')) addFile(f);
         addFile(Paths.resolve('stages/' + stageName + '.lua'));
-        for (ev in eventNotes) addFile(Paths.resolve('custom_events/' + Std.string(ev[2]) + '.lua'));
+        for (ev in eventNotes) {
+            var evName:String = Std.string(ev[2]);
+            // Events implemented natively in triggerEvent() would otherwise
+            // run twice (once in Haxe, once in Lua).
+            if (NATIVE_EVENTS.exists(evName)) continue;
+            addFile(Paths.resolve('custom_events/' + evName + '.lua'));
+        }
         
         var noteTypes:Map<String, Bool> = new Map();
         for (section in SONG.notes) {
@@ -432,6 +480,7 @@ class PlayState extends MusicBeatState {
     
 
     public static function charTypeFromString(v:String):Int {
+        if (v == null) return 0;
         return switch (v.toLowerCase().trim()) {
             case 'gf', 'girlfriend', '2': 2;
             case 'dad', 'opponent', '1': 1;
@@ -474,6 +523,7 @@ class PlayState extends MusicBeatState {
     public function changeCharacter(type:Int, name:String):Void {
         if (name == null) return;
         name = name.trim();
+        if (name.length == 0) return;
         var next:Character = findInMap(charMaps[type], name);
         if (next == null) {
             next = makeCharacter(type, name);
@@ -483,8 +533,9 @@ class PlayState extends MusicBeatState {
         }
 
         // If the atlas failed to load (for example because the 3DS ran out of
-        // texture memory) do not hide the character we already have.
-        if (next.atlasSprite == null) {
+        // texture memory during the preload), retry once before giving up.
+        // Without this the event did nothing at all.
+        if (next.atlasSprite == null && !next.reloadAtlas()) {
             trace('[Change Character] ' + name + ' : atlas failed, keeping current');
             return;
         }
@@ -495,6 +546,7 @@ class PlayState extends MusicBeatState {
             default: boyfriend;
         };
         if (cur == next) {
+            next.visible = true;
             trace('[Change Character] ' + name + ' : already active');
             return;
         }
@@ -548,6 +600,7 @@ class PlayState extends MusicBeatState {
         if (old != icon) old.setShown(false);
         icon.setShown(true);
         icon.visible = true;
+        icon.alpha = hudAlpha;
         return icon;
     }
 
@@ -594,12 +647,20 @@ class PlayState extends MusicBeatState {
 
     function parseEvents():Void {
         eventNotes = SONG.events.copy();
-        loadEventsFallback();
-        eventNotes.sort(function(a, b) {
-            var timeA:Float = a[0];
-            var timeB:Float = b[0];
-            return timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
+        // Song.loadFromJson already merges events.json; this is only a safety
+        // net for Songs built by hand (e.g. the chart editor default).
+        if (eventNotes.length == 0) loadEventsFallback();
+
+        // Stable sort: events at the same timestamp keep their file order.
+        var indexed:Array<{ev:Dynamic, i:Int}> = [];
+        for (i in 0...eventNotes.length) indexed.push({ev: eventNotes[i], i: i});
+        indexed.sort(function(a, b) {
+            var timeA:Float = a.ev[0];
+            var timeB:Float = b.ev[0];
+            if (timeA != timeB) return timeA < timeB ? -1 : 1;
+            return a.i - b.i;
         });
+        eventNotes = indexed.map(function(e) return e.ev);
         trace('[PlayState] Loaded ' + eventNotes.length + ' events for ' + SONG.songNameLower);
     }
 
@@ -672,6 +733,8 @@ class PlayState extends MusicBeatState {
         }
         opponentStrums.members = strumLineNotes.slice(0, 4);
         playerStrums.members = strumLineNotes.slice(4);
+        strumDefaults = [];
+        for (strum in strumLineNotes) strumDefaults.push([strum.staticX, strum.staticY]);
     }
 
     function generateSong():Void {
@@ -740,6 +803,8 @@ class PlayState extends MusicBeatState {
         note.reset(data.strumTime, data.noteData, data.mustPress, data.mustPress ? 1 : 0, data.isSustain);
         note.gfNote = data.gfNote;
         note.noteType = data.noteType;
+        note.alpha = data.mustPress ? noteAlphaPlayer : noteAlphaOpponent;
+        note.setNoteSkin(data.mustPress ? bfNoteSkin : dadNoteSkin);
         if (data.isSustainEnd) note.setSustainEnd();
         if (data.isSustain && !data.isSustainStart) note.scale.y = 0.5 * HOLD_STRETCH;
         notes.push(note);
@@ -960,6 +1025,11 @@ class PlayState extends MusicBeatState {
         camCurrentY = camCurrentY + (camTargetY - camCurrentY) * lerpSpeed;
         cam.x = camCurrentX + (cam.targetOffset != null ? cam.targetOffset.x : 0);
         cam.y = camCurrentY + (cam.targetOffset != null ? cam.targetOffset.y : 0);
+        // Add Camera Zoom bumps settle back to the current default zoom.
+        if (camZooming) {
+            var zoomLerp:Float = Math.min(1, elapsed * 5);
+            cam.zoom += (defaultCamZoom - cam.zoom) * zoomLerp;
+        }
         updatePhilly(elapsed);
         
         while (eventNotes.length > 0 && eventNotes[0][0] <= songPosition) {
@@ -1154,8 +1224,7 @@ class PlayState extends MusicBeatState {
         switch (evName) {
             case "Hey!":
                 var target:String = value1 == null ? '' : value1.toLowerCase().trim();
-                var duration:Float = Std.parseFloat(value2);
-                if (Math.isNaN(duration)) duration = 0.6;
+                var duration:Float = eventNumber(value2, 0.6);
                 // Psych's Hey! convention: 0 = BF, 1 = GF, 2 = Dad.
                 var c:Character = switch (target) {
                     case 'gf', 'girlfriend', '1': gf;
@@ -1171,7 +1240,7 @@ class PlayState extends MusicBeatState {
                     trace('[Hey!] ' + target + ' -> ' + c.characterName + ' anim=' + anim);
                 }
             case "Change Character":
-                changeCharacter(charTypeFromString(value1), value2.trim());
+                changeCharacter(charTypeFromString(value1), value2 == null ? '' : value2.trim());
             case "Camera Follow Pos":
                 var hasPos:Bool = value1 != null && value1.trim().length > 0 && value2 != null && value2.trim().length > 0;
                 if (hasPos) {
@@ -1191,8 +1260,306 @@ class PlayState extends MusicBeatState {
                     default: boyfriend;
                 };
                 if (target != null && value1 != null && value1.trim().length > 0) target.playAnim(value1.trim(), true);
+            case "Add Camera Zoom":
+                var zoomAdd:Float = eventNumber(value1, 0.015);
+                cam.zoom += zoomAdd;
+                camZooming = true;
+            case "Camera Zoom":
+                if (value1 == null || value1.trim().length == 0) {
+                    cam.zoom = defaultCamZoom;
+                } else {
+                    var zoomSet:Float = eventNumber(value1, defaultCamZoom);
+                    var zoomSteps:Float = eventNumber(eventArg(value2, 0), 0);
+                    defaultCamZoom = zoomSet;
+                    camZooming = true;
+                    CitroTween.cancelTweensOf(cam);
+                    if (zoomSteps > 0) CitroTween.tweenObject(cam, {zoom: zoomSet}, stepsToSeconds(zoomSteps));
+                    else cam.zoom = zoomSet;
+                }
+            case "Camera Speed":
+                var camSpeed:Float = eventNumber(value1, Math.NaN);
+                if (!Math.isNaN(camSpeed)) cameraSpeed = camSpeed;
+            case "Flash":
+                flashScreen(0xFFFFFFFF, eventInt(value1, 2), eventNumber(value2, 0));
+            case "Flash (Black)":
+                flashScreen(0xFF000000, eventInt(value1, 2), eventNumber(value2, 0));
+            case "Black Screen":
+                var blackAlpha:Float = (value1 != null && value1.toLowerCase().trim() == 'off') ? 0 : 1;
+                setBlackScreen(blackAlpha, eventNumber(value2, 0));
+            case "MiddleOG":
+                var mode:String = value1 == null ? '' : value1.toLowerCase().trim();
+                var enabled:Bool = mode == 'on' || mode == '1' || mode == 'y' || mode == 'yes' ? true
+                    : (mode == 'off' || mode == '0' || mode == 'n' || mode == 'no' ? false : !middleScroll);
+                setMiddleScroll(enabled, eventNumber(value2, 4));
+            case "NoteTransparency":
+                var ntMode:Int = eventInt(value1, 2);
+                var ntAlpha:Float = eventNumber(eventArg(value2, 0), 1);
+                var ntSteps:Float = eventNumber(eventArg(value2, 1), 0);
+                setNoteTransparency(ntMode, ntAlpha, ntSteps);
+            case "Swap Strums":
+                var swapOn:Bool = value1 == null || value1.toLowerCase().trim() != 'off';
+                swapStrums(swapOn, eventNumber(value2, 0));
+            case "Move Strums X":
+                moveStrums('x', eventInt(value1, 0), eventNumber(eventArg(value2, 0), 0), eventNumber(eventArg(value2, 1), 0));
+            case "Move Strums Y":
+                moveStrums('y', eventInt(value1, 0), eventNumber(eventArg(value2, 0), 0), eventNumber(eventArg(value2, 1), 0));
+            case "Change Scroll Speed":
+                setScrollSpeed(eventNumber(value1, songSpeed), eventNumber(value2, 0));
+            case "Cinematics (All)":
+                updateCinematics(eventNumber(value2, 0), eventNumber(value1, 6));
+            case "HUD opacity":
+                // value1 = duration in steps, value2 = target alpha
+                setHudOpacity(eventNumber(value2, 1), eventNumber(value1, 0));
+            case "noteskinchangeDad":
+                setSideNoteSkin(false, value1);
+            case "noteskinchangeBF":
+                setSideNoteSkin(true, value1);
+            case "playVideo":
+                trace('[playVideo] Video playback is not supported on 3DS (' + value1 + ')');
         }
         callOnLuas('onEvent', [evName, value1, value2]);
+    }
+
+    function eventNumber(value:String, fallback:Float):Float {
+        if (value == null) return fallback;
+        var trimmed:String = value.trim();
+        if (trimmed.length == 0) return fallback;
+        var v:Float = Std.parseFloat(trimmed);
+        return Math.isNaN(v) ? fallback : v;
+    }
+
+    function eventInt(value:String, fallback:Int):Int {
+        if (value == null) return fallback;
+        var v:Null<Int> = Std.parseInt(value.trim());
+        return v == null ? fallback : v;
+    }
+
+    function eventArg(value:String, index:Int):String {
+        if (value == null) return '';
+        var parts:Array<String> = value.split(',');
+        return index >= 0 && index < parts.length ? parts[index] : '';
+    }
+
+    function stepsToSeconds(steps:Float):Float {
+        if (Math.isNaN(steps) || steps <= 0 || crochet <= 0) return 0;
+        return steps * (crochet / 4) / 1000.0;
+    }
+
+    function makeOverlay(bottom:Bool, color:CitroColor, alpha:Float):CitroSprite {
+        var s:CitroSprite = new CitroSprite(0, 0);
+        s.makeGraphic(bottom ? CitroG.BOTTOM_WIDTH : CitroG.WIDTH, CitroG.HEIGHT, color);
+        s.bottom = bottom;
+        s.alpha = alpha;
+        add(s);
+        return s;
+    }
+
+    function tweenAlphaPair(main:CitroSprite, other:CitroSprite, target:Float, duration:Float, ?onDone:Void->Void):Void {
+        CitroTween.cancelTweensOf(main);
+        if (other != null) CitroTween.cancelTweensOf(other);
+        if (duration <= 0.01) {
+            main.alpha = target;
+            if (other != null) other.alpha = target;
+            if (onDone != null) onDone();
+            return;
+        }
+        CitroTween.tweenObject(main, {alpha: target}, duration, {
+            onUpdate: function(_) {
+                if (other != null) other.alpha = main.alpha;
+            },
+            onComplete: function() {
+                if (onDone != null) onDone();
+            }
+        });
+    }
+
+    function flashScreen(color:CitroColor, mode:Int, steps:Float):Void {
+        var duration:Float = stepsToSeconds(steps);
+        var top:CitroSprite = makeOverlay(false, color, 1);
+        var bottom:CitroSprite = mode == 2 ? makeOverlay(true, color, 1) : null;
+        tweenAlphaPair(top, bottom, 0, duration, function() {
+            remove(top);
+            top.destroy();
+            if (bottom != null) {
+                remove(bottom);
+                bottom.destroy();
+            }
+        });
+    }
+
+    function setBlackScreen(targetAlpha:Float, steps:Float):Void {
+        if (blackTop == null) {
+            blackTop = makeOverlay(false, 0xFF000000, 0);
+            blackBottom = makeOverlay(true, 0xFF000000, 0);
+        }
+        tweenAlphaPair(blackTop, blackBottom, targetAlpha, stepsToSeconds(steps));
+    }
+
+    function updateCinematics(distance:Float, steps:Float):Void {
+        var barH:Float = CitroG.HEIGHT;
+        if (cineBarTop == null) {
+            cineBarTop = makeOverlay(false, 0xFF000000, 1);
+            cineBarTop.y = -barH;
+            cineBarBottom = makeOverlay(false, 0xFF000000, 1);
+            cineBarBottom.y = CitroG.HEIGHT;
+        }
+        var dist:Float = Math.max(0, distance) * StageData.SCALE;
+        var targetTop:Float = -barH + dist;
+        var targetBottom:Float = CitroG.HEIGHT - dist;
+        var duration:Float = stepsToSeconds(steps);
+        CitroTween.cancelTweensOf(cineBarTop);
+        CitroTween.cancelTweensOf(cineBarBottom);
+        if (duration <= 0.01) {
+            cineBarTop.y = targetTop;
+            cineBarBottom.y = targetBottom;
+        } else {
+            CitroTween.tweenObject(cineBarTop, {y: targetTop}, duration);
+            CitroTween.tweenObject(cineBarBottom, {y: targetBottom}, duration);
+        }
+    }
+
+    static var MIDDLE_STRUM_X:Array<Float> = [92, 204, 956, 1068, 412, 524, 636, 748];
+
+    function setMiddleScroll(enabled:Bool, steps:Float):Void {
+        middleScroll = enabled;
+        var duration:Float = stepsToSeconds(steps);
+        for (i in 0...strumLineNotes.length) {
+            var s:StrumNote = strumLineNotes[i];
+            if (s == null || i >= strumDefaults.length) continue;
+            var target:Float = enabled ? MIDDLE_STRUM_X[i] * StageData.SCALE : strumDefaults[i][0];
+            CitroTween.cancelTweensOf(s);
+            if (duration <= 0.01) s.staticX = target;
+            else CitroTween.tweenObject(s, {staticX: target}, duration);
+        }
+    }
+
+    function swapStrums(on:Bool, steps:Float):Void {
+        if (on == strumsSwapped) return;
+        strumsSwapped = on;
+        if (swapSaved.length == 0) {
+            for (s in strumLineNotes) swapSaved.push([s.staticX, s.staticY]);
+        }
+        var duration:Float = stepsToSeconds(steps);
+        for (i in 0...4) {
+            if (i + 4 >= strumLineNotes.length) break;
+            var a:StrumNote = strumLineNotes[i];
+            var b:StrumNote = strumLineNotes[i + 4];
+            if (a == null || b == null) continue;
+            var ax:Float = on ? swapSaved[i + 4][0] : swapSaved[i][0];
+            var ay:Float = on ? swapSaved[i + 4][1] : swapSaved[i][1];
+            var bx:Float = on ? swapSaved[i][0] : swapSaved[i + 4][0];
+            var by:Float = on ? swapSaved[i][1] : swapSaved[i + 4][1];
+            CitroTween.cancelTweensOf(a);
+            CitroTween.cancelTweensOf(b);
+            if (duration <= 0.01) {
+                a.staticX = ax; a.staticY = ay;
+                b.staticX = bx; b.staticY = by;
+            } else {
+                CitroTween.tweenObject(a, {staticX: ax, staticY: ay}, duration);
+                CitroTween.tweenObject(b, {staticX: bx, staticY: by}, duration);
+            }
+        }
+    }
+
+    function moveStrums(axis:String, mode:Int, amount:Float, steps:Float):Void {
+        var duration:Float = stepsToSeconds(steps);
+        var delta:Float = amount * StageData.SCALE;
+        for (i in 0...strumLineNotes.length) {
+            var s:StrumNote = strumLineNotes[i];
+            if (s == null) continue;
+            var isPlayer:Bool = i >= 4;
+            if (mode == 1 && isPlayer) continue;
+            if (mode == 2 && !isPlayer) continue;
+            CitroTween.cancelTweensOf(s);
+            if (axis == 'x') {
+                var tx:Float = s.staticX + delta;
+                if (duration <= 0.01) s.staticX = tx;
+                else CitroTween.tweenObject(s, {staticX: tx}, duration);
+            } else {
+                var ty:Float = s.staticY + delta;
+                if (duration <= 0.01) s.staticY = ty;
+                else CitroTween.tweenObject(s, {staticY: ty}, duration);
+            }
+        }
+    }
+
+    function setNoteTransparency(mode:Int, alpha:Float, steps:Float):Void {
+        alpha = Math.max(0, Math.min(1, alpha));
+        var duration:Float = stepsToSeconds(steps);
+        var from:Int = 0;
+        var to:Int = 8;
+        if (mode == 0) to = 4;
+        else if (mode == 1) from = 4;
+        for (i in from...to) {
+            var s:StrumNote = strumLineNotes[i];
+            if (s == null) continue;
+            CitroTween.cancelTweensOf(s);
+            if (duration <= 0.01) s.alpha = alpha;
+            else CitroTween.tweenObject(s, {alpha: alpha}, duration);
+        }
+        for (n in notes) {
+            var apply:Bool = mode == 2 || (mode == 1 && n.mustPress) || (mode == 0 && !n.mustPress);
+            if (apply) n.alpha = alpha;
+        }
+        if (mode == 0 || mode == 2) noteAlphaOpponent = alpha;
+        if (mode == 1 || mode == 2) noteAlphaPlayer = alpha;
+    }
+
+    /** Resolves a chart note-skin value to an existing CEA, with legacy aliases. */
+    function resolveNoteSkin(name:String):String {
+        if (name == null || name.trim().length == 0) return null;
+        var skin:String = name.trim();
+        if (Paths.exists('images/' + skin + '.cea')) return skin;
+        var alias:String = switch (skin.toLowerCase()) {
+            case 'noteog', 'note-og', 'og': 'NOTE_assets';
+            case 'glitch', 'corrupted': 'CorruptedNotes';
+            default: null;
+        };
+        if (alias != null && Paths.exists('images/' + alias + '.cea')) return alias;
+        return null;
+    }
+
+    function setSideNoteSkin(isPlayer:Bool, skinName:String):Void {
+        var skin:String = resolveNoteSkin(skinName);
+        if (skin == null) {
+            trace('[Note Skin] missing skin: ' + skinName);
+            return;
+        }
+        if (isPlayer) bfNoteSkin = skin; else dadNoteSkin = skin;
+
+        var from:Int = isPlayer ? 4 : 0;
+        for (i in from...from + 4) {
+            var s:StrumNote = strumLineNotes[i];
+            if (s != null) s.setNoteSkin(skin);
+        }
+        for (n in notes) {
+            if (n.mustPress == isPlayer) n.setNoteSkin(skin);
+        }
+        trace('[Note Skin] ' + (isPlayer ? 'BF' : 'Dad') + ' -> ' + skin);
+    }
+
+    function setHudOpacity(alpha:Float, steps:Float):Void {
+        alpha = Math.max(0, Math.min(1, alpha));
+        hudAlpha = alpha;
+        var duration:Float = stepsToSeconds(steps);
+        var targets:Array<CitroObject> = [];
+        for (s in strumLineNotes) if (s != null) targets.push(s);
+        if (healthBarBg != null) targets.push(healthBarBg);
+        if (healthBarDad != null) targets.push(healthBarDad);
+        if (healthBarBf != null) targets.push(healthBarBf);
+        if (iconP1 != null) targets.push(iconP1);
+        if (iconP2 != null) targets.push(iconP2);
+        for (o in targets) {
+            CitroTween.cancelTweensOf(o);
+            if (duration <= 0.01) o.alpha = alpha;
+            else CitroTween.tweenObject(o, {alpha: alpha}, duration);
+        }
+    }
+
+    function setScrollSpeed(speed:Float, steps:Float):Void {
+        var duration:Float = stepsToSeconds(steps);
+        if (duration <= 0.01) songSpeed = speed;
+        else CitroTween.tweenObject(this, {songSpeed: speed}, duration);
     }
 
     function openPause():Void {

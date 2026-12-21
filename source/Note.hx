@@ -24,6 +24,7 @@ class Note extends CitroAnimate {
     public var spawnedToState:Bool = false;
     public var noteType:String = '';
     public var noAnimation:Bool = false;
+    public var noteSkin:String = 'NOTE_assets';
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
         this.strumTime = strumTime;
@@ -80,6 +81,17 @@ class Note extends CitroAnimate {
 
     public function setSustainEnd():Void {
         isSustainEnd = true;
+        updateAnimation();
+        nominalW = this.width;
+        nominalH = this.height;
+        reCenter();
+    }
+
+    /** Swaps the note skin (NOTE_assets, CorruptedNotes, ...). */
+    public function setNoteSkin(skin:String):Void {
+        if (skin == null || skin == noteSkin) return;
+        noteSkin = skin;
+        reloadCEA(Paths.cea(skin), '');
         updateAnimation();
         nominalW = this.width;
         nominalH = this.height;
