@@ -36,6 +36,12 @@ class LoadingState extends CitroState {
     override public function create():Void {
         controls = new Controls();
         CitroG.sound.stopMusic(); 
+        // Fresh CEA data + a GC pass between songs; doing it here is a safe
+        // point (done used to happen while a pause menu was closing).
+        CitroAnimate.clearCache();
+        #if cpp
+        cpp.vm.Gc.run(true);
+        #end
         var bg = new CitroSprite(0, 0);
         bg.makeGraphic(CitroG.WIDTH, CitroG.HEIGHT, 0xFFCAFF4D);
         bg.bottom = false;

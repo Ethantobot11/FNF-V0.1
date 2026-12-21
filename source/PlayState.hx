@@ -28,7 +28,7 @@ typedef ChartNote = {
 class PlayState extends MusicBeatState {
     static inline var MAX_ACTIVE_NOTES:Int = 35;
     /** Each sustain piece is stretched to cover this many normal pieces, cutting draw calls. */
-    static inline var HOLD_STRETCH:Float = 3.0;
+    static inline var HOLD_STRETCH:Float = 5.0;
     public static var instance:PlayState;
     public static var SONG:Song = null;
     /** Playtesting from the chart editor: exits go back to the editor instead of Freeplay. */
@@ -1722,7 +1722,6 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
-        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());
@@ -1737,20 +1736,11 @@ class PlayState extends MusicBeatState {
         eachVoice(function(v) v.stop());
     }
 
-    /** Drops stale CEA data and runs the GC before switching to another state/song. */
-    function clearCachesBeforeSwitch():Void {
-        CitroAnimate.clearCache();
-        #if cpp
-        cpp.vm.Gc.run(true);
-        #end
-    }
-
     public function endSong():Void {
         leaving = true;
         callOnLuas('onEndSong');
         stopSongAudio();
         closeLuas();
-        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());
@@ -1763,7 +1753,6 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
-        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());

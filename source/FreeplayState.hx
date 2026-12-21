@@ -201,8 +201,10 @@ class FreeplayState extends MusicBeatState {
                 playPreview();
             } else if (previewSound.isPaused) {
                 previewSound.resume();
+                pauseMenuMusic();
             } else {
                 previewSound.pause();
+                resumeMenuMusic();
             }
         }
     }
@@ -240,6 +242,7 @@ class FreeplayState extends MusicBeatState {
     function playPreview():Void {
         if (instPlaying == curSelected) return;
         stopPreview();
+        pauseMenuMusic();
         
         var selected = songs[curSelected];
         var path = Paths.inst(selected.songName);
@@ -258,6 +261,24 @@ class FreeplayState extends MusicBeatState {
             previewSound = null;
         }
         instPlaying = -1;
+        resumeMenuMusic();
+    }
+
+    var previewPausedMusic:Bool = false;
+
+    function pauseMenuMusic():Void {
+        var music:CitroSound = CitroG.sound.currentMusic;
+        if (music != null && !music.isPaused) {
+            music.pause();
+            previewPausedMusic = true;
+        }
+    }
+
+    function resumeMenuMusic():Void {
+        if (!previewPausedMusic) return;
+        previewPausedMusic = false;
+        var music:CitroSound = CitroG.sound.currentMusic;
+        if (music != null && music.isPaused) music.resume();
     }
 
     function lerpColor(a:Int, b:Int, t:Float):Int {

@@ -119,8 +119,10 @@ class GameOverSubstate extends MusicBeatSubstate {
 		} else if (!isEnding) {
 			if (controls.ACCEPT) {
 				endBullshit();
+				return;
 			} else if (controls.BACK) {
 				exitToMenu();
+				return;
 			}
 		}
 
@@ -145,6 +147,7 @@ class GameOverSubstate extends MusicBeatSubstate {
 	function exitToMenu():Void {
 		if (isEnding) return;
 		isEnding = true;
+		deathLoopStarted = true;
 		if (PlayState.instance != null) PlayState.instance.callOnLuas('onGameOverConfirm', [false]);
 		CitroG.sound.stopMusic();
 		close();
@@ -154,6 +157,7 @@ class GameOverSubstate extends MusicBeatSubstate {
 	function endBullshit():Void {
 		if (isEnding) return;
 		isEnding = true;
+		deathLoopStarted = true;
 		if (boyfriend != null && boyfriend.animMap.exists('deathConfirm')) boyfriend.playAnim('deathConfirm', true);
 		CitroG.sound.stopMusic();
 		CitroG.sound.play(Paths.music(endSoundName));
