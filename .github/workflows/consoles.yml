@@ -42,7 +42,7 @@ jobs:
           path: .haxelib
           key: haxelib-3ds-${{ env.HAXE_VERSION }}-v2
           restore-keys: |
-            haxelib-3ds-${{ env.HAXE_VERSION }}-
+            haxelib-3ds-${{ env.HAXE_VERSION }}-v2
 
       - name: Cache pip downloads
         uses: actions/cache@v4
@@ -50,16 +50,16 @@ jobs:
           path: .pip-cache
           key: pip-3ds-v2
           restore-keys: |
-            pip-3ds-
+            pip-3ds-v2
 
       - name: Cache hxcpp objects
         uses: actions/cache@v4
         with:
           # Only object files: the full build tree is too large to keep saving.
           path: export/obj
-          key: hxcpp-3ds-${{ hashFiles('source/**/*.hx', 'include/**', 'haxe3ds.json') }}
+          key: hxcpp-3ds-v2
           restore-keys: |
-            hxcpp-3ds-
+            hxcpp-3ds-v2
 
       - name: Setup Haxe
         uses: krdlab/setup-haxe@master
