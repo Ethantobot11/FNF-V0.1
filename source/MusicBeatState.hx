@@ -61,7 +61,11 @@ class MusicBeatState extends CitroState {
     }
     
     private function updateCurStep(elapsed:Float):Void {
-        if (PlayState.SONG != null && PlayState.instance != null) {
+        if (PlayState.instance != null) {
+            // Follow PlayState's BPM-change-aware step clock.
+            curDecStep = PlayState.instance.getStepAt(PlayState.instance.songPosition);
+            curStep = Math.floor(curDecStep);
+        } else if (PlayState.SONG != null) {
             var bpm:Float = PlayState.SONG.bpm;
             var stepCrochet:Float = (60000 / bpm) / 4;
             curDecStep += (elapsed * 1000) / stepCrochet;

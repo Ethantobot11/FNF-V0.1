@@ -140,6 +140,7 @@ class PlayState extends MusicBeatState {
     public var inCutscene:Bool = false;
 
     public var sectionBoundaries:Array<Float> = [];
+    public var sectionStepStarts:Array<Int> = [];
     public var sectionBPMs:Array<Float> = [];
     public var sectionMustHit:Array<Bool> = [];
 
@@ -203,11 +204,14 @@ class PlayState extends MusicBeatState {
         botplay = ClientPrefs.getGameplaySetting('botplay', false) == true;
 
         var accTime:Float = 0;
+        var accSteps:Int = 0;
         for (section in SONG.notes) {
             sectionBoundaries.push(accTime);
+            sectionStepStarts.push(accSteps);
             sectionBPMs.push(section.bpm > 0 ? section.bpm : SONG.bpm);
             sectionMustHit.push(section.mustHitSection);
             var beats = section.sectionBeats > 0 ? section.sectionBeats : 4.0;
+            accSteps += Math.round(beats * 4);
             accTime += (60 / sectionBPMs[sectionBPMs.length-1]) * 1000 * beats;
         }
         sectionBoundaries.push(accTime + 10000);
@@ -852,7 +856,8 @@ class PlayState extends MusicBeatState {
             }
         }
 
-        var beat:Int = Math.floor(songPosition / crochet);
+        var stepF:Float = getStepAt(songPosition);
+        var beat:Int = Math.floor(stepF / 4);
         if (startedCountdown && beat != lastBeat) {
             lastBeat = beat;
             if (phillyTrain != null) phillyBeat(beat);
@@ -861,14 +866,14 @@ class PlayState extends MusicBeatState {
             if (boyfriend != null) boyfriend.onBeat(beat);
             callOnLuas('onBeatHit', [beat]);
             setOnLuas('curBeat', beat);
-            setOnLuas('curDecBeat', songPosition / crochet);
+            setOnLuas('curDecBeat', stepF / 4);
         }
-        var step:Int = Math.floor(songPosition / (crochet / 4));
+        var step:Int = Math.floor(stepF);
         if (startedCountdown && step != lastStep) {
             lastStep = step;
             callOnLuas('onStepHit', [step]);
             setOnLuas('curStep', step);
-            setOnLuas('curDecStep', songPosition / (crochet / 4));
+            setOnLuas('curDecStep', stepF);
         }
 
         if (practiceMode && health < 0) health = 0;
@@ -1270,6 +1275,14 @@ class PlayState extends MusicBeatState {
     public function getStrumIndex(note:Note):Int { return note.mustPress ? (note.noteData + 4) : note.noteData; }
 
     
+    public function getStepAt(pos:Float):Float {
+        if (currentSection < 0 || currentSection >= sectionStepStarts.length) return pos / (crochet / 4);
+        var secBpm:Float = sectionBPMs[currentSection] > 0 ? sectionBPMs[currentSection] : bpm;
+        var stepMs:Float = (60000 / secBpm) / 4;
+        if (stepMs <= 0) stepMs = crochet / 4;
+        return sectionStepStarts[currentSection] + (pos - sectionBoundaries[currentSection]) / stepMs;
+    }
+
     function phillyBeat(beat:Int):Void {
         if (phillyWindow != null && beat % 4 == 0) {
             phillyLightIndex = (phillyLightIndex + 1 + CitroG.random.integer(0, phillyLightsColors.length - 2)) % phillyLightsColors.length;
