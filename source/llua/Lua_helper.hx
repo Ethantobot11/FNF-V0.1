@@ -32,7 +32,9 @@ class Lua_helper {
 		if (ret == null) {
 			var extra:Int = top - base;
 			if (extra > 0) return 1;
-			return 0;
+			// Always return one value so Lua sees nil instead of "no value".
+			Lua.pushnil(l);
+			return 1;
 		}
 		Convert.toLua(l, ret);
 		return 1;
