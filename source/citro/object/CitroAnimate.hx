@@ -24,6 +24,11 @@ typedef CitroFrame = {
 class CitroAnimate extends CitroObject {
     
     static var ceaCache:Map<String, {atlasPath:String, frames:Map<String, CitroFrame>, frameOrder:Array<String>, first:String, scale:Float}> = new Map();
+
+    /** Drops cached CEA frame data (used when leaving a song). */
+    public static function clearCache():Void {
+        ceaCache = new Map();
+    }
     
     public static var NEG_SCALE_DRAWS_LEFT:Bool = false;
     

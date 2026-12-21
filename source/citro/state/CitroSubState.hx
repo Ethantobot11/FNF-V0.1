@@ -7,9 +7,12 @@ import citro.object.CitroSprite;
 
 
 class CitroSubState extends MusicBeatState {
+	/** True when the background color fully covers the state below it. */
+	public var opaque:Bool = false;
 	
 	public function new(color:CitroColor = 0x0) {
 		super();
+		opaque = ((color >> 24) & 0xFF) == 0xFF;
 
 		final y:Int = 2;
 		for (i in 0...y) {

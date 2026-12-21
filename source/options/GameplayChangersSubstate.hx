@@ -93,7 +93,10 @@ class GameplayChangersSubstate extends CitroSubState {
 	}
 
 	function refreshRow(i:Int):Void {
-		texts[i].text = opts[i].name + ':  ' + valueText(opts[i]);
+		var label:String = opts[i].name + ':  ' + valueText(opts[i]);
+		// Rebuilding an Alphabet is expensive on the 2DS; only do it when the
+		// row text really changed.
+		if (texts[i].text != label) texts[i].text = label;
 		texts[i].setAlpha(i == cur ? 1.0 : 0.55);
 		if (i < checkboxes.length) checkboxes[i].daValue = get(opts[i].key) == true;
 	}

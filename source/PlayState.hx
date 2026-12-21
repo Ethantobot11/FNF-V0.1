@@ -127,6 +127,14 @@ class PlayState extends MusicBeatState {
         add(stageBgBottom);
     }
 
+    /** Scales stage art from its original design width, compensating for
+        textures that the asset conversion had to downscale. */
+    function setStageArtScale(spr:CitroSprite, designWidth:Float):Void {
+        if (spr == null) return;
+        var sc:Float = spr.sheetWidth > 0 ? StageData.SCALE * designWidth / spr.sheetWidth : StageData.SCALE;
+        spr.scale.set(sc, sc);
+    }
+
     var phillySky:CitroSprite;
     var phillyCity:CitroSprite;
     var phillyWindow:CitroSprite;
@@ -293,39 +301,43 @@ class PlayState extends MusicBeatState {
             cam.add(stageFront);
             addBottomBackground('stageback', stageBg.x, stageBg.y, stageBg.scale.x, stageBg.scale.y);
         } else if (stageName == 'philly') {
-            phillySky = new CitroSprite(-100 * StageData.SCALE, 0);
+            // Philly art is natively 1729x955 (train 4096x512), while the
+            // layout coordinates are Psych's 1280x720 ones. Scale each layer
+            // from its real design width so the layers line up and keep the
+            // right size relative to the characters (the texture conversion
+            // may have downscaled them).
+            var S:Float = StageData.SCALE;
+
+            phillySky = new CitroSprite(-100 * S, 0);
             phillySky.loadGraphic(Paths.image('philly/sky'));
-            // Make sure the sky covers the whole screen on 3DS.
-            var coverScale:Float = Math.max(CitroG.WIDTH / phillySky.sheetWidth, CitroG.HEIGHT / phillySky.sheetHeight);
-            phillySky.scale.set(coverScale, coverScale);
+            setStageArtScale(phillySky, 1729);
             cam.add(phillySky);
 
-            phillyCity = new CitroSprite(-10 * StageData.SCALE, 0);
+            phillyCity = new CitroSprite(-10 * S, 0);
             phillyCity.loadGraphic(Paths.image('philly/city'));
-            phillyCity.scale.set(StageData.SCALE * 0.85, StageData.SCALE * 0.85);
+            setStageArtScale(phillyCity, 1729);
             cam.add(phillyCity);
 
             phillyWindow = new CitroSprite(phillyCity.x, phillyCity.y);
             phillyWindow.loadGraphic(Paths.image('philly/window'));
-            phillyWindow.scale.set(StageData.SCALE * 0.85, StageData.SCALE * 0.85);
+            setStageArtScale(phillyWindow, 1729);
             phillyWindow.alpha = 0;
             cam.add(phillyWindow);
 
-            phillyBehindTrain = new CitroSprite(-40 * StageData.SCALE, 50 * StageData.SCALE);
+            phillyBehindTrain = new CitroSprite(-40 * S, 50 * S);
             phillyBehindTrain.loadGraphic(Paths.image('philly/behindTrain'));
-            phillyBehindTrain.scale.set(StageData.SCALE, StageData.SCALE);
+            setStageArtScale(phillyBehindTrain, 1729);
             cam.add(phillyBehindTrain);
 
-            phillyTrain = new CitroSprite(2000 * StageData.SCALE, 360 * StageData.SCALE);
+            phillyTrain = new CitroSprite(2000 * S, 360 * S);
             phillyTrain.loadGraphic(Paths.image('philly/train'));
-            phillyTrain.scale.set(StageData.SCALE, StageData.SCALE);
+            setStageArtScale(phillyTrain, 4096);
             cam.add(phillyTrain);
 
-            phillyStreet = new CitroSprite(-40 * StageData.SCALE, 50 * StageData.SCALE);
+            phillyStreet = new CitroSprite(-40 * S, 50 * S);
             phillyStreet.loadGraphic(Paths.image('philly/street'));
-            phillyStreet.scale.set(StageData.SCALE, StageData.SCALE);
+            setStageArtScale(phillyStreet, 1729);
             cam.add(phillyStreet);
-            addBottomBackground('philly/sky', phillySky.x, phillySky.y, phillySky.scale.x, phillySky.scale.y);
         }
         
         parseEvents();
@@ -1646,6 +1658,7 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
+        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());
@@ -1660,11 +1673,20 @@ class PlayState extends MusicBeatState {
         eachVoice(function(v) v.stop());
     }
 
+    /** Drops stale CEA data and runs the GC before switching to another state/song. */
+    function clearCachesBeforeSwitch():Void {
+        CitroAnimate.clearCache();
+        #if cpp
+        cpp.vm.Gc.run(true);
+        #end
+    }
+
     public function endSong():Void {
         leaving = true;
         callOnLuas('onEndSong');
         stopSongAudio();
         closeLuas();
+        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());
@@ -1677,6 +1699,7 @@ class PlayState extends MusicBeatState {
         leaving = true;
         stopSongAudio();
         closeLuas();
+        clearCachesBeforeSwitch();
         if (editorMode) {
             editorMode = false;
             CitroG.switchState(new editors.ChartingState());
@@ -1768,14 +1791,23 @@ class PlayState extends MusicBeatState {
         }
         if (beat % 8 == 4 && !phillyTrainMoving && CitroG.random.boolean(30)) {
             phillyTrainMoving = true;
-            CitroG.sound.play(Paths.sound('train_passes'), 0.7);
+            var trainSnd:String = Paths.sound('train_passes');
+            #if sys
+            if (sys.FileSystem.exists(trainSnd)) CitroG.sound.play(trainSnd, 0.7);
+            #else
+            CitroG.sound.play(trainSnd, 0.7);
+            #end
         }
     }
 
     function updatePhilly(elapsed:Float):Void {
+        if (phillyWindow != null && phillyWindow.alpha > 0) {
+            phillyWindow.alpha = Math.max(0, phillyWindow.alpha - elapsed * 2.0);
+        }
         if (phillyTrain == null || !phillyTrainMoving) return;
-        phillyTrain.x -= 400 * StageData.SCALE * elapsed * 60;
-        if (phillyTrain.x < -2000 * StageData.SCALE) {
+        phillyTrain.x -= 400 * StageData.SCALE * elapsed;
+        var trainWidth:Float = phillyTrain.sheetWidth * phillyTrain.scale.x;
+        if (phillyTrain.x < -trainWidth) {
             phillyTrain.x = 2000 * StageData.SCALE;
             phillyTrainMoving = false;
         }

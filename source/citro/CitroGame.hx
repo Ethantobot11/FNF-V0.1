@@ -91,7 +91,8 @@ class CitroGame {
 			final sub = CitroG.substate;
 			if (sub != null) sub.update(CitroG.deltaTime);
 
-			renderState(CitroG.state);
+			// A fully opaque substate hides the state below it: skip drawing it.
+			if (sub == null || !sub.opaque) renderState(CitroG.state);
 			if (sub != null) renderState(sub);
 
 			if (CitroG.globalOverlay != null && !CitroG.globalOverlay.isDestroyed) {
