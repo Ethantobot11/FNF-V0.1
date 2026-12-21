@@ -25,6 +25,7 @@ class Note extends CitroAnimate {
     public var noteType:String = '';
     public var noAnimation:Bool = false;
     public var noteSkin:String = 'NOTE_assets';
+    public var laneWidth:Float = 38.5;
 
     public function new(strumTime:Float, noteData:Int, mustPress:Bool, player:Int, isSustain:Bool = false) {
         this.strumTime = strumTime;
@@ -32,7 +33,7 @@ class Note extends CitroAnimate {
         this.mustPress = mustPress;
         this.player = player;
         super(Paths.cea('NOTE_assets'));
-        this.scale.set(0.5, 0.5);
+        this.scale.set(StrumNote.ARROW_SCALE, StrumNote.ARROW_SCALE);
         this.bottom = false;
         reset(strumTime, noteData, mustPress, player, isSustain);
     }
@@ -48,16 +49,18 @@ class Note extends CitroAnimate {
         this.gfNote = false;
         this.visible = true;
         this.exists = true;
-        this.scale.set(0.5, 0.5);
+        this.scale.set(StrumNote.ARROW_SCALE, StrumNote.ARROW_SCALE);
         GlitchEffect.reset(this);
-        var spacing:Float = 40.0;
-        var baseX:Float = player == 1 ? 230.0 : 10.0;
+        var spacing:Float = StrumNote.ARROW_SPACING;
+        var baseX:Float = player == 1 ? StrumNote.PLAYER_X : StrumNote.OPPONENT_X;
         this.laneX = baseX + (noteData * spacing);
+        this.laneWidth = 38.5;
         this.y = strumY;
         this.x = laneX;
         updateAnimation();
         nominalW = this.width;
         nominalH = this.height;
+        syncLane();
         reCenter();
     }
 
@@ -90,8 +93,13 @@ class Note extends CitroAnimate {
     /** Swaps the note skin (NOTE_assets, CorruptedNotes, ...). */
     public function setNoteSkin(skin:String):Void {
         if (skin == null || skin == noteSkin) return;
+        var previous:String = noteSkin;
         noteSkin = skin;
         reloadCEA(Paths.cea(skin), '');
+        if (atlasSprite == null) {
+            noteSkin = previous;
+            return;
+        }
         updateAnimation();
         nominalW = this.width;
         nominalH = this.height;
@@ -99,12 +107,25 @@ class Note extends CitroAnimate {
     }
 
     inline function reCenter():Void {
-        
-        this.x = laneX + (38.5 - this.width * scale.x) * 0.5;
+        this.x = laneX + (laneWidth - this.width * scale.x) * 0.5;
+    }
+
+    /** Keeps a note on its strum lane, even when the strums are moved/swapped. */
+    function syncLane():Void {
+        if (PlayState.instance == null) return;
+        var strums:Array<StrumNote> = PlayState.instance.strumLineNotes;
+        var idx:Int = noteData + (mustPress ? 4 : 0);
+        if (idx < 0 || idx >= strums.length) return;
+        var strum:StrumNote = strums[idx];
+        if (strum == null) return;
+        laneX = strum.staticX;
+        laneWidth = strum.nominalW * strum.scale.x;
+        strumY = strum.staticY;
     }
 
     override public function update():Bool {
         if (!visible) return false;
+        syncLane();
         reCenter();
 
         var currentSongPos:Float = 0;

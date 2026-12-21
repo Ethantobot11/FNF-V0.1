@@ -3,6 +3,12 @@ import citro.object.CitroAnimate;
 import citro.CitroG;
 
 class StrumNote extends CitroAnimate {
+    /** Shared arrow sizing so strums and falling notes stay aligned. */
+    public static inline var ARROW_SCALE:Float = 0.56;
+    public static inline var ARROW_SPACING:Float = 45.0;
+    public static inline var OPPONENT_X:Float = 3.0;
+    public static inline var PLAYER_X:Float = 208.0;
+
     public var noteData:Int;
     public var player:Int;
     public var staticX:Float;
@@ -19,7 +25,7 @@ class StrumNote extends CitroAnimate {
         this.staticX = x; this.staticY = y;
         this.noteData = noteData; this.player = player;
         super(Paths.cea('NOTE_assets'));
-        this.scale.set(0.5, 0.5);
+        this.scale.set(ARROW_SCALE, ARROW_SCALE);
         this.bottom = false;
         playAnim('static');
         nominalW = this.width;
@@ -47,8 +53,13 @@ class StrumNote extends CitroAnimate {
     /** Swaps the arrow skin (NOTE_assets, CorruptedNotes, ...). */
     public function setNoteSkin(skin:String):Void {
         if (skin == null || skin == noteSkin) return;
+        var previous:String = noteSkin;
         noteSkin = skin;
         reloadCEA(Paths.cea(skin), '');
+        if (atlasSprite == null) {
+            noteSkin = previous;
+            return;
+        }
         playAnim('static', true);
         nominalW = width;
         nominalH = height;

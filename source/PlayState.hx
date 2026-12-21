@@ -715,18 +715,18 @@ class PlayState extends MusicBeatState {
     }
 
     function generateStaticArrows():Void {
-        var spacing:Float = 40.0;
+        var spacing:Float = StrumNote.ARROW_SPACING;
         for (i in 0...4) {
-            var strum = new StrumNote(10.0 + (i * spacing), 20.0, i, 0);
-            strum.scale.set(0.5, 0.5);
+            var strum = new StrumNote(StrumNote.OPPONENT_X + (i * spacing), 20.0, i, 0);
+            strum.scale.set(StrumNote.ARROW_SCALE, StrumNote.ARROW_SCALE);
             strum.bottom = false;
             strumLineNotes.push(strum);
             add(strum);
         }
 
         for (i in 0...4) {
-            var strum = new StrumNote(230.0 + (i * spacing), 20.0, i, 1);
-            strum.scale.set(0.5, 0.5);
+            var strum = new StrumNote(StrumNote.PLAYER_X + (i * spacing), 20.0, i, 1);
+            strum.scale.set(StrumNote.ARROW_SCALE, StrumNote.ARROW_SCALE);
             strum.bottom = false;
             strumLineNotes.push(strum);
             add(strum);
