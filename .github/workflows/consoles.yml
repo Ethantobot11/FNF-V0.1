@@ -55,8 +55,10 @@ jobs:
       - name: Cache hxcpp objects
         uses: actions/cache@v4
         with:
-          # Only object files: the full build tree is too large to keep saving.
-          path: export/obj
+          path: |
+            export/obj
+            export/src
+            export/include
           key: hxcpp-3ds-v2
           restore-keys: |
             hxcpp-3ds-v2
@@ -340,3 +342,30 @@ jobs:
           name: ${{ inputs.artifactName }}
           path: ${{ inputs.artifactPath }}
           if-no-files-found: error
+
+      - name: Cache haxelib dependencies and built tools
+        uses: actions/cache@v4
+        with:
+          path: .haxelib
+          key: haxelib-3ds-${{ env.HAXE_VERSION }}-v2
+          restore-keys: |
+            haxelib-3ds-${{ env.HAXE_VERSION }}-v2
+
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: .pip-cache
+          key: pip-3ds-v2
+          restore-keys: |
+            pip-3ds-v2
+
+      - name: Cache hxcpp objects
+        uses: actions/cache@v4
+        with:
+          path: |
+            export/obj
+            export/src
+            export/include
+          key: hxcpp-3ds-v2
+          restore-keys: |
+            hxcpp-3ds-v2
