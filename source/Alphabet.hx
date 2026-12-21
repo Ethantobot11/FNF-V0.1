@@ -11,6 +11,7 @@ import citro.backend.CitroColor;
 class Alphabet extends CitroGroup {
 	public var text(default, set):String = '';
 	public var bold:Bool = true;
+	public static var scaleMultiplier:Float = 1.75;
 	public var letterScale:Float = 1;
 	public var spacing:Float = 2;
 	public var autoCenter:Bool = false;
@@ -159,7 +160,7 @@ class Alphabet extends CitroGroup {
 				pool.push(a);
 				continue;
 			}
-			var s:Float = letterScale * StageData.SCALE / (a.atlasScale > 0 ? a.atlasScale : 1);
+			var s:Float = letterScale * scaleMultiplier * StageData.SCALE / (a.atlasScale > 0 ? a.atlasScale : 1);
 			a.scale.set(s, s);
 			a.x = startX + cursorX;
 			a.y = startY + cursorY;
@@ -190,8 +191,8 @@ class Alphabet extends CitroGroup {
 		// Keep the first glyph from being clipped at the left edge.
 		var minX:Float = 999999;
 		for (l in letters) if (l.x < minX) minX = l.x;
-		if (minX < 2) {
-			var push:Float = 2 - minX;
+		if (minX < 8) {
+			var push:Float = 8 - minX;
 			for (l in letters) l.x += push;
 		}
 		return value;

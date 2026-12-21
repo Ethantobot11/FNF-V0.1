@@ -300,9 +300,9 @@ class PlayState extends MusicBeatState {
         loadLuaScripts(stageName);
         callOnLuas('onCreate');
 
-        var barWidth:Float = CitroG.BOTTOM_WIDTH;
+        var barWidth:Float = CitroG.BOTTOM_WIDTH - 40;
         var barHeight:Float = 15.0;
-        var barX:Float = 0;
+        var barX:Float = 20;
         var barY:Float = 200.0;
         hbX = barX; hbY = barY; hbW = barWidth;
 
@@ -882,11 +882,16 @@ class PlayState extends MusicBeatState {
         healthBarBf.scale.x = percent;
         
         
-        iconP1.x = Math.min(boundary + ICON_GAP, CitroG.BOTTOM_WIDTH - ICON_W);
+        var iconP1X:Float = Math.min(boundary + ICON_GAP, CitroG.BOTTOM_WIDTH - ICON_W);
+        var iconP2X:Float = Math.max(boundary - ICON_W - ICON_GAP, 0);
+        // Never let the icons pass through each other at full health.
+        var maxP2X:Float = iconP1X - ICON_W - ICON_GAP;
+        if (iconP2X > maxP2X) iconP2X = Math.max(0, maxP2X);
+        iconP1.x = iconP1X;
         iconP1.y = hbY - 15;
         iconP1.setLosing(percent <= 0.2);
         
-        iconP2.x = Math.max(boundary - ICON_W - ICON_GAP, 0);
+        iconP2.x = iconP2X;
         iconP2.y = hbY - 15;
         iconP2.setLosing(percent >= 0.8);
         
