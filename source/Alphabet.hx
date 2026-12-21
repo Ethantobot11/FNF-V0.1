@@ -104,11 +104,12 @@ class Alphabet extends CitroGroup {
 		var candidates:Array<String> = [
 			ch + ' ' + style + ' instance ',
 			lower + ' ' + style + ' instance ',
-			lower + ' ' + style + ' lowercase instance ',
-			lower + ' ' + style + ' uppercase instance ',
-			ch + ' ' + style + ' lowercase instance ',
-			ch + ' ' + style + ' uppercase instance ',
-			'? ' + style + ' instance '
+			lower + ' lowercase instance ',
+			lower + ' uppercase instance ',
+			ch + ' lowercase instance ',
+			ch + ' uppercase instance ',
+			'? ' + style + ' instance ',
+			'? normal instance '
 		];
 		for (prefix in candidates) {
 			var names:Array<String> = [];
