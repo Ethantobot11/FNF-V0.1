@@ -359,14 +359,14 @@ class Character extends CitroAnimate {
     }
 
     /** Retries the CEA/T3X load after a failed one (e.g. texture memory ran out during preload). */
-    public function reloadAtlas():Bool {
+    public function reloadAtlas(clearFrames:Bool = true):Bool {
         if (ceaPath == null || ceaPath.length == 0) {
             trace('[Character] cannot reload atlas: no CEA path');
             return false;
         }
         trace('[Character] reloading atlas: ' + ceaPath);
         // Forget cached frame data in case the previous load was bad.
-        CitroAnimate.clearCache();
+        if (clearFrames) CitroAnimate.clearCache();
         reloadCEA(ceaPath, '');
         return atlasSprite != null;
     }

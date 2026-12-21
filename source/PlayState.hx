@@ -164,6 +164,8 @@ class PlayState extends MusicBeatState {
     var middleScroll:Bool = false;
     var strumsSwapped:Bool = false;
     var swapSaved:Array<Array<Float>> = [];
+    var pendingAtlas:Array<Character> = [];
+    var nextAtlasRetry:Float = 0;
 
     static var NATIVE_EVENTS:Map<String, Bool> = [
         'Hey!' => true,
@@ -263,19 +265,13 @@ class PlayState extends MusicBeatState {
         }
 
         // A failed first atlas load (texture memory, slow SD read, ...) used to
-        // leave the character permanently invisible. Retry once.
+        // leave the character permanently invisible. Retry once now and keep
+        // retrying in the background instead of showing a different character.
         if (c.atlasSprite == null) {
             trace('[Character] atlas failed for ' + safeName + ', retrying');
             var ok:Bool = c.reloadAtlas();
             trace('[Character] atlas retry for ' + safeName + ': ' + (ok ? 'ok' : 'still failed'));
-            if (!ok && safeName.toLowerCase() != 'bf') {
-                trace('[Character] falling back to bf');
-                c = new Character(pos[0], pos[1], 'bf', type == 0);
-                if (type == 1) {
-                    c.flipX = !c.flipX;
-                    c.swapLeftRightAnims();
-                }
-            }
+            if (!ok) pendingAtlas.push(c);
         }
 
         if (isRobloxStage()) {
@@ -968,6 +964,19 @@ class PlayState extends MusicBeatState {
         }
 
         if (paused) return;
+
+        // Characters whose atlas failed at creation get another chance once
+        // per second instead of being replaced by a different character.
+        if (pendingAtlas.length > 0 && songPosition >= nextAtlasRetry) {
+            nextAtlasRetry = songPosition + 1000;
+            var still:Array<Character> = [];
+            for (c in pendingAtlas) {
+                if (c.atlasSprite != null) continue;
+                if (c.reloadAtlas(false)) trace('[Character] late atlas load ok: ' + c.characterName);
+                else still.push(c);
+            }
+            pendingAtlas = still;
+        }
 
         if (resumeInstIn > 0) {
             resumeInstIn -= delta;

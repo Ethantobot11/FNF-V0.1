@@ -79,10 +79,11 @@ class LoadingState extends CitroState {
                 addSkinTask(skin);
             }
         }
+        tasks.push(function(label) warmCEA(Paths.cea('characters/BOYFRIEND_DEAD')));
         if (PlayState.SONG != null) {
-            tasks.push(function(label) warmCEA(Paths.cea('characters/BOYFRIEND')));
-            tasks.push(function(label) warmCEA(Paths.cea('characters/DADDY_DEAREST')));
-            tasks.push(function(label) warmCEA(Paths.cea('characters/GF_assets')));
+            tasks.push(function(label) warmCharacter(PlayState.SONG.player1));
+            tasks.push(function(label) warmCharacter(PlayState.SONG.player2));
+            tasks.push(function(label) warmCharacter(PlayState.SONG.gfVersion));
         }
 
         super.create();
@@ -128,6 +129,17 @@ class LoadingState extends CitroState {
 
     function addSkinTask(skin:String):Void {
         tasks.push(function(label) warmCEA(Paths.cea(skin)));
+    }
+
+    /** Warms the CEA/T3X of a character JSON's image so it can't fail mid-song. */
+    function warmCharacter(name:String):Void {
+        if (name == null) return;
+        var p:String = Paths.resolve('characters/' + name + '.json');
+        if (p == null) return;
+        var data:Dynamic = JsonUtil.loadJson(p);
+        if (data == null) return;
+        var image:Dynamic = JsonUtil.getFieldTrimmed(data, "image");
+        if (image != null) warmCEA(Paths.cea(Std.string(image)));
     }
 
     override public function update(delta:Int):Void {

@@ -52,19 +52,33 @@ class GameOverSubstate extends MusicBeatSubstate {
 			boyfriend.reloadAtlas();
 		}
 		if (boyfriend.atlasSprite == null) {
-			trace('[GameOver] still failed, using bf');
-			boyfriend = new Character(bx, by, 'bf', true);
+			// Do not silently show the alive BF: the dead atlas is preloaded in
+			// LoadingState, so a failure here means the asset is really missing.
+			trace('[GameOver] bf-dead atlas still failed');
 		}
 		boyfriend.bottom = false;
 		boyfriend.visible = true;
 		add(boyfriend);
 		boyfriend.playAnim('firstDeath', true);
 
-		// Move the view onto the dead BF (the substate covers the game, so the
-		// character itself is what moves to the center).
-		var targetX:Float = CitroG.WIDTH / 2 - boyfriend.width * boyfriend.scale.x / 2;
-		var targetY:Float = CitroG.HEIGHT / 2 - boyfriend.height * boyfriend.scale.y / 2 + 15;
-		CitroTween.tweenObject(boyfriend, {x: targetX, y: targetY}, 0.6);
+		// Fit the dead BF on the top screen (his JSON position is authored for
+		// the stage, not for this centred game-over view).
+		var w:Float = boyfriend.width * boyfriend.scale.x;
+		var h:Float = boyfriend.height * boyfriend.scale.y;
+		var maxH:Float = CitroG.HEIGHT - 24;
+		if (h > maxH && h > 0) {
+			var k:Float = maxH / h;
+			boyfriend.scale.set(boyfriend.scale.x * k, boyfriend.scale.y * k);
+			w *= k;
+			h *= k;
+		}
+		var targetX:Float = (CitroG.WIDTH - w) / 2;
+		var targetY:Float = (CitroG.HEIGHT - h) / 2;
+
+		// Start where BF was and move the view onto the dead BF.
+		boyfriend.x = bx;
+		boyfriend.y = by;
+		CitroTween.tweenObject(boyfriend, {x: targetX, y: targetY}, 0.5);
 
 		deathSound = CitroG.sound.play(Paths.sound(deathSoundName));
 	}

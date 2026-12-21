@@ -18,11 +18,11 @@ function onCountdownStarted()
             local o = 'opponentStrums.members['..i..']'
 
             -- Tamaño player y oponente
-            setProperty(p..'.scale.x', 0.7)
-            setProperty(p..'.scale.y', 0.7)
+            setProperty(p..'.scale.x', 0.8)
+            setProperty(p..'.scale.y', 0.8)
 
-            setProperty(o..'.scale.x', 0.7)
-            setProperty(o..'.scale.y', 0.7)
+            setProperty(o..'.scale.x', 0.8)
+            setProperty(o..'.scale.y', 0.8)
 
 
             ---------------------------------------------------
@@ -57,12 +57,12 @@ end
 
 function onSpawnNote(i, d, t, sustain)
     if sustain then
-        setPropertyFromGroup('notes', i, 'scale.x', 0.7)
-        setPropertyFromGroup('unspawnNotes', i, 'scale.x', 0.7)
+        setPropertyFromGroup('notes', i, 'scale.x', 0.8)
+        setPropertyFromGroup('unspawnNotes', i, 'scale.x', 0.8)
     else
-        setPropertyFromGroup('notes', i, 'scale.x', 0.7)
-        setPropertyFromGroup('unspawnNotes', i, 'scale.x', 0.7)
-        setPropertyFromGroup('notes', i, 'scale.y', 0.7)
-        setPropertyFromGroup('unspawnNotes', i, 'scale.y', 0.7)
+        setPropertyFromGroup('notes', i, 'scale.x', 0.8)
+        setPropertyFromGroup('unspawnNotes', i, 'scale.x', 0.8)
+        setPropertyFromGroup('notes', i, 'scale.y', 0.8)
+        setPropertyFromGroup('unspawnNotes', i, 'scale.y', 0.8)
     end
 end
