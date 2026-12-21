@@ -222,15 +222,23 @@ function updateHealthBarColors()
     setProperty('healthBarDad.color', col)
 end
 
+local icon3Check = 0
 function onUpdatePost(elapsed)
-    setProp('iconP1', 'visible', true)
-    setProp('iconP2', 'visible', true)
+    -- The engine rewrites iconP1/iconP2 visibility and positions every frame,
+    -- so those must be set directly (the setProp cache would skip them).
+    setProperty('iconP1.visible', true)
+    setProperty('iconP2.visible', true)
     if icon3Ready then
         setProp('icon3', 'visible', true)
-        local currentGfIcon = getProperty('gf.healthIcon')
-        if currentGfIcon ~= gfIconName then
-            gfIconName = currentGfIcon
-            loadGraphic('icon3', 'icons/icon-' .. gfIconName, 150)
+        -- The GF icon rarely changes: checking it 4x per second is enough.
+        icon3Check = icon3Check + (elapsed or 0.016)
+        if icon3Check >= 0.25 then
+            icon3Check = 0
+            local currentGfIcon = getProperty('gf.healthIcon')
+            if currentGfIcon ~= gfIconName then
+                gfIconName = currentGfIcon
+                loadGraphic('icon3', 'icons/icon-' .. gfIconName, 150)
+            end
         end
     end
 
@@ -274,8 +282,8 @@ function onUpdatePost(elapsed)
         -- Same placement as the original Psych script.
         if activeGfMode then
             if icon3Ready then
-                setProperty('icon3.x', hbX - 30)
-                setProperty('icon3.y', hbY - 65)
+                setProp('icon3', 'x', hbX - 30)
+                setProp('icon3', 'y', hbY - 65)
                 ensureOrder('icon3', 60)
             end
             setProperty('iconP2.x', hbX - 95)
@@ -286,8 +294,8 @@ function onUpdatePost(elapsed)
             setProperty('iconP2.y', hbY - 65)
             ensureOrder('iconP2', 61)
             if icon3Ready then
-                setProperty('icon3.x', hbX - 85)
-                setProperty('icon3.y', hbY - 85)
+                setProp('icon3', 'x', hbX - 85)
+                setProp('icon3', 'y', hbY - 85)
                 ensureOrder('icon3', 60)
             end
         end
@@ -303,8 +311,8 @@ function onUpdatePost(elapsed)
     else
         -- Leave the icons in their creation order (after the health bar).
         if icon3Ready then
-            setProperty('icon3.x', getProperty('iconP2.x') - 105)
-            setProperty('icon3.y', getProperty('iconP2.y') - 25)
+            setProp('icon3', 'x', getProperty('iconP2.x') - 105)
+            setProp('icon3', 'y', getProperty('iconP2.y') - 25)
         end
     end
 

@@ -12,38 +12,41 @@ function onCountdownStarted()
     if curStage == "MDPbasement" then
     
     else
-        for i = 0,7 do
+        -- Both groups only have 4 members on the 3DS port.
+        for i = 0,3 do
+            local p = 'playerStrums.members['..i..']'
+            local o = 'opponentStrums.members['..i..']'
 
             -- Tamaño player y oponente
-            setProperty('playerStrums.members['..i..'].scale.x', 0.7)
-            setProperty('playerStrums.members['..i..'].scale.y', 0.7)
+            setProperty(p..'.scale.x', 0.7)
+            setProperty(p..'.scale.y', 0.7)
 
-            setProperty('opponentStrums.members['..i..'].scale.x', 0.7)
-            setProperty('opponentStrums.members['..i..'].scale.y', 0.7)
+            setProperty(o..'.scale.x', 0.7)
+            setProperty(o..'.scale.y', 0.7)
 
 
             ---------------------------------------------------
             -- ESPACIADO INDIVIDUAL
             ---------------------------------------------------
-            setProperty('playerStrums.members['..i..'].x',
-                getProperty('playerStrums.members['..i..'].x') - i * playerSpacing + playerOffsetX
+            setProperty(p..'.x',
+                getProperty(p..'.x') - i * playerSpacing + playerOffsetX
             )
-            setProperty('playerStrums.members['..i..'].y',
-                getProperty('playerStrums.members['..i..'].y') + playerOffsetY
+            setProperty(p..'.y',
+                getProperty(p..'.y') + playerOffsetY
             )
 
-            setProperty('opponentStrums.members['..i..'].x',
-                getProperty('opponentStrums.members['..i..'].x') + i * opponentSpacing + opponentOffsetX
+            setProperty(o..'.x',
+                getProperty(o..'.x') + i * opponentSpacing + opponentOffsetX
             )
-            setProperty('opponentStrums.members['..i..'].y',
-                getProperty('opponentStrums.members['..i..'].y') + opponentOffsetY
+            setProperty(o..'.y',
+                getProperty(o..'.y') + opponentOffsetY
             )
             ---------------------------------------------------
 
 
             if middlescroll == true then
-                setProperty('playerStrums.members['..i..'].x',
-                    getProperty('playerStrums.members['..i..'].x') + 50
+                setProperty(p..'.x',
+                    getProperty(p..'.x') + 50
                 )
             end
         end

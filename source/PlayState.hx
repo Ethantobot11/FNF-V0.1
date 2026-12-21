@@ -1092,12 +1092,18 @@ class PlayState extends MusicBeatState {
                             addScore(350);
                             updateRating();
                         }
-                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) singer.startGlitch(0.6);
+                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) {
+                            singer.startGlitch(0.6);
+                            if (note.noteType == 'Both Char Glitch' && dad != null && dad != singer) dad.startGlitch(0.6);
+                        }
                         callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
                         if (singer != null && singer.heyTimer <= 0) singer.sing(anim, !note.isSustainNote);
-                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) singer.startGlitch(0.6);
+                        if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) {
+                            singer.startGlitch(0.6);
+                            if (note.noteType == 'Both Char Glitch' && boyfriend != null && boyfriend != singer) boyfriend.startGlitch(0.6);
+                        }
                         callOnLuas('opponentNoteHit', [i, note.noteData, '', note.isSustainNote]);
                     }
                     note.visible = false;
@@ -1123,8 +1129,12 @@ class PlayState extends MusicBeatState {
                                 case 2: "UP";
                                 default: "RIGHT";
                             };
-                            var missAnim:String = "sing" + missDir + "miss";
-                            if (dad.canPlayAnim(missAnim)) dad.playAnim(missAnim, true);
+                            // The note is intentionally missed: still show the
+                            // glitch effect and let dad play his sing animation
+                            // (fall back to the miss anim if the sing one is missing).
+                            var singAnim:String = "sing" + missDir;
+                            if (dad.canPlayAnim(singAnim)) dad.playAnim(singAnim, true);
+                            else if (dad.canPlayAnim(singAnim + "miss")) dad.playAnim(singAnim + "miss", true);
                         }
                     }
                     note.visible = false;

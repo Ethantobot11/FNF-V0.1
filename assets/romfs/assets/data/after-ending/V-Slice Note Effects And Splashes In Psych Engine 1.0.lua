@@ -17,7 +17,7 @@ function onCreate()
             addAnimationByPrefix(i_s, i_s.."p", "holdCoverEnd"..colors[i+1], frameRate, false)
             addLuaSprite(i_s, true)
             setProperty(i_s..".visible", false)
-            HSpashes["note"..i_s] = {isPlaying=false, Boom=false}
+            HSpashes["note"..i_s] = {isPlaying=false, Boom=false, visible=false}
         end
     end
 end
@@ -28,6 +28,7 @@ function goodNoteHit(membersIndex, noteData, noteType, isSustainNote)
             if noteData == (i-4) and isSustainNote then
                 local i_s = tostring(i)
                 setProperty(i_s..".visible", true)
+                HSpashes["note"..i_s]["visible"] = true
                 runTimer(i_s, stepCrochet/1000)
                 setObjectOrder(i_s, 99)
                 if not HSpashes["note"..i_s]["isPlaying"] then
@@ -46,6 +47,7 @@ function opponentNoteHit(membersIndex, noteData, noteType, isSustainNote)
                 local i_s = tostring(i)
                 setObjectOrder(i_s, 99)
                 setProperty(i_s..".visible", true)
+                HSpashes["note"..i_s]["visible"] = true
                 runTimer(i_s, stepCrochet/1000)
                 if not HSpashes["note"..i_s]["isPlaying"] then
                     playAnim(i_s, i_s)
@@ -67,6 +69,7 @@ function onTimerCompleted(tag)
                 playAnim(i_s, i_s.."p")
             else
                 setProperty(i_s..".visible", false)
+                HSpashes["note"..i_s]["visible"] = false
                 HSpashes["note"..i_s]["Boom"] = false
             end
         end
@@ -76,17 +79,20 @@ end
 function onUpdatePost()
     for i = noteR[1], noteR[2], 1 do
         local i_s = tostring(i)
+        local effect = HSpashes["note"..i_s]
+        if effect ~= nil and effect.visible then
+            setProperty(i_s..'.x', ni(i, "x") + holdOffsetX)
+            setProperty(i_s..'.y', ni(i, "y") + holdOffsetY)
 
-        setProperty(i_s..'.x', ni(i, "x") + holdOffsetX)
-        setProperty(i_s..'.y', ni(i, "y") + holdOffsetY)
+            setProperty(i_s..'.scale.x', holdScale)
+            setProperty(i_s..'.scale.y', holdScale)
 
-        setProperty(i_s..'.scale.x', holdScale)
-        setProperty(i_s..'.scale.y', holdScale)
-
-        if HSpashes["note"..i_s]["Boom"] then
-            if getProperty(i_s..'.animation.curAnim.finished') then
-                setProperty(i_s..".visible", false)
-                HSpashes["note"..i_s]["Boom"] = false
+            if effect.Boom then
+                if getProperty(i_s..'.animation.curAnim.finished') then
+                    setProperty(i_s..".visible", false)
+                    effect.Boom = false
+                    effect.visible = false
+                end
             end
         end
     end
