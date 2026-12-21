@@ -269,7 +269,7 @@ jobs:
           cp /tmp/output.cia buildFiles/output.cia
           python3 - <<'PY'
           import os, zipfile
-          root = 'export/romfs'
+          root = 'assets/romfs'
           out = 'buildFiles/3dsx-assets.zip'
           with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
               for base, dirs, files in os.walk(os.path.join(root, 'assets')):
