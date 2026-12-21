@@ -5,11 +5,15 @@ import citro.object.CitroAnimate;
 /** Minimal 3DS port of Psych's CheckboxThingie. */
 class CheckboxThingie extends CitroAnimate {
 	public var daValue(default, set):Bool = false;
+	var anchorX:Float = 0;
+	var anchorY:Float = 0;
 
 	public function new(x:Float = 0, y:Float = 0, ?checked:Bool = false) {
 		super(Paths.cea('checkboxanim'));
 		this.x = x;
 		this.y = y;
+		anchorX = x;
+		anchorY = y;
 		this.scale.set(0.18, 0.18);
 		this.bottom = false;
 
@@ -40,6 +44,12 @@ class CheckboxThingie extends CitroAnimate {
 	}
 
 	override public function update():Bool {
+		// Different checkbox frames have different sizes/offsets; keep the
+		// visual center pinned so the checkbox doesn't jump around.
+		if (width > 0 && height > 0) {
+			x = anchorX - width * scale.x / 2;
+			y = anchorY - height * scale.y / 2;
+		}
 		var result:Bool = super.update();
 		if (finished) {
 			if (curAnim == 'checking') play('checked', true);

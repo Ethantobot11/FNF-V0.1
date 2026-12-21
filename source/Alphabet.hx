@@ -177,6 +177,23 @@ class Alphabet extends CitroGroup {
 			var shift:Float = (screenWidth - textWidth) * 0.5 - startX;
 			for (l in letters) l.x += shift;
 		}
+
+		// If the glyph names did not match, show readable system text instead.
+		if (letters.length == 0 && value.length > 0) {
+			fallback = new citro.object.CitroText(startX, startY, value);
+			fallback.scale.set(0.5, 0.5);
+			add(fallback);
+			textWidth = fallback.width * fallback.scale.x;
+			return value;
+		}
+
+		// Keep the first glyph from being clipped at the left edge.
+		var minX:Float = 999999;
+		for (l in letters) if (l.x < minX) minX = l.x;
+		if (minX < 2) {
+			var push:Float = 2 - minX;
+			for (l in letters) l.x += push;
+		}
 		return value;
 	}
 }
