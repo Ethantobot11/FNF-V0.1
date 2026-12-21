@@ -244,6 +244,11 @@ class CitroAnimate extends CitroObject {
         animFrameNames.set(name, frameNames);
     }
 
+    public function getDrawLeft():Float {
+        if (curFrames.length == 0 || frame < 0 || frame >= curFrames.length) return x;
+        return x - curFrames[frame].offsetX * Math.abs(scale.x) - drawOffX;
+    }
+
     public function freezeFrame(index:Int):Void {
         freezeAtFrame = index;
         if (curFrames.length > 0) {

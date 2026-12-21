@@ -194,7 +194,10 @@ class Alphabet extends CitroGroup {
 
 		// Keep the first glyph from being clipped at the left edge.
 		var minX:Float = 999999;
-		for (l in letters) if (l.x < minX) minX = l.x;
+		for (l in letters) {
+			var left:Float = l.getDrawLeft();
+			if (left < minX) minX = left;
+		}
 		if (minX < 8) {
 			var push:Float = 8 - minX;
 			for (l in letters) l.x += push;
