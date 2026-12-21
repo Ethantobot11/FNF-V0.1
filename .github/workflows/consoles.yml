@@ -52,18 +52,11 @@ jobs:
           restore-keys: |
             pip-3ds-
 
-      - name: Cache hxcpp build
+      - name: Cache hxcpp objects
         uses: actions/cache@v4
         with:
-          path: |
-            export/obj
-            export/src
-            export/include
-            export/wrapper
-            export/Build.xml
-            export/Makefile
-            export/Options.txt
-            export/HxcppConfig-19.h
+          # Only object files: the full build tree is too large to keep saving.
+          path: export/obj
           key: hxcpp-3ds-${{ hashFiles('source/**/*.hx', 'include/**', 'haxe3ds.json') }}
           restore-keys: |
             hxcpp-3ds-
@@ -145,7 +138,8 @@ jobs:
         if: inputs.name == 'Nintendo 3DS'
         run: |
           sudo apt-get update && sudo apt-get install -y python3-pip
-          pip install Pillow --break-system-packages
+          mkdir -p "$PIP_CACHE_DIR"
+          pip install Pillow --break-system-packages --cache-dir "$PIP_CACHE_DIR"
           sudo apt-get update && sudo apt-get install -y ffmpeg
           export PATH=/opt/devkitpro/tools/bin:$PATH
 
