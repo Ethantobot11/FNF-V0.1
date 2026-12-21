@@ -192,6 +192,8 @@ class PlayState extends MusicBeatState {
         if (SONG == null) SONG = Song.loadFromJson('tutorial', 'tutorial');
         bpm = SONG.bpm;
         crochet = 60000 / bpm;
+        Conductor.mapBPMChanges(SONG);
+        Conductor.changeBPM(SONG.bpm);
 
         
         var scrollType:String = Std.string(ClientPrefs.getGameplaySetting('scrolltype', 'multiplicative'));
@@ -205,14 +207,16 @@ class PlayState extends MusicBeatState {
 
         var accTime:Float = 0;
         var accSteps:Int = 0;
+        var curBpm:Float = SONG.bpm;
         for (section in SONG.notes) {
+            if (section != null && section.changeBPM && section.bpm > 0) curBpm = section.bpm;
             sectionBoundaries.push(accTime);
             sectionStepStarts.push(accSteps);
-            sectionBPMs.push(section.bpm > 0 ? section.bpm : SONG.bpm);
+            sectionBPMs.push(curBpm);
             sectionMustHit.push(section.mustHitSection);
             var beats = section.sectionBeats > 0 ? section.sectionBeats : 4.0;
             accSteps += Math.round(beats * 4);
-            accTime += (60 / sectionBPMs[sectionBPMs.length-1]) * 1000 * beats;
+            accTime += (60 / curBpm) * 1000 * beats;
         }
         sectionBoundaries.push(accTime + 10000);
         
@@ -843,6 +847,7 @@ class PlayState extends MusicBeatState {
             if (section.changeBPM && section.bpm > 0) {
                 bpm = section.bpm;
                 crochet = 60000 / bpm;
+                Conductor.changeBPM(section.bpm);
             }
             setOnLuas('mustHitSection', section.mustHitSection);
             setOnLuas('gfSection', section.gfSection);
@@ -856,7 +861,8 @@ class PlayState extends MusicBeatState {
             }
         }
 
-        var stepF:Float = getStepAt(songPosition);
+        Conductor.songPosition = songPosition;
+        var stepF:Float = Conductor.getStep(songPosition);
         var beat:Int = Math.floor(stepF / 4);
         if (startedCountdown && beat != lastBeat) {
             lastBeat = beat;
@@ -1276,11 +1282,7 @@ class PlayState extends MusicBeatState {
 
     
     public function getStepAt(pos:Float):Float {
-        if (currentSection < 0 || currentSection >= sectionStepStarts.length) return pos / (crochet / 4);
-        var secBpm:Float = sectionBPMs[currentSection] > 0 ? sectionBPMs[currentSection] : bpm;
-        var stepMs:Float = (60000 / secBpm) / 4;
-        if (stepMs <= 0) stepMs = crochet / 4;
-        return sectionStepStarts[currentSection] + (pos - sectionBoundaries[currentSection]) / stepMs;
+        return Conductor.getStep(pos);
     }
 
     function phillyBeat(beat:Int):Void {
