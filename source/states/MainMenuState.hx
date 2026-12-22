@@ -83,6 +83,10 @@ class MainMenuState extends MusicBeatState {
         if (HID.keyPressed(HIDKey.Y)) {
             MusicBeatState.switchState(new VideoTestState());
         }
+        if (HID.keyPressed(HIDKey.L)) {
+            MusicBeatState.switchState(new ShaderTestState());
+            return;
+        }
         if (HID.keyPressed(HIDKey.SELECT)) {
             MusicBeatState.switchState(new ModsState());
         }
