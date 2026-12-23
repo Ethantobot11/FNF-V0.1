@@ -52,6 +52,9 @@ class CitroAnimate extends CitroObject {
     public var finished:Bool = false;
     public var looped:Bool = false;
     public var antialiasing = false;
+    /** Optional horizontal slice of the source frame (atlas pixels). */
+    public var sliceY:Float = -1;
+    public var sliceH:Float = -1;
     public var animations:Map<String, Array<Int>>;
     /** Animations that reference atlas frames by name instead of the t3x "frame-N" convention. */
     public var animFrameNames:Map<String, Array<String>> = new Map();
@@ -336,15 +339,28 @@ class CitroAnimate extends CitroObject {
             height = frm.frameHeight;
             final sx:Float = Math.abs(scale.x);
             final sy:Float = Math.abs(scale.y);
+            var srcX:Float = frm.srcX;
+            var srcY:Float = frm.srcY;
+            var srcW:Float = frm.srcWidth;
+            var srcH:Float = frm.srcHeight;
+            var yShift:Float = 0;
+            if (sliceY >= 0 && sliceH > 0) {
+                var top:Float = Math.max(srcY, sliceY);
+                var bot:Float = Math.min(srcY + srcH, sliceY + sliceH);
+                if (bot <= top) return false;
+                yShift = (top - srcY) * sy;
+                srcY = top;
+                srcH = bot - top;
+            }
             if (flipX) {
                 
                 final right:Float = (x - drawOffX) + (frm.frameWidth + frm.offsetX) * sx;
-                atlasSprite.x = NEG_SCALE_DRAWS_LEFT ? right : right - frm.srcWidth * sx;
+                atlasSprite.x = NEG_SCALE_DRAWS_LEFT ? right : right - srcW * sx;
             } else {
                 
                 atlasSprite.x = x - frm.offsetX * sx - drawOffX;
             }
-            atlasSprite.y = y - frm.offsetY * sy - drawOffY;
+            atlasSprite.y = y - frm.offsetY * sy - drawOffY + yShift;
             atlasSprite.flipX = flipX;
             atlasSprite.scale.x = scale.x;
             atlasSprite.scale.y = scale.y;
@@ -353,7 +369,7 @@ class CitroAnimate extends CitroObject {
             atlasSprite.tintStrength = tintStrength;
             atlasSprite.tintMode = tintMode;
             atlasSprite.angle = angle;
-            atlasSprite.setSourceRect(frm.srcX, frm.srcY, frm.srcWidth, frm.srcHeight);
+            atlasSprite.setSourceRect(srcX, srcY, srcW, srcH);
             
             return atlasSprite.update();
         }
