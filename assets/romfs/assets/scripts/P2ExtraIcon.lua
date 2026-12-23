@@ -27,6 +27,8 @@ local customHbReady = false
 local customHbMaskReady = false
 local customHbAtlasScale = 1
 local lastHbPercent = -1
+local idleClock = 0
+local idleIndex = 0
 local lastIcon3Losing = nil
 local lastGfMode = nil
 
@@ -281,9 +283,23 @@ function onUpdatePost(elapsed)
             snappedPercent = math.max(0, math.min(100, snappedPercent))
             if snappedPercent ~= lastHbPercent then
                 lastHbPercent = snappedPercent
+                idleClock = 0
+                idleIndex = 0
                 local animName = fmtNum(snappedPercent) .. 'Percent'
                 playAnim('customHb', animName, false)
                 if customHbMaskReady then playAnim('customHbMask', animName, false) end
+            else
+                -- Pibby-style idle: keep cycling near frames so the bar is
+                -- never frozen on a single animation.
+                idleClock = idleClock + (elapsed or 0.016)
+                if idleClock >= 0.35 then
+                    idleClock = 0
+                    idleIndex = (idleIndex % 3) + 1
+                    local shimmer = math.max(0, math.min(100, snappedPercent + (idleIndex - 2) * 2.5))
+                    local animName = fmtNum(shimmer) .. 'Percent'
+                    playAnim('customHb', animName, false)
+                    if customHbMaskReady then playAnim('customHbMask', animName, false) end
+                end
             end
 
             -- Animated bop: pulse the bar (and its mask) with the icon bop.

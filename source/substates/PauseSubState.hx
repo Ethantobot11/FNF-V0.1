@@ -68,8 +68,14 @@ class PauseSubState extends CitroSubState {
         switch (index) {
             case 0: play.closePause(false);
             case 1: play.closePause(true);
-            case 2: play.quitSong(true);
-            default: play.quitSong(false);
+            // Do the state switch outside the substate update: doing heavy
+            // teardown here could crash on songs with lots of Lua.
+            case 2:
+                play.closePause(false);
+                play.pendingLuaAction = 'restart';
+            default:
+                play.closePause(false);
+                play.pendingLuaAction = 'exit';
         }
     }
 }

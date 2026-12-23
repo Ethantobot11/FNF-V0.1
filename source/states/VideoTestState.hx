@@ -191,6 +191,31 @@ extern "C" int vseq_get_fps() {
     return (int)vseq_fps;
 }
 
+extern "C" int vseq_advance();
+
+extern "C" int vseq_get_frame() {
+    return (int)vseq_frame;
+}
+
+extern "C" int vseq_get_count() {
+    return (int)vseq_count;
+}
+
+/** Jumps to a frame by replaying the RLE stream (software mode only). */
+extern "C" int vseq_seek(int target) {
+    if (!vtest_ready || vseq_file == NULL) return -1;
+    if (target < 0) target = 0;
+    if (target >= (int)vseq_count) target = (int)vseq_count - 1;
+    if (target < (int)vseq_frame) {
+        vseq_pos = vseq_data;
+        vseq_frame = 0;
+    }
+    while ((int)vseq_frame < target) {
+        if (vseq_advance() != 1) break;
+    }
+    return (int)vseq_frame;
+}
+
 // PICA200 textures are stored as row-major 8x8 tiles with Morton (Z) order
 // inside each tile. C3D_TexUpload copies raw bytes, so the linear video image
 // has to be swizzled first or the screen shows scrambled color stripes.
@@ -421,6 +446,12 @@ class VideoTestState extends MusicBeatState {
             return;
         }
         if (failed) return;
+
+        if (mode == 2) {
+            if (HID.keyPressed(HIDKey.LEFT)) untyped __cpp__('vseq_seek(vseq_get_frame() - 15)');
+            if (HID.keyPressed(HIDKey.RIGHT)) untyped __cpp__('vseq_seek(vseq_get_frame() + 15)');
+            statusText.text = 'software playback  ' + untyped __cpp__('vseq_get_frame()') + '/' + untyped __cpp__('vseq_get_count()') + '  LEFT/RIGHT seek';
+        }
 
         frameTimer += delta / 1000.0;
         var frameDuration:Float = 1 / fps;

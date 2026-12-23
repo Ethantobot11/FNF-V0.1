@@ -1303,7 +1303,10 @@ class PlayState extends MusicBeatState {
         }
 
         if (health <= 0 && !practiceMode && !botplay) { failSong(); return; }
-        if (startedCountdown && songPosition >= songLength) { endSong(); return; }
+        // Only end on the chart length when there is no instrumental to wait
+        // for; otherwise the Inst.cwav decides when the song is over.
+        if (startedCountdown && songPosition >= songLength
+            && (instSound == null || (!musicWasPlaying && !instSound.isActuallyPlaying()))) { endSong(); return; }
         if (HID.keyPressed(HIDKey.SELECT)) { leaveSong(); return; }
         if (HID.keyPressed(HIDKey.START)) openPause();
         super.update(delta);
