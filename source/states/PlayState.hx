@@ -1105,6 +1105,27 @@ class PlayState extends MusicBeatState {
         iconP2.x = iconP2X;
         iconP2.y = hbY - 15;
         iconP2.setLosing(percent >= 0.8);
+
+        // Low health: keep a slicing glitch (without inversion) on the
+        // characters and distort both icons. A glitched-note hit temporarily
+        // replaces it with the inverted version.
+        var lowHealth:Bool = health <= 0.4;
+        for (c in [boyfriend, dad, gf]) {
+            if (c == null || c.sliceTimer > 0) continue;
+            if (lowHealth) {
+                c.sliceCount = 3;
+                c.sliceHeight = 16;
+                c.sliceJitter = 2.5;
+                c.sliceInvert = false;
+            } else {
+                c.sliceCount = 0;
+                c.sliceInvert = false;
+            }
+        }
+        if (lowHealth) {
+            if (iconP1 != null) iconP1.glitch(0.1);
+            if (iconP2 != null) iconP2.glitch(0.1);
+        }
         
         if (camFollow.dirty) {
             camTargetX = camFollow.x - CitroG.WIDTH / 2;
@@ -1187,17 +1208,30 @@ class PlayState extends MusicBeatState {
                         }
                         if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) {
                             singer.startGlitch(0.6);
-                            if (note.noteType == 'Both Char Glitch' && dad != null && dad != singer) dad.startGlitch(0.6);
+                            singer.startSlice(0.5, true);
+                            var hitIcon:HealthIcon = note.gfNote ? iconP2 : (note.mustPress ? iconP1 : iconP2);
+                            if (hitIcon != null) hitIcon.glitch(0.5);
+                            if (note.noteType == 'Both Char Glitch' && dad != null && dad != singer) {
+                                dad.startGlitch(0.6);
+                                dad.startSlice(0.5, true);
+                                if (iconP2 != null) iconP2.glitch(0.5);
+                            }
                         }
-                        callOnLuas('goodNoteHit', [i, note.noteData, '', note.isSustainNote]);
+                        callOnLuas('goodNoteHit', [i, note.noteData, note.noteType, note.isSustainNote]);
                     } else {
                         hitDadThisFrame[note.noteData] = true;
                         if (singer != null && singer.heyTimer <= 0) singer.sing(anim, !note.isSustainNote);
                         if (singer != null && note.noteType != null && note.noteType.indexOf('Glitch') != -1) {
                             singer.startGlitch(0.6);
-                            if (note.noteType == 'Both Char Glitch' && boyfriend != null && boyfriend != singer) boyfriend.startGlitch(0.6);
+                            singer.startSlice(0.5, true);
+                            if (iconP2 != null) iconP2.glitch(0.5);
+                            if (note.noteType == 'Both Char Glitch' && boyfriend != null && boyfriend != singer) {
+                                boyfriend.startGlitch(0.6);
+                                boyfriend.startSlice(0.5, true);
+                                if (iconP1 != null) iconP1.glitch(0.5);
+                            }
                         }
-                        callOnLuas('opponentNoteHit', [i, note.noteData, '', note.isSustainNote]);
+                        callOnLuas('opponentNoteHit', [i, note.noteData, note.noteType, note.isSustainNote]);
                     }
                     note.visible = false;
                 }
@@ -1212,7 +1246,7 @@ class PlayState extends MusicBeatState {
                             updateRating();
                             playMissAnimation(note);
                         }
-                        callOnLuas('noteMiss', [i, note.noteData, '', note.isSustainNote]);
+                        callOnLuas('noteMiss', [i, note.noteData, note.noteType, note.isSustainNote]);
                     } else if (note.noteType == 'Glitch Miss Note') {
                         if (dad != null) {
                             dad.startGlitch(0.6);

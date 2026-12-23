@@ -25,6 +25,7 @@ local icon3Ready = false
 local gfIconName = nil
 local customHbReady = false
 local customHbMaskReady = false
+local customHbAtlasScale = 1
 local lastHbPercent = -1
 local lastIcon3Losing = nil
 local lastGfMode = nil
@@ -143,10 +144,11 @@ function onCreatePost()
             setObjectCamera('customHb', 'camHUD')
             addLuaSprite('customHb', true)
             -- The atlas is downscaled during conversion; undo that so the bar
-            -- keeps the size it has in Psych.
+            -- keeps the size it has in Psych (and a bit bigger for the small screen).
             local atlasScale = getProperty('customHb.atlasScale')
             if atlasScale ~= nil and atlasScale > 0 then
-                scaleObject('customHb', 1 / atlasScale, 1 / atlasScale)
+                customHbAtlasScale = atlasScale
+                scaleObject('customHb', 1.3 / atlasScale, 1.3 / atlasScale)
             end
             -- Re-apply the position now that the sprite belongs to the HUD camera.
             setProperty('customHb.x', hbX)
@@ -283,6 +285,18 @@ function onUpdatePost(elapsed)
                 playAnim('customHb', animName, false)
                 if customHbMaskReady then playAnim('customHbMask', animName, false) end
             end
+
+            -- Animated bop: pulse the bar (and its mask) with the icon bop.
+            local pulse = 1 + (dadBop - 1) * 0.2
+            scaleObject('customHb', 1.3 * pulse / customHbAtlasScale, 1.3 * pulse / customHbAtlasScale)
+            if customHbMaskReady then
+                local maskW = getProperty('customHbMask.width')
+                if maskW ~= nil and maskW > 0 then
+                    local barW = getProperty('customHb.width') * getProperty('customHb.scale.x')
+                    setProperty('customHbMask.scale.x', barW / maskW)
+                    setProperty('customHbMask.scale.y', barW / maskW)
+                end
+            end
         end
 
         -- Same placement as the original Psych script.
@@ -340,7 +354,7 @@ local function applyHealthDrain()
 end
 
 function goodNoteHit(id, noteData, noteType, isSustainNote)
-    local isGf = mustHitSection and (noteType == 'GF Sing' or noteType == 'Girlfriend Sing' or getProperty('gfSection') == true)
+    local isGf = (mustHitSection and (noteType == 'GF Sing' or noteType == 'Girlfriend Sing')) or getProperty('gfSection') == true
     if isGf then
         isGfTurn = true
         updateHealthBarColors()
@@ -351,7 +365,7 @@ function goodNoteHit(id, noteData, noteType, isSustainNote)
 end
 
 function opponentNoteHit(id, noteData, noteType, isSustainNote)
-    local isGfSinging = (noteType == 'GF Sing' or noteType == 'Girlfriend Sing' or getProperty('dad.curCharacter') == 'gf')
+    local isGfSinging = (noteType == 'GF Sing' or noteType == 'Girlfriend Sing' or getProperty('gfSection') == true or getProperty('dad.curCharacter') == 'gf')
     if isGfSinging then
         isGfTurn = true
         updateHealthBarColors()

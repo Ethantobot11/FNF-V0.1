@@ -439,7 +439,13 @@ class FunkinLua {
 	}
 
 	static function isRawPath(path:String):Bool {
-		return path.toLowerCase().indexOf('scalemode') != -1;
+		var p:String = path.toLowerCase();
+		// Scale/offset/scroll values are not world positions: they must not be
+		// multiplied by the 1280x720 -> 400x240 factor.
+		return p.indexOf('scalemode') != -1
+			|| p.indexOf('.scale.') != -1
+			|| p.indexOf('.offset.') != -1
+			|| p.indexOf('.scroll.') != -1;
 	}
 
 	/** Lua often hands us numeric strings ("0.35"); make them match the target field type. */

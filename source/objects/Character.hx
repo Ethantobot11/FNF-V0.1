@@ -32,6 +32,7 @@ class Character extends CitroAnimate {
     var lastAnim:String = "";
     var danced:Bool = false;
     public var glitchTimer:Float = 0;
+    public var sliceTimer:Float = 0;
     var glitchClock:Float = 0;
 
     static var hardcodedAnims:Map<String, Map<String, {name: String, loop: Bool}>> = new Map();
@@ -376,7 +377,26 @@ class Character extends CitroAnimate {
         glitchClock = 0;
     }
 
+    /** Slices the character into offset bands for a Pibby-style glitch. */
+    public function startSlice(duration:Float = 0.5, invert:Bool = true):Void {
+        sliceCount = 4;
+        sliceHeight = 18;
+        sliceJitter = 5;
+        sliceInvert = invert;
+        sliceTimer = duration;
+    }
+
+    public function stopSlice():Void {
+        sliceTimer = 0;
+        sliceCount = 0;
+        sliceInvert = false;
+    }
+
     override public function update():Bool {
+        if (sliceTimer > 0) {
+            sliceTimer -= CitroG.deltaTime / 1000.0;
+            if (sliceTimer <= 0) stopSlice();
+        }
         var ox:Float = x, oy:Float = y, oa:Float = angle, oalpha:Float = alpha;
         var osx:Float = scale.x, osy:Float = scale.y;
         var ocolor = color;

@@ -1,4 +1,5 @@
 package objects;
+import citro.CitroG;
 import citro.object.CitroSprite;
 import citro.object.CitroAnimate;
 
@@ -13,6 +14,13 @@ class HealthIcon extends CitroSprite {
     
     public var shown:Bool = true;
     var lastLosing:Bool = false;
+    var glitchTimer:Float = 0;
+    var glitchClock:Float = 0;
+
+    /** Briefly distorts the icon (used by glitch notes and low health). */
+    public function glitch(duration:Float = 0.4):Void {
+        glitchTimer = Math.max(glitchTimer, duration);
+    }
 
     public function new(x:Float, y:Float, char:String, isPlayer:Bool) {
         super(x, y);
@@ -94,6 +102,10 @@ class HealthIcon extends CitroSprite {
 
     override public function update():Bool {
         if (!shown) return false;
+        glitchClock += CitroG.deltaTime / 1000.0;
+        var glitching:Bool = glitchTimer > 0;
+        if (glitching) glitchTimer -= CitroG.deltaTime / 1000.0;
+
         if (useCEA && ceaAnim != null) {
             ceaAnim.bottom = this.bottom;
             ceaAnim.x = this.x;
@@ -101,7 +113,21 @@ class HealthIcon extends CitroSprite {
             ceaAnim.scale.set(scale.x, scale.y);
             ceaAnim.alpha = this.alpha;
             ceaAnim.visible = this.visible;
+            ceaAnim.color = this.color;
+            ceaAnim.angle = this.angle;
+            ceaAnim.tintMode = this.tintMode;
+            ceaAnim.tintStrength = this.tintStrength;
+            if (glitching) GlitchEffect.apply(ceaAnim, glitchClock * 1000.0);
             ceaAnim.update();
+            return super.update();
+        }
+
+        if (glitching) {
+            var ox:Float = x, oy:Float = y, oa:Float = angle, oalpha:Float = alpha, ocolor = color;
+            GlitchEffect.apply(this, glitchClock * 1000.0);
+            var drawn:Bool = super.update();
+            x = ox; y = oy; angle = oa; alpha = oalpha; color = ocolor;
+            return drawn;
         }
         return super.update();
     }
