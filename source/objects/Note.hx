@@ -50,6 +50,8 @@ class Note extends CitroAnimate {
         this.visible = true;
         this.exists = true;
         this.scale.set(StrumNote.ARROW_SCALE, StrumNote.ARROW_SCALE);
+        this.sliceCount = 0;
+        this.sliceInvert = false;
         GlitchEffect.reset(this);
         var spacing:Float = StrumNote.ARROW_SPACING;
         var baseX:Float = player == 1 ? StrumNote.PLAYER_X : StrumNote.OPPONENT_X;
@@ -139,7 +141,12 @@ class Note extends CitroAnimate {
 
         if (noteType != null && noteType.toLowerCase().indexOf('glitch') != -1) {
             GlitchEffect.apply(this, currentSongPos);
-            this.scale.x = 0.5 + Math.sin(currentSongPos * 0.03) * 0.08;
+            this.scale.x = StrumNote.ARROW_SCALE + Math.sin(currentSongPos * 0.03) * 0.08;
+            // Slice the note into offset bands for the Pibby-style glitch look.
+            sliceCount = 3;
+            sliceHeight = 18;
+            sliceJitter = 4;
+            sliceInvert = true;
         }
 
         // Notes spawn up to 800 ms early; skip drawing the ones still offscreen.

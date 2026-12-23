@@ -227,14 +227,14 @@ class ShaderTestState extends MusicBeatState {
                 case 'glitch':
                     parts.push(bf(cx, cy));
                 case 'slice':
-                    // The atlas is drawn as horizontal bands, each offset on
-                    // its own: a cheap imitation of the distort shader.
-                    for (s in 0...8) {
-                        var a = bf(cx, cy);
-                        a.sliceY = s * 20;
-                        a.sliceH = 20;
-                        parts.push(a);
-                    }
+                    // Bands of the atlas are offset independently inside
+                    // CitroAnimate: a cheap imitation of the distort shader.
+                    var a = bf(cx, cy);
+                    a.sliceCount = 8;
+                    a.sliceHeight = 20;
+                    a.sliceJitter = 7;
+                    a.sliceInvert = true;
+                    parts.push(a);
                 case 'chroma':
                     var base = bf(cx, cy);
                     base.alpha = 0.8;
@@ -328,15 +328,6 @@ class ShaderTestState extends MusicBeatState {
                         GlitchEffect.apply(p, time * 1000);
                         p.x = ox;
                         p.y = oy;
-                    }
-                case 'slice':
-                    for (k in 0...demo.parts.length) {
-                        var p = demo.parts[k];
-                        p.x = demo.baseX + Math.sin(time * 9 + k * 0.8) * 7;
-                        var invert:Bool = ((k + Std.int(time * 8)) % 4) == 0;
-                        p.tintMode = invert ? 6 : 0;
-                        p.tintStrength = invert ? 1 : -1;
-                        p.color = cast (invert ? 0xFF000000 : 0xFFFFFFFF);
                     }
                 default:
             }
