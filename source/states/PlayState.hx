@@ -93,6 +93,8 @@ class PlayState extends MusicBeatState {
     public var healthBarBg:CitroSprite;
     public var healthBarDad:CitroSprite;
     public var healthBarBf:CitroSprite;
+    var hudInfoText:CitroText;
+    var lastHudInfo:String = '';
     public var iconP1:HealthIcon;
     public var iconP2:HealthIcon;
     public var health:Float = 1.0;
@@ -462,6 +464,12 @@ class PlayState extends MusicBeatState {
                 add(icon);
             }
         }
+
+        hudInfoText = new CitroText(8, 160, '');
+        hudInfoText.bottom = true;
+        hudInfoText.scale.set(0.5, 0.5);
+        hudInfoText.loadFont(Paths.font('vcr.bcfnt'));
+        add(hudInfoText);
 
         for (i in 0...8) {
             var splash = new NoteSplash(0, 0, 0);
@@ -849,9 +857,11 @@ class PlayState extends MusicBeatState {
                 var noteData:Int = Std.int(rawNoteData % 4);
                 if (noteData < 0 || noteData > 3) continue;
 
+                // GF sections override mustHitSection: those notes belong to GF.
+                var gfNote:Bool = section.gfSection;
                 var mustPress:Bool = rawNoteData > 3 ? !section.mustHitSection : section.mustHitSection;
+                if (gfNote) mustPress = false;
                 
-                var gfNote:Bool = section.gfSection && rawNoteData < 4;
                 var susLength:Float = songNotes[2];
                 var noteType:String = songNotes.length > 3 && songNotes[3] != null ? Std.string(songNotes[3]).trim() : '';
 
@@ -1125,6 +1135,16 @@ class PlayState extends MusicBeatState {
         if (lowHealth) {
             if (iconP1 != null) iconP1.glitch(0.1);
             if (iconP2 != null) iconP2.glitch(0.1);
+        }
+
+        if (hudInfoText != null) {
+            var info:String = botplay
+                ? 'BOTPLAY'
+                : 'ACC ' + (Math.round(ratingPercent * 10000) / 100) + '%   COMBO ' + combo + '   MISS ' + songMisses;
+            if (info != lastHudInfo) {
+                lastHudInfo = info;
+                hudInfoText.text = info;
+            }
         }
         
         if (camFollow.dirty) {

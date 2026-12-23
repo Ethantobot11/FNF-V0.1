@@ -1,12 +1,12 @@
 -- ================= CONFIGURATION =================
 local customDrainValues = {
-    ['lost-duo'] = 0.03,
-    ['broken-bonds'] = 0.03,
-    ['welcoming-duo'] = 0.01,
+    ['lost-duo'] = 0.06,
+    ['broken-bonds'] = 0.06,
+    ['welcoming-duo'] = 0.02,
 }
-local defaultDrain = 0.02
+local defaultDrain = 0.04
 
-local hbX = 270
+local hbX = 220
 local hbY = 620
 -- =================================================
 
@@ -126,6 +126,11 @@ end
 function onCreatePost()
     p1Base = getProperty('iconP1.scale.x') or 1.0
     p2Base = getProperty('iconP2.scale.x') or 1.0
+    if isLostDuo then
+        -- The custom bar icons looked too small on the 320px bottom screen.
+        p1Base = p1Base * 1.6
+        p2Base = p2Base * 1.6
+    end
 
     if isLostDuo then
         makeAnimatedLuaSprite('customHb', 'customHealthbar', hbX, hbY)
@@ -150,7 +155,7 @@ function onCreatePost()
             local atlasScale = getProperty('customHb.atlasScale')
             if atlasScale ~= nil and atlasScale > 0 then
                 customHbAtlasScale = atlasScale
-                scaleObject('customHb', 1.3 / atlasScale, 1.3 / atlasScale)
+                scaleObject('customHb', 1.6 / atlasScale, 1.6 / atlasScale)
             end
             -- Re-apply the position now that the sprite belongs to the HUD camera.
             setProperty('customHb.x', hbX)
@@ -292,7 +297,7 @@ function onUpdatePost(elapsed)
                 -- Pibby-style idle: keep cycling near frames so the bar is
                 -- never frozen on a single animation.
                 idleClock = idleClock + (elapsed or 0.016)
-                if idleClock >= 0.35 then
+                if idleClock >= 0.15 then
                     idleClock = 0
                     idleIndex = (idleIndex % 3) + 1
                     local shimmer = math.max(0, math.min(100, snappedPercent + (idleIndex - 2) * 2.5))
@@ -304,7 +309,7 @@ function onUpdatePost(elapsed)
 
             -- Animated bop: pulse the bar (and its mask) with the icon bop.
             local pulse = 1 + (dadBop - 1) * 0.2
-            scaleObject('customHb', 1.3 * pulse / customHbAtlasScale, 1.3 * pulse / customHbAtlasScale)
+            scaleObject('customHb', 1.6 * pulse / customHbAtlasScale, 1.6 * pulse / customHbAtlasScale)
             if customHbMaskReady then
                 local maskW = getProperty('customHbMask.width')
                 if maskW ~= nil and maskW > 0 then
