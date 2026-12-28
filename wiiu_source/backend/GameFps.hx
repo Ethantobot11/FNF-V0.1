@@ -22,9 +22,9 @@ static u32 wiiu_heap_used() {
     return (u32)((u8*)h->dataEnd - (u8*)h->dataStart);
 }
 ')
-public static inline function wiiuHeapTotal():Int
+function wiiuHeapTotal():Int
 	return untyped __cpp__('wiiu_heap_total()');
-public static inline function wiiuHeapUsed():Int
+function wiiuHeapUsed():Int
 	return untyped __cpp__('wiiu_heap_used()');
 #end
 
