@@ -1,0 +1,6 @@
+t = open('Makefile', encoding='utf-8').read()
+t = t.replace('BUNDLE_ZIP := $(BUILD)/$(TARGET)-wiiu.zip', 'BUNDLE_ZIP := $(BUILD)/$(OUTPUT_NAME)-wiiu.zip')
+t = t.replace('zip -r ../$(TARGET)-wiiu.zip .', 'zip -r ../$(OUTPUT_NAME)-wiiu.zip .')
+t = t.replace('zip -r ../$(TARGET)-wiiu.zip *', 'zip -r ../$(OUTPUT_NAME)-wiiu.zip *')
+open('Makefile', 'w', encoding='utf-8').write(t)
+print('Done')

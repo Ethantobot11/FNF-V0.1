@@ -18,6 +18,7 @@ HAXE       ?= haxe
 HXML       ?= build.hxml
 BUILD      ?= export
 TARGET     ?= Main
+OUTPUT_NAME ?= FNF-V0.1
 
 RESOURCES  ?= resources
 -include $(RESOURCES)/meta.mk
@@ -95,7 +96,7 @@ wup: rpx content
 # ---- RPX + assets bundle for Homebrew Launcher (TimRamisu) ----
 RPX_ASSETS := $(BUILD)/rpx-assets
 TIMRAMISU  := $(BUILD)/timramisu
-BUNDLE_ZIP := $(BUILD)/$(TARGET)-wiiu.zip
+BUNDLE_ZIP := $(BUILD)/$(OUTPUT_NAME)-wiiu.zip
 
 rpx-assets: rpx content
 	rm -rf $(RPX_ASSETS)
@@ -114,8 +115,8 @@ timramisu: rpx-assets
 
 bundle: timramisu
 	rm -f $(BUNDLE_ZIP)
-	cd $(TIMRAMISU) && zip -r ../$(TARGET)-wiiu.zip . 2>/dev/null; \
-	if [ ! -f ../$(TARGET)-wiiu.zip ]; then cd $(TIMRAMISU) && zip -r ../$(TARGET)-wiiu.zip *; fi
+	cd $(TIMRAMISU) && zip -r ../$(OUTPUT_NAME)-wiiu.zip . 2>/dev/null; \
+	if [ ! -f ../$(OUTPUT_NAME)-wiiu.zip ]; then cd $(TIMRAMISU) && zip -r ../$(OUTPUT_NAME)-wiiu.zip *; fi
 	@echo built ... $(BUNDLE_ZIP)
 
 clean:
