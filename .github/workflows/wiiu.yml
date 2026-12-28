@@ -1,6 +1,8 @@
 name: Build Wii U (WUHB + WUP)
 
 on:
+  push:
+    branches: [wiiu]
   workflow_dispatch:
     inputs:
       version:
