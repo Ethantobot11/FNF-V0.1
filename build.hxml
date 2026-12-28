@@ -11,13 +11,14 @@
 -D wiiu
 -D cafe
 -D HAXEWIIU
+-D LUA_ALLOWED
 
 # SDL2 backend (video/GX2, PNG loading, audio)
 -D sdl
 -D sdl_image
 -D sdl_mixer
 
-# no -D LUA_ALLOWED on Wii U (Lua/LuaJIT is only built for 3DS)
+# -D LUA_ALLOWED on Wii U (enables Lua scripting support, disabled by default for stability)
 
 -D HXCPP_STACK_TRACE
 -D HXCPP_STACK_LINE
