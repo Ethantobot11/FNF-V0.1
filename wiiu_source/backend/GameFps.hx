@@ -4,14 +4,6 @@ import citro.object.CitroText;
 import citro.CitroG;
 import backend.ClientPrefs;
 
-#if wiiu
-@:headerInclude("coreinit/memheap.h")
-function wiiuHeapTotal():Int
-	return untyped __cpp__('(MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1) != NULL ? (u32)((u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataEnd - (u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataStart) : 0)');
-function wiiuHeapUsed():Int
-	return untyped __cpp__('(MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1) != NULL ? (u32)((u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataEnd - (u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataStart) : 0)');
-#end
-
 class GameFps extends CitroText
 {
 	public static var memoryPeak:Int = 0;
@@ -48,13 +40,7 @@ class GameFps extends CitroText
 		if (currentFPS > ClientPrefs.data.framerate) currentFPS = ClientPrefs.data.framerate;
 
 		if (ClientPrefs.data.showFPS) {
-			#if wiiu
-			var memUsed:Int = wiiuHeapUsed();
-			if (memUsed > memoryPeak) memoryPeak = memUsed;
-			text = "FPS: " + currentFPS + " | RAM: " + formatBytes(memUsed) + " / " + formatBytes(wiiuHeapTotal());
-			#else
 			text = "FPS: " + currentFPS;
-			#end
 			color = currentFPS <= 30 ? 0xFFFF0000 : 0xFF000000;
 		} else {
 			text = "";
