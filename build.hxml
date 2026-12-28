@@ -12,7 +12,7 @@
 -D cafe
 -D HAXEWIIU
 -D LUA_ALLOWED
--D lua
+-D FNFLUA
 
 # SDL2 backend (video/GX2, PNG loading, audio)
 -D sdl
