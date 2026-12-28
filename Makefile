@@ -109,24 +109,7 @@ timramisu: rpx-assets
 	mkdir -p $(TIMRAMISU)
 	cp $(RPX) $(TIMRAMISU)/$(TARGET).rpx
 	cp -r $(CONTENT)/* $(TIMRAMISU)/
-	@echo '<?xml version="1.0" encoding="UTF-8"?>' > $(TIMRAMISU)/meta.xml
-	@echo '<app>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <name>$(APP_NAME)</name>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <coder>$(APP_AUTHOR)</coder>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <version>0.1</version>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <release_date>20261228000000</release_date>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <arguments>' >> $(TIMRAMISU)/meta.xml
-	@echo '    <arg>--app</arg>' >> $(TIMRAMISU)/meta.xml
-	@echo '  </arguments>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <access>' >> $(TIMRAMISU)/meta.xml
-	@echo '    <hw_fs access="all" />' >> $(TIMRAMISU)/meta.xml
-	@echo '    <hw_sdcard access="all" />' >> $(TIMRAMISU)/meta.xml
-	@echo '  </access>' >> $(TIMRAMISU)/meta.xml
-	@echo '  <ahb_prot>' >> $(TIMRAMISU)/meta.xml
-	@echo '    <xorflash>' >> $(TIMRAMISU)/meta.xml
-	@echo '    </xorflash>' >> $(TIMRAMISU)/meta.xml
-	@echo '  </ahb_prot>' >> $(TIMRAMISU)/meta.xml
-	@echo '</app>' >> $(TIMRAMISU)/meta.xml
+	sed -e 's/@APP_NAME@/$(APP_NAME)/g' -e 's/@APP_AUTHOR@/$(APP_AUTHOR)/g' resources/wiiu/meta.xml > $(TIMRAMISU)/meta.xml
 	@echo built ... $(TIMRAMISU)
 
 bundle: timramisu
