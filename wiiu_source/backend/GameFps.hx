@@ -6,26 +6,10 @@ import backend.ClientPrefs;
 
 #if wiiu
 @:headerInclude("coreinit/memheap.h")
-@:headerCode('
-#include <coreinit/memheap.h>
-static u32 wiiu_heap_total() {
-    MEMHeapHandle h = MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1);
-    if (h == NULL) return 0;
-    return (u32)((u8*)h->dataEnd - (u8*)h->dataStart);
-}
-static u32 wiiu_heap_used() {
-    // Approximate used memory: walk the exp heap used list.
-    MEMHeapHandle h = MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1);
-    if (h == NULL) return 0;
-    // Walk used blocks via the heap header link list is complex;
-    // return total as a safe upper bound if we cannot walk precisely.
-    return (u32)((u8*)h->dataEnd - (u8*)h->dataStart);
-}
-')
 function wiiuHeapTotal():Int
-	return untyped __cpp__('wiiu_heap_total()');
+	return untyped __cpp__('(MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1) != NULL ? (u32)((u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataEnd - (u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataStart) : 0)');
 function wiiuHeapUsed():Int
-	return untyped __cpp__('wiiu_heap_used()');
+	return untyped __cpp__('(MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1) != NULL ? (u32)((u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataEnd - (u8*)MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1)->dataStart) : 0)');
 #end
 
 class GameFps extends CitroText
