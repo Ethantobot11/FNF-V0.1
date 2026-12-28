@@ -1,10 +1,13 @@
 # -----------------------------------------------------------------------------
 # FNF-V0.1 - Wii U build
 #
-#   make rpx    -> export/Main.rpx
-#   make wuhb   -> export/Main.wuhb (installable bundle, default)
-#   make        -> wuhb
-#   make wup    -> export/wup_out (installable WUP title, needs Java + NUSPacker)
+#   make rpx      -> export/Main.rpx
+#   make wuhb     -> export/Main.wuhb (installable bundle, default)
+#   make wup      -> export/wup_out (installable WUP title, needs Java + NUSPacker)
+#   make rpx-assets -> export/rpx-assets/ (RPX + assets for Homebrew Launcher)
+#   make timramisu  -> export/timramisu/ (RPX + assets + meta.xml for HBL)
+#   make bundle   -> export/FNF-V0.1-wiiu.zip (RPX + assets + meta.xml zipped)
+#   make all      -> rpx + wuhb + wup + bundle
 #   make clean
 #
 # Needs haxe, hxcpp (hxcpp-wiiu), g2x (G2X-WiiU), devkitPro and wuhbtool on
@@ -41,9 +44,9 @@ ifneq (,$(wildcard $(BANNER)))
 WUHB_FLAGS += --tv-image=$(BANNER) --drc-image=$(BANNER)
 endif
 
-.PHONY: all rpx wuhb assets content wup clean
+.PHONY: all rpx wuhb assets content wup rpx-assets timramisu bundle clean
 
-all: wuhb
+all: rpx wuhb wup bundle
 
 rpx:
 	$(HAXE) $(HXML)
@@ -88,6 +91,48 @@ wup: rpx content
 	$(NUSPACKER) -in $(WUP_DIR) -out $(WUP_OUT) -tID $(TITLE_ID) -encryptKeyWith $(COMMON_KEY)
 	python3 tools/fix_wup.py $(WUP_OUT) $(TITLE_ID) $(COMMON_KEY)
 	@echo built ... $(WUP_OUT)
+
+# ---- RPX + assets bundle for Homebrew Launcher (TimRamisu) ----
+RPX_ASSETS := $(BUILD)/rpx-assets
+TIMRAMISU  := $(BUILD)/timramisu
+BUNDLE_ZIP := $(BUILD)/$(TARGET)-wiiu.zip
+
+rpx-assets: rpx content
+	rm -rf $(RPX_ASSETS)
+	mkdir -p $(RPX_ASSETS)
+	cp $(RPX) $(RPX_ASSETS)/$(TARGET).rpx
+	cp -r $(CONTENT)/* $(RPX_ASSETS)/
+	@echo built ... $(RPX_ASSETS)
+
+timramisu: rpx-assets
+	rm -rf $(TIMRAMISU)
+	mkdir -p $(TIMRAMISU)
+	cp $(RPX) $(TIMRAMISU)/$(TARGET).rpx
+	cp -r $(CONTENT)/* $(TIMRAMISU)/
+	@echo '<?xml version="1.0" encoding="UTF-8"?>' > $(TIMRAMISU)/meta.xml
+	@echo '<app>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <name>$(APP_NAME)</name>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <coder>$(APP_AUTHOR)</coder>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <version>0.1</version>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <release_date>20261228000000</release_date>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <arguments>' >> $(TIMRAMISU)/meta.xml
+	@echo '    <arg>--app</arg>' >> $(TIMRAMISU)/meta.xml
+	@echo '  </arguments>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <access>' >> $(TIMRAMISU)/meta.xml
+	@echo '    <hw_fs access="all" />' >> $(TIMRAMISU)/meta.xml
+	@echo '    <hw_sdcard access="all" />' >> $(TIMRAMISU)/meta.xml
+	@echo '  </access>' >> $(TIMRAMISU)/meta.xml
+	@echo '  <ahb_prot>' >> $(TIMRAMISU)/meta.xml
+	@echo '    <xorflash>' >> $(TIMRAMISU)/meta.xml
+	@echo '    </xorflash>' >> $(TIMRAMISU)/meta.xml
+	@echo '  </ahb_prot>' >> $(TIMRAMISU)/meta.xml
+	@echo '</app>' >> $(TIMRAMISU)/meta.xml
+	@echo built ... $(TIMRAMISU)
+
+bundle: timramisu
+	rm -f $(BUNDLE_ZIP)
+	cd $(TIMRAMISU) && zip -r ../$(TARGET)-wiiu.zip . 2>/dev/null || zip -r ../$(TARGET)-wiiu.zip *
+	@echo built ... $(BUNDLE_ZIP)
 
 clean:
 	rm -rf $(BUILD)

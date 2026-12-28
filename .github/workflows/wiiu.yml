@@ -66,7 +66,7 @@ jobs:
           haxelib git g2x https://github.com/Ethantobot11/G2X-WiiU --quiet
           haxelib list
 
-      - name: Build Wii U (RPX + WUHB + WUP)
+      - name: Build Wii U (RPX + WUHB + WUP + Bundle)
         run: |
           export DEVKITPRO=/opt/devkitpro
           export DEVKITPPC=${DEVKITPRO}/devkitPPC
@@ -79,7 +79,9 @@ jobs:
           cp export/wup_out/* wup_zip/${TITLE_ID}/
           (cd wup_zip && zip -r ../FNF-WUP.zip ${TITLE_ID})
           cp export/Main.wuhb FNF-V0.1.wuhb
-          ls -lh FNF-V0.1.wuhb FNF-WUP.zip
+          make bundle
+          cp export/FNF-V0.1-wiiu.zip FNF-V0.1-wiiu.zip
+          ls -lh FNF-V0.1.wuhb FNF-WUP.zip FNF-V0.1-wiiu.zip
 
       - name: Archive and Upload Workspace for Inspection (Wii U)
         if: always()
@@ -97,6 +99,7 @@ jobs:
           path: |
             FNF-V0.1.wuhb
             FNF-WUP.zip
+            FNF-V0.1-wiiu.zip
           if-no-files-found: error
 
   release:
@@ -119,3 +122,4 @@ jobs:
           files: |
             wiiuFiles/FNF-V0.1.wuhb
             wiiuFiles/FNF-WUP.zip
+            wiiuFiles/FNF-V0.1-wiiu.zip
