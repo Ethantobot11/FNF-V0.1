@@ -50,7 +50,7 @@ jobs:
           mkdir -p ${DEVKITPRO}/portlibs/wiiu/lib ${DEVKITPRO}/portlibs/wiiu/include
           cp src/liblua.a ${DEVKITPRO}/portlibs/wiiu/lib/liblua.a
           cp src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h ${DEVKITPRO}/portlibs/wiiu/include/
-          cp ../source/include/lua_hx.h ${DEVKITPRO}/portlibs/wiiu/include/
+          # lua_hx.h is already in source/include/ (found via -Iinclude)
           cd .. && rm -rf lua-5.4.6 lua-5.4.6.tar.gz
 
       - name: Install Wii U toolchain
