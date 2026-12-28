@@ -183,5 +183,5 @@ class News {
 		return untyped __cpp__('API_GETTER(u32, NEWS_GetTotalNotifications, 0)');
 	}
 
-	#end
 }
+#end

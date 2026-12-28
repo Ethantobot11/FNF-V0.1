@@ -139,5 +139,5 @@ class CitroG {
 
 		caches.clear();
 	}
-	#end
 }
+#end

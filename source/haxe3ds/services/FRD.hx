@@ -305,5 +305,5 @@ class FRD {
 			frdExit()
 		');
 	}
-	#end
 }
+#end

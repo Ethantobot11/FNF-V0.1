@@ -144,5 +144,5 @@ class AM {
 	public static inline function toBlocks(size:Int):Int {
 		return Std.int(size / 131072);
 	}
-	#end
 }
+#end

@@ -135,5 +135,5 @@ class CitroGame {
 		RomFS.exit();
 		GFX.exit();
 	}
-	#end
 }
+#end

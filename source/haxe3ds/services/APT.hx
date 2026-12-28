@@ -196,5 +196,5 @@ class APT {
 		', lowTID);
 		return ret;
 	}
-	#end
 }
+#end
