@@ -98,8 +98,11 @@ class LoadingState extends CitroState {
     function warmSound(path:String, label:String):Void {
         if (!FileSystem.exists(path)) return;
         try { 
-            var s = new CitroSound(path); 
-            s.load();
+            // Create the CitroSound object but do NOT call load() here:
+            // SDL_mixer.loadMUS/loadWAV is synchronous and can block for
+            // seconds on large OGG/MP3 files, freezing the loading screen.
+            // The sound decodes lazily on first play instead.
+            var s = new CitroSound(path);
         } catch (e:Dynamic) { trace("Audio fail: " + label); }
     }
 
@@ -153,11 +156,16 @@ class LoadingState extends CitroState {
         elapsedTotal += elapsed;
 
         if (taskIndex < tasks.length) {
-            var label = 'task $taskIndex';
-            try tasks[taskIndex](label) catch (e:Dynamic) trace("preload error: " + e);
+            var label = 'task ' + taskIndex + ' / ' + tasks.length;
+            try {
+                tasks[taskIndex](label);
+                statusText.text = "Loading... " + Std.int(progress * 100) + "% - " + label;
+            } catch (e:Dynamic) {
+                trace("preload error: " + e);
+                statusText.text = "Loading... " + Std.int(progress * 100) + "% - " + label + " (failed)";
+            }
             taskIndex++;
             progress = taskIndex / tasks.length;
-            statusText.text = "Loading... " + Std.int(progress * 100) + "%";
         } else if (elapsedTotal >= MIN_TIME && !finished) {
             finished = true;
             onLoad();

@@ -26,6 +26,7 @@ class CitroSprite extends CitroObject {
 	public var flipY:Bool = false;
 
 	var graphicPath:String = null;
+	var loadFailed:Bool = false;
 	var frameWidth:Float = 0;
 	var frameHeight:Float = 0;
 
@@ -58,10 +59,13 @@ class CitroSprite extends CitroObject {
 		final path = G2.resolveAsset(file);
 		final tex = G2.caches.getTexture(path, false);
 		if (tex == null) {
-			trace("ERROR: Sprite load failed: " + file);
+			trace("ERROR: Sprite load failed: " + file + " (resolved: " + path + ")");
+			graphicPath = null;
+			loadFailed = true;
 			return false;
 		}
 		graphicPath = path;
+		loadFailed = false;
 		SDLUtil.queryTexture(tex);
 		sheetWidth = SDLUtil.textureWidth();
 		sheetHeight = SDLUtil.textureHeight();
@@ -127,7 +131,9 @@ class CitroSprite extends CitroObject {
 
 		final tex:Pointer<SDL_Texture> = graphicPath != null ? G2.caches.getTexture(graphicPath, G2.onBottom()) : null;
 		if (tex == null) {
-			G2.drawRect(drawX, drawY, dw, dh, cast color, alpha, angle);
+			// Texture missing or failed to load: draw a magenta error square
+			// so the problem is visible instead of a blank white square.
+			G2.drawRect(drawX, drawY, dw, dh, loadFailed ? 0xFFFF00FF : cast color, alpha, angle);
 			return;
 		}
 
@@ -163,6 +169,7 @@ class CitroSprite extends CitroObject {
 
 	override function destroy() {
 		graphicPath = null;
+		loadFailed = false;
 		super.destroy();
 	}
 }
