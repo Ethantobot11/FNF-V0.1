@@ -61,7 +61,8 @@ jobs:
           mkdir -p wup_zip/${TITLE_ID}
           cp export/wup_out/* wup_zip/${TITLE_ID}/
           (cd wup_zip && zip -r ../FNF-WUP.zip ${TITLE_ID})
-          ls -lh export/Main.wuhb FNF-WUP.zip
+          cp export/Main.wuhb FNF-V0.1.wuhb
+          ls -lh FNF-V0.1.wuhb FNF-WUP.zip
 
       - name: Archive and Upload Workspace for Inspection (Wii U)
         if: always()
@@ -77,7 +78,7 @@ jobs:
         with:
           name: WiiUBuild
           path: |
-            export/Main.wuhb
+            FNF-V0.1.wuhb
             FNF-WUP.zip
           if-no-files-found: error
 
@@ -92,9 +93,6 @@ jobs:
           name: WiiUBuild
           path: wiiuFiles/
 
-      - name: Move Wii U WUHB
-        run: mv wiiuFiles/Main.wuhb wiiuFiles/${{ env.PROJECT_NAME }}.wuhb
-
       - name: Publish The Release
         uses: softprops/action-gh-release@v2
         with:
@@ -102,5 +100,5 @@ jobs:
           tag_name: "wiiu-${{ github.event.inputs.version || '0.1' }}"
           make_latest: true
           files: |
-            wiiuFiles/${{ env.PROJECT_NAME }}.wuhb
+            wiiuFiles/FNF-V0.1.wuhb
             wiiuFiles/FNF-WUP.zip
