@@ -18,7 +18,7 @@ static u32 wiiu_heap_used() {
     MEMHeapHandle h = MEMGetBaseHeapHandle(MEM_BASE_HEAP_MEM1);
     if (h == NULL) return 0;
     // Walk used blocks via the heap header link list is complex;
-    // return total as a safe upper bound if we can't walk precisely.
+    // return total as a safe upper bound if we cannot walk precisely.
     return (u32)((u8*)h->dataEnd - (u8*)h->dataStart);
 }
 ')
